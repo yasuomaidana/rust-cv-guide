@@ -4,7 +4,6 @@ on:
   push:
     branches: [main, "RUSTCVGUID-*"]
   pull_request:
-    branches: [main]
 permissions:
   contents: read
 concurrency:
@@ -16,32 +15,59 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Scope (documentation-only changes skip the heavy steps)
+        id: scope
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: sh scripts/ci-scope.sh
+
       - uses: dtolnay/rust-toolchain@stable
+        if: steps.scope.outputs.code == 'true'
       - uses: Swatinem/rust-cache@v2
+        if: steps.scope.outputs.code == 'true'
       - run: cargo run -q --locked -p cvg-tools -- check
+        if: steps.scope.outputs.code == 'true'
       - run: cargo run -q --locked -p cvg-tools -- generate
+        if: steps.scope.outputs.code == 'true'
       - name: Generated pages match what is committed
         run: git diff --exit-code -- website/docs && test -z "$(git status --porcelain website/docs)"
+        if: steps.scope.outputs.code == 'true'
   build:
     name: Build site (broken links fail)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Scope (documentation-only changes skip the heavy steps)
+        id: scope
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: sh scripts/ci-scope.sh
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
+        if: steps.scope.outputs.code == 'true'
       - uses: Swatinem/rust-cache@v2
       # The live examples are Rust compiled to WebAssembly; keep this in step with wasm-bindgen in live/Cargo.toml.
+        if: steps.scope.outputs.code == 'true'
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-bindgen-cli@0.2.130
+        if: steps.scope.outputs.code == 'true'
       - uses: oven-sh/setup-bun@v2
+        if: steps.scope.outputs.code == 'true'
       - run: bun install --frozen-lockfile
         working-directory: website
+        if: steps.scope.outputs.code == 'true'
       - run: bun run build
         working-directory: website
+        if: steps.scope.outputs.code == 'true'
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main'
+        if: steps.scope.outputs.code == 'true' && (github.ref == 'refs/heads/main')
         with:
           path: website/build
   deploy:

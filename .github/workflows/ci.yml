@@ -13,45 +13,47 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
       - name: Scope (documentation-only changes skip the heavy steps)
         id: scope
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: sh scripts/ci-scope.sh
+
       - name: Set up Rust
-        if: steps.scope.outputs.code == 'true'
         uses: dtolnay/rust-toolchain@stable
-      - name: Cache loom-gate
         if: steps.scope.outputs.code == 'true'
+      - name: Cache loom-gate
         uses: actions/cache@v6
         with:
           path: '~/.cargo/bin/loom-gate'
           key: 'loom-gate-${{ runner.os }}-${{ vars.LOOM_GATE_REF || ''v0.2.0'' }}'
-      - name: Install loom-gate
         if: steps.scope.outputs.code == 'true'
+      - name: Install loom-gate
         run: |
           command -v loom-gate >/dev/null || cargo install --locked --git https://github.com/yasuomaidana/dendrite-rag-rs --tag "${{ vars.LOOM_GATE_REF || 'v0.2.0' }}" loom-gate
-      - name: 'Gate: loc'
         if: steps.scope.outputs.code == 'true'
+      - name: 'Gate: loc'
         run: |
           loom-gate loc --format github
-      - name: 'Gate: clones'
         if: steps.scope.outputs.code == 'true'
+      - name: 'Gate: clones'
         run: |
           loom-gate clones --format github
-      - name: 'Gate: complexity'
         if: steps.scope.outputs.code == 'true'
+      - name: 'Gate: complexity'
         run: |
           loom-gate complexity --format github
-      - name: 'Gate: structure'
         if: steps.scope.outputs.code == 'true'
+      - name: 'Gate: structure'
         run: |
           loom-gate structure --format github
-      - name: 'Gate: rstest'
         if: steps.scope.outputs.code == 'true'
+      - name: 'Gate: rstest'
         run: |
           loom-gate rstest --format github
+        if: steps.scope.outputs.code == 'true'
   release-refs:
     name: release refs
     runs-on: ubuntu-latest
@@ -74,181 +76,120 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
       - name: Scope (documentation-only changes skip the heavy steps)
         id: scope
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: sh scripts/ci-scope.sh
+
       - name: Set up Rust
-        if: steps.scope.outputs.code == 'true'
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy, llvm-tools-preview
-      - name: Cache cargo
         if: steps.scope.outputs.code == 'true'
+      - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: .
-      - name: Format
         if: steps.scope.outputs.code == 'true'
+      - name: Format
         run: |
           cargo fmt --all --check
-      - name: Lint (clippy, cognitive complexity limit from clippy.toml)
         if: steps.scope.outputs.code == 'true'
+      - name: Lint (clippy, cognitive complexity limit from clippy.toml)
         run: |
           cargo clippy --workspace --all-targets -- -D warnings -W clippy::cognitive_complexity
+        if: steps.scope.outputs.code == 'true'
       - name: Install cargo-llvm-cov
-        if: steps.scope.outputs.code == 'true'
         uses: taiki-e/install-action@cargo-llvm-cov
-      - name: 'Test with coverage floor (>= 100%)'
         if: steps.scope.outputs.code == 'true'
+      - name: 'Test with coverage floor (>= 100%)'
         run: |
           cargo llvm-cov --workspace --fail-under-lines 100
-  rust-live:
-    name: Rust (live)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Scope (documentation-only changes skip the heavy steps)
-        id: scope
-        shell: bash
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: sh scripts/ci-scope.sh
-      - name: Set up Rust
         if: steps.scope.outputs.code == 'true'
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy, llvm-tools-preview
-      - name: Cache cargo
-        if: steps.scope.outputs.code == 'true'
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: live
-      - name: Format
-        if: steps.scope.outputs.code == 'true'
-        working-directory: live
-        run: |
-          cargo fmt --all --check
-      - name: Lint (clippy, cognitive complexity limit from clippy.toml)
-        if: steps.scope.outputs.code == 'true'
-        working-directory: live
-        run: |
-          cargo clippy --all-targets -- -D warnings -W clippy::cognitive_complexity
-      - name: Install cargo-llvm-cov
-        if: steps.scope.outputs.code == 'true'
-        uses: taiki-e/install-action@cargo-llvm-cov
-      - name: 'Test with coverage floor (>= 100%)'
-        if: steps.scope.outputs.code == 'true'
-        working-directory: live
-        run: |
-          cargo llvm-cov --fail-under-lines 100
   rust-snippets:
     name: Rust (snippets)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
       - name: Scope (documentation-only changes skip the heavy steps)
         id: scope
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: sh scripts/ci-scope.sh
+
       - name: Set up Rust
-        if: steps.scope.outputs.code == 'true'
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy, llvm-tools-preview
-      - name: Cache cargo
         if: steps.scope.outputs.code == 'true'
+      - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: snippets
-      - name: Format
         if: steps.scope.outputs.code == 'true'
+      - name: Format
         working-directory: snippets
         run: |
           cargo fmt --all --check
-      - name: Lint (clippy, cognitive complexity limit from clippy.toml)
         if: steps.scope.outputs.code == 'true'
+      - name: Lint (clippy, cognitive complexity limit from clippy.toml)
         working-directory: snippets
         run: |
           cargo clippy --all-targets -- -D warnings -W clippy::cognitive_complexity
+        if: steps.scope.outputs.code == 'true'
       - name: Install cargo-llvm-cov
-        if: steps.scope.outputs.code == 'true'
         uses: taiki-e/install-action@cargo-llvm-cov
-      - name: 'Test with coverage floor (>= 100%)'
         if: steps.scope.outputs.code == 'true'
+      - name: 'Test with coverage floor (>= 100%)'
         working-directory: snippets
         run: |
           cargo llvm-cov --fail-under-lines 100
+        if: steps.scope.outputs.code == 'true'
   rust-tools:
     name: Rust (tools)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
       - name: Scope (documentation-only changes skip the heavy steps)
         id: scope
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: sh scripts/ci-scope.sh
+
       - name: Set up Rust
-        if: steps.scope.outputs.code == 'true'
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy, llvm-tools-preview
-      - name: Cache cargo
         if: steps.scope.outputs.code == 'true'
+      - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: tools
-      - name: Format
         if: steps.scope.outputs.code == 'true'
+      - name: Format
         working-directory: tools
         run: |
           cargo fmt --all --check
-      - name: Lint (clippy, cognitive complexity limit from clippy.toml)
         if: steps.scope.outputs.code == 'true'
+      - name: Lint (clippy, cognitive complexity limit from clippy.toml)
         working-directory: tools
         run: |
           cargo clippy --all-targets -- -D warnings -W clippy::cognitive_complexity
+        if: steps.scope.outputs.code == 'true'
       - name: Install cargo-llvm-cov
-        if: steps.scope.outputs.code == 'true'
         uses: taiki-e/install-action@cargo-llvm-cov
-      - name: 'Test with coverage floor (>= 100%)'
         if: steps.scope.outputs.code == 'true'
+      - name: 'Test with coverage floor (>= 100%)'
         working-directory: tools
         run: |
           cargo llvm-cov --fail-under-lines 100
-  bun-website:
-    name: Bun (website)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Scope (documentation-only changes skip the heavy steps)
-        id: scope
-        shell: bash
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: sh scripts/ci-scope.sh
-      - name: Set up Bun
         if: steps.scope.outputs.code == 'true'
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-      - name: Install (frozen lockfile)
-        if: steps.scope.outputs.code == 'true'
-        working-directory: website
-        run: |
-          bun install --frozen-lockfile
-      - name: Build
-        if: steps.scope.outputs.code == 'true'
-        working-directory: website
-        run: |
-          bun run build

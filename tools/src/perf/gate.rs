@@ -459,6 +459,18 @@ mod tests {
         assert!(!report.passed && report.text.contains("NOT DECIDED"));
     }
 
+    #[rstest]
+    #[case(None)]
+    #[case(Some("operations: ["))]
+    fn an_unreadable_operation_list_is_an_error(#[case] yaml: Option<&str>) {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join("catalog")).unwrap();
+        if let Some(text) = yaml {
+            fs::write(dir.path().join("catalog/perf_gate.yaml"), text).unwrap();
+        }
+        assert!(load_ops(dir.path()).unwrap_err().contains("perf_gate.yaml"));
+    }
+
     #[test]
     fn run_reads_the_files_and_reports_failure_as_an_error() {
         let dir = tempfile::tempdir().unwrap();

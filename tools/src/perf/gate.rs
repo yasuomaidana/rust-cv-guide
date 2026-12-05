@@ -430,6 +430,20 @@ mod tests {
     }
 
     #[rstest]
+    fn the_table_names_borderline_and_mismatching_cells(
+        #[from(passing)] mut cells: Vec<Cell>,
+        ops: Vec<GatedOp>,
+    ) {
+        cells[0] = cell("gaussian", "small", "one", 1.07);
+        cells[1].parity = "mismatch".into();
+        let text = evaluate(&data(cells), &ops, &[]).text;
+        assert!(
+            text.contains("RERUN") && text.contains("MISMATCH"),
+            "{text}"
+        );
+    }
+
+    #[rstest]
     #[case(40.0, 9)]
     #[case(1.0, 3)]
     fn an_indicative_run_never_passes(
@@ -475,6 +489,8 @@ mod tests {
         write(2.0);
         assert!(run(&[], dir.path()).unwrap_err().contains("Gate FAILED"));
         assert!(run(&["--sizes".into()], dir.path()).is_err());
+        let sizes = ["--sizes".to_string(), "small".to_string()];
+        assert!(run(&sizes, dir.path()).unwrap_err().contains("Gate FAILED"));
         assert!(run(&["nope.json".into()], dir.path()).is_err());
     }
 }

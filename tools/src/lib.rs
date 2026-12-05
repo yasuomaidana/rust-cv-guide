@@ -214,6 +214,12 @@ mod tests {
         assert!(err.contains("no GitHub issue link"), "{err}");
     }
 
+    #[rstest]
+    fn perf_gate_command_needs_the_gate_file(repo: TempDir) {
+        let err = call("perf-gate", repo.path()).unwrap_err();
+        assert!(err.contains("run.sh gate"), "{err}");
+    }
+
     #[test]
     fn unknown_commands_print_usage() {
         let err = call("bogus", repo_with(OK_COVERAGE).path()).unwrap_err();

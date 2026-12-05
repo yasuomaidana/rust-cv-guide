@@ -2,9 +2,11 @@
 
 mod cases_basic;
 mod cases_imgproc;
+mod gate;
 mod measure;
 mod next;
 mod ocv;
+mod source;
 mod spec;
 mod sweep;
 
@@ -312,8 +314,7 @@ fn environment(ocv: OpenCvOutput, optimised: bool) -> Environment {
         oximedia_cv_version: "0.2.1".into(),
         oxipix_version: "0.1.0".into(),
         imageproc_version: "0.27.0".into(),
-        oxipix_next_source:
-            "oxipix imgproc, git main (OXI-94 to OXI-97, parallel feature)".into(),
+        oxipix_next_source: format!("{} (imgproc + parallel)", source::oxipix_next()),
         builds,
         opencv_build: ocv.build_info,
         opencv_threads: ocv.threads,
@@ -328,6 +329,14 @@ fn arg_or(args: &[String], n: usize, default: &str) -> String {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(String::as_str) == Some("gate") {
+        // `cvg-bench gate <gate_cpp binary> [out.json]`: the adoption gate, see `gate/mod.rs`.
+        gate::run(
+            Path::new(&arg_or(&args, 2, "./gate_cpp")),
+            &arg_or(&args, 3, "../../catalog/perf_gate.json"),
+        );
+        return;
+    }
     let out_path = arg_or(&args, 2, "../../catalog/benchmarks.json");
     let opt = load_opt(args.get(3));
     let ocv = load_opencv(Path::new(&arg_or(&args, 1, "/tmp/opencv_bench.json")));

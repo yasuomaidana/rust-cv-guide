@@ -127,7 +127,12 @@ pub fn time_stats(iters: usize, mut f: impl FnMut()) -> Stats {
         start.elapsed().as_secs_f64() * 1000.0
     };
     let first = (0..3).map(|_| run()).fold(0.0, f64::max);
-    let wanted = ((MIN_TOTAL_MS / first.max(1e-6)) as usize).clamp(iters.max(1), MAX_ITERS);
+    // `CVG_SMOKE=1` takes one sample per series: it only checks that the harness runs.
+    let wanted = if std::env::var_os("CVG_SMOKE").is_some() {
+        1
+    } else {
+        ((MIN_TOTAL_MS / first.max(1e-6)) as usize).clamp(iters.max(1), MAX_ITERS)
+    };
     let mut samples: Vec<f64> = (0..wanted).map(|_| run()).collect();
     samples.sort_by(f64::total_cmp);
     let median = samples[samples.len() / 2];

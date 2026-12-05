@@ -1,0 +1,32 @@
+# Operations held to the oxipix adoption gate (oxipix docs/adr/0006-adoption-gate.md): r = oxipix / OpenCV must be
+# at most 1.05 in six cells (small 256x256, medium 1080p, large 4K; one thread and all threads). `cvg-tools perf-gate`
+# reads catalog/perf_gate.json, written by `comparisons/opencv/run.sh gate`, and exits non-zero when a gated operation
+# has a failing or missing cell. `probes` are the ids in perf_gate.json; a probe that bench.cpp and
+# comparisons/opencv/gate.cpp and src/gate/ do not measure shows up as MISSING, which fails the gate on purpose.
+operations:
+  - {name: "warp_perspective (RGBA)", probes: [warp_perspective_rgba]}
+  - {name: "unwarp_quad_rgba", probes: [unwarp_quad_rgba]}
+  - {name: "warp_affine (RGBA)", probes: [warp_affine_rgba]}
+  - {name: "remap (RGBA)", probes: [remap_rgba]}
+  - {name: "undistort (RGBA)", probes: [undistort_rgba]}
+  - {name: "phaseCorrelate", probes: [phase_correlate]}
+  - {name: "find_contours RETR_EXTERNAL", probes: [contours_external]}
+  - {name: "find_contours RETR_TREE", probes: [contours_tree]}
+  - {name: "approxPolyDP", probes: [approx_poly]}
+  - {name: "connectedComponentsWithStats", probes: [components]}
+  - {name: "pHash", probes: [phash]}
+  - {name: "CLAHE (clip 2.0, 8x8)", probes: [clahe]}
+  - {name: "unsharp mask (GaussianBlur + addWeighted)", probes: [unsharp]}
+  - {name: "laplacian sharpen (filter2D)", probes: [laplacian_sharpen]}
+  - {name: "GaussianBlur", probes: [gaussian]}
+  - {name: "medianBlur", probes: [median]}
+  - {name: "erode / dilate", probes: [erode]}
+  - {name: "pyrDown", probes: [pyr_down]}
+  - {name: "bilateralFilter", probes: [bilateral]}
+  - {name: "filter2D", probes: [filter2d]}
+  - {name: "Canny", probes: [canny]}
+  - {name: "FAST-9 corners", probes: [fast]}
+  - {name: "distanceTransform (L2)", probes: [distance_transform]}
+  - {name: "matchTemplate (SQDIFF)", probes: [template_match]}
+  # No probe: OpenCV's BRIEF extractor smooths and samples differently, so there is no like-for-like call yet.
+  - {name: "BRIEF descriptors", probes: [brief]}

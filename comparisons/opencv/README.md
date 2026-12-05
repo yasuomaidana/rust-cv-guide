@@ -25,4 +25,23 @@ It writes measured median wall-clock timings (excluding image decode and fixture
 
 ## The oxipix imgproc backend
 
-`src/next.rs` runs the `oxipix` `imgproc` kernels (OXI-94, OXI-95, OXI-96; not released yet, so `Cargo.toml` depends on their git branch) on the same input and with the same parameters as each tutorial snippet. Rows carry `oxipix_next_ms` and friends, and the parity check covers the new backend like the others. After oxipix publishes the kernels, replace the git dependency with the released version.
+`src/next.rs` runs the `oxipix` `imgproc` kernels (OXI-94, OXI-95, OXI-96; not released yet, so `Cargo.toml` pins a git commit) on the same input and with the same parameters as each tutorial snippet. Rows carry `oxipix_next_ms` and friends, and the parity check covers the new backend like the others. After oxipix publishes the kernels, replace the git dependency with the released version.
+
+## The adoption gate (`./run.sh gate`)
+
+oxipix [ADR-0006](https://github.com/yasuomaidana/oxipix/blob/main/docs/adr/0006-adoption-gate.md) ships an operation only if `r = oxipix / OpenCV <= 1.05` at small (256x256), medium (1920x1080) and large (3840x2160) pictures, in two modes: one thread against `cv::setNumThreads(1)` (process CPU time), and all threads (`parallel`) against OpenCV's default threads (wall clock).
+
+```bash
+uptime                                  # wait for a load average well under 10
+./run.sh gate                           # writes ../../catalog/perf_gate.json
+(cd ../.. && cargo run -p cvg-tools -- perf-gate)   # table per operation; non-zero exit unless the gate passes
+```
+
+- **Rounds:** nine interleaved rounds (the `gate.cpp` binary, then the Rust side, nine times). A side's time is the lower quartile of its round medians. Cells with `1.05 < r <= 1.10` are measured again, once, over another nine rounds, and the second result decides (`first_r` keeps the first).
+- **Verdicts:** `pass`, `FAIL`, `RERUN` (borderline and not measured again), `MISMATCH` (the two outputs differ in size, mean or count), `MISSING`. A run with a load average of 10 or more, or fewer than nine rounds, is indicative and never passes.
+- **Same work:** both sides build the same procedural pictures, allocate a fresh output per call and use matching parameters. Where `oxipix` takes `ceil(2 sigma)` taps a side, OpenCV is given that kernel size. The output fingerprint check is coarse; golden-output tests live in oxipix.
+- **File:** `catalog/benchmarks.json` is unchanged. The gate has its own file with cells `{op, size, mode, oxipix: {time, mad, rounds}, opencv, parity, first_r}` and an `environment` block. Operations are listed in `catalog/perf_gate.yaml`.
+- **Shorter runs:** `CVG_GATE_SIZES=small,medium` (then `perf-gate --sizes small,medium`), `CVG_GATE_OPS=clahe,canny`, `CVG_GATE_ROUNDS=1`.
+- **oxipix source:** the `oxipix_next` line of `Cargo.toml` is the only place that names it.
+
+Not implemented from the ADR: golden outputs with stated tolerances, the forced-parallel equals forced-sequential tests, WGPU twins, the `unstable` feature rule, benchmarking of other candidate crates, the inference adapter baseline, Gap Records, and the x86_64 and discrete GPU runs. BRIEF has no probe and shows as `MISSING`, so the full gate cannot pass yet.

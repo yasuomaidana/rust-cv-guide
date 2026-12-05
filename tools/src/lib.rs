@@ -6,6 +6,7 @@ pub mod choose;
 pub mod generate;
 pub mod load;
 pub mod model;
+pub mod perf;
 pub mod perf_queue;
 pub mod proof;
 pub mod roadmap;
@@ -25,7 +26,8 @@ pub fn run(args: &[String], root: &Path) -> Result<String, String> {
         }
         Some("generate") => generate(root),
         Some("perf-queue") => perf_queue_files(root),
-        _ => Err("usage: cvg-tools <check|generate|perf-queue>".into()),
+        Some("perf-gate") => perf::gate::run(&args[1..], root),
+        _ => Err("usage: cvg-tools <check|generate|perf-queue|perf-gate>".into()),
     }
 }
 
@@ -210,6 +212,12 @@ mod tests {
     fn check_rejects_queue_items_without_an_issue() {
         let err = call("check", queue_repo(None).path()).unwrap_err();
         assert!(err.contains("no GitHub issue link"), "{err}");
+    }
+
+    #[rstest]
+    fn perf_gate_command_needs_the_gate_file(repo: TempDir) {
+        let err = call("perf-gate", repo.path()).unwrap_err();
+        assert!(err.contains("run.sh gate"), "{err}");
     }
 
     #[test]

@@ -6,6 +6,7 @@ pub mod choose;
 pub mod generate;
 pub mod load;
 pub mod model;
+pub mod perf;
 pub mod perf_queue;
 pub mod proof;
 pub mod roadmap;
@@ -25,7 +26,8 @@ pub fn run(args: &[String], root: &Path) -> Result<String, String> {
         }
         Some("generate") => generate(root),
         Some("perf-queue") => perf_queue_files(root),
-        _ => Err("usage: cvg-tools <check|generate|perf-queue>".into()),
+        Some("perf-gate") => perf::gate::run(&args[1..], root),
+        _ => Err("usage: cvg-tools <check|generate|perf-queue|perf-gate>".into()),
     }
 }
 

@@ -151,7 +151,7 @@ pub enum Threads {
 }
 
 /// A rayon pool of one thread, or of one thread per core.
-fn pool(threads: Threads) -> &'static ThreadPool {
+pub fn pool(threads: Threads) -> &'static ThreadPool {
     static ONE: OnceLock<ThreadPool> = OnceLock::new();
     static ALL: OnceLock<ThreadPool> = OnceLock::new();
     let (cell, count) = match threads {

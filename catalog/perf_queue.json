@@ -584,9 +584,9 @@
           "noise": 0.01509433962264151
         }
       ],
-      "status": "researched",
+      "status": "fix-proposed",
       "root_cause": "OpenCV's `findContours` (contours_new.cpp) is a tight border-following loop on a padded byte image; the oxipix tracer is within 1.6x already, the gap is the per-step bounds checks and a `Vec<Point>` per contour.",
-      "fix_target": "oxipix wave 3: padded-image tracing without bounds checks.",
+      "fix_target": "oxipix wave 3: padded-image tracing without bounds checks. Implemented as `imgproc::contours` (Suzuki-Abe on a zero-framed i32 copy, `find_contours` with `Retrieval::External` or `Tree`, `approx_poly_dp`) in https://github.com/yasuomaidana/oxipix/pull/14 (merged to oxipix main, not yet released). Reported by that PR (single thread, loaded machine, two rounds): findContours 0.53x to 1.6x of OpenCV, approxPolyDP 0.42x to 0.73x. The guide has not re-measured it: the row stays at the released 0.1.0 numbers until the snippets move to the new release.",
       "plane": "RUSTCVGUID-180",
       "issue": "https://github.com/yasuomaidana/rust-cv-guide/issues/61",
       "owner": null,

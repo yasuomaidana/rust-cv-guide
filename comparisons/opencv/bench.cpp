@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <cmath>
 #include <iostream>
 #include <opencv2/opencv.hpp>
@@ -21,11 +22,14 @@ double time_once(Fn& fn) {
 }
 
 // Same rule as the Rust side: at least `iters` samples and at least 200 ms in total, capped at 5000.
+// `CVG_SMOKE=1` takes one sample per series: it only checks that the harness runs, the numbers mean nothing.
+static const bool kSmoke = std::getenv("CVG_SMOKE") != nullptr;
+
 template <class Fn>
 double bench_ms(int warmup, int iters, Fn fn) {
     double first = 0.0;
     for (int i = 0; i < warmup; ++i) first = std::max(first, time_once(fn));
-    int wanted = std::clamp(static_cast<int>(200.0 / std::max(first, 1e-6)), iters, 5000);
+    int wanted = kSmoke ? 1 : std::clamp(static_cast<int>(200.0 / std::max(first, 1e-6)), iters, 5000);
     std::vector<double> samples;
     samples.reserve(static_cast<size_t>(wanted));
     for (int i = 0; i < wanted; ++i) samples.push_back(time_once(fn));

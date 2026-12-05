@@ -1,10 +1,10 @@
 //! BRIEF sampling and FAST non-max suppression shared by every backend of the feature tutorials, so
-//! `imageproc`, `oximedia-cv` and OpenCV all run the same pipeline: FAST-9 corners with 3x3 non-max
+//! `imageproc` and OpenCV run the same pipeline: FAST-9 corners with 3x3 non-max
 //! suppression, then 256 intensity tests inside a 31x31 patch.
 //!
 //! The sampler reproduces `imageproc::binary_descriptors::brief` exactly (5x5 box means at the test
-//! points, bit set when the first mean is smaller), so descriptors from both crates are comparable bit
-//! for bit; `oximedia-cv` has no BRIEF that takes a test pattern.
+//! points, bit set when the first mean is smaller), so descriptors from different samplers are comparable bit
+//! for bit.
 
 use image::GrayImage;
 use std::collections::HashMap;

@@ -10,8 +10,8 @@ use std::collections::BTreeMap;
 /// A gap smaller than this (and than the measured noise) is not a real difference.
 const MIN_GAP: f64 = 0.05;
 const ISSUE_PREFIX: &str = "https://github.com/";
-/// Name of the backend that runs the `oxipix` imgproc kernels.
-const NEXT: &str = "oxipix (imgproc)";
+/// Name of the `oxipix` backend.
+const OXIPIX: &str = "oxipix";
 
 /// Hand-kept facts about one queue item, from `catalog/perf_queue.yaml`.
 #[derive(Debug, Default, Clone, Deserialize)]
@@ -107,7 +107,6 @@ fn backend(
 }
 
 fn backends(row: &BenchRow, fair: f64) -> Vec<Backend> {
-    let oxi = row.oximedia_crate.as_deref().unwrap_or("oximedia-cv");
     [
         backend(
             "image/imageproc",
@@ -117,17 +116,10 @@ fn backends(row: &BenchRow, fair: f64) -> Vec<Backend> {
             fair,
         ),
         backend(
-            oxi,
-            row.oximedia_ms,
-            row.oximedia_opt_ms,
-            row.oximedia_stats,
-            fair,
-        ),
-        backend(
-            NEXT,
-            row.oxipix_next_ms,
-            row.oxipix_next_opt_ms,
-            row.oxipix_next_stats,
+            OXIPIX,
+            row.oxipix_ms,
+            row.oxipix_opt_ms,
+            row.oxipix_stats,
             fair,
         ),
     ]
@@ -328,7 +320,7 @@ const INTRO: &str = "Operations where the best Rust backend is still slower than
 Gaps compare each crate against OpenCV timed with a freshly allocated output, and `opt` is the fat-LTO, native-CPU build. \
 `probe-mismatch` means the backends do different work, so fix the benchmark before trusting the ratio.\n\n\
 **Pick an item:** open its issue, say you are taking it, and set `owner` for it in `catalog/perf_queue.yaml` in your pull request. \
-See `CONTRIBUTING.md` for how to run the benchmarks. The preferred place for a fix is `oxipix`, then a pull request to `imageproc` or `oximedia-cv`.\n";
+See `CONTRIBUTING.md` for how to run the benchmarks. The preferred place for a fix is `oxipix`, then a pull request to `imageproc`.\n";
 
 fn crate_cell(item: &Item, wanted: impl Fn(&str) -> bool) -> String {
     item.backends
@@ -345,17 +337,16 @@ pub fn summary(queue: &Queue) -> String {
     let mut lines = vec![
         "## Summary by crate\n".to_string(),
         "Every operation with each crate's median time and gap to OpenCV (fresh output buffer). `opt` is the fat-LTO, native-CPU build. The ranked work list is the [performance queue](perf-queue.md).\n".into(),
-        "| Operation | OpenCV | image/imageproc | oximedia-cv / oxipix 0.1 | oxipix imgproc | Best gap |".into(),
-        "|---|---|---|---|---|---|".into(),
+        "| Operation | OpenCV | image/imageproc | oxipix | Best gap |".into(),
+        "|---|---|---|---|---|".into(),
     ];
     for it in queue.queue.iter().chain(&queue.at_parity) {
         lines.push(format!(
-            "| {} | {:.3} ms | {} | {} | {} | {:.1}x |",
+            "| {} | {:.3} ms | {} | {} | {:.1}x |",
             clean(&it.operation),
             it.opencv_ms,
             crate_cell(it, |n| n.starts_with("image")),
-            crate_cell(it, |n| n.starts_with("oxi") && n != NEXT),
-            crate_cell(it, |n| n == NEXT),
+            crate_cell(it, |n| n == OXIPIX),
             it.best_gap
         ));
     }
@@ -439,7 +430,7 @@ mod tests {
             opencv_ms: Some(ocv),
             opencv_fresh_ms: Some(ocv),
             rust_ms: rust,
-            oximedia_ms: oxi,
+            oxipix_ms: oxi,
             parity: parity.into(),
             ..BenchRow::default()
         }
@@ -486,7 +477,7 @@ mod tests {
         let order: Vec<&str> = q.queue.iter().map(|i| i.id.as_str()).collect();
         assert_eq!(order, ["big", "tie_big_ms", "small", "tie_a"]);
         assert_eq!(q.queue[0].rank, 1);
-        assert_eq!(q.queue[0].best_crate, "oximedia-cv");
+        assert_eq!(q.queue[0].best_crate, "oxipix");
         assert_eq!(q.queue[0].best_gap, 10.0);
     }
 
@@ -599,20 +590,19 @@ mod tests {
     }
 
     #[rstest]
-    fn the_oxipix_imgproc_backend_is_ranked_and_shown_in_its_own_column() {
-        let mut r = row("fast", 1.0, Some(8.0), Some(4.0), "ok");
-        r.oxipix_next_ms = Some(1.5);
+    fn the_oxipix_backend_is_ranked_and_shown_in_its_own_column() {
+        let r = row("fast", 1.0, Some(8.0), Some(1.5), "ok");
         let b = Benchmarks {
             benchmarks: vec![r],
             ..Benchmarks::default()
         };
         let q = build(&b, &QueueMeta::default());
-        assert_eq!(q.queue[0].best_crate, "oxipix (imgproc)");
+        assert_eq!(q.queue[0].best_crate, "oxipix");
         assert_eq!(q.queue[0].best_gap, 1.5);
         let table = summary(&q);
-        assert!(table.contains("| oxipix imgproc |"));
+        assert!(table.contains("| oxipix |"));
         assert!(
-            table.contains("| 4.0 ms, 4.0x | 1.5 ms, 1.5x | 1.5x |"),
+            table.contains("| 8.0 ms, 8.0x | 1.5 ms, 1.5x | 1.5x |"),
             "{table}"
         );
     }

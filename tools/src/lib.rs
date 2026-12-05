@@ -170,7 +170,7 @@ mod tests {
         run(&[arg.to_string()], root)
     }
 
-    const BENCH: &str = r#"{"benchmarks":[{"id":"m","tutorial":"tutorial_mat","section":"core","operation":"op","input":"4x4","opencv_ms":0.1,"opencv_fresh_ms":0.1,"rust_ms":0.5,"oximedia_ms":0.5,"oximedia_crate":"ndarray","oxipix_ticket":"OXI-1","parity":"ok"}]}"#;
+    const BENCH: &str = r#"{"benchmarks":[{"id":"m","tutorial":"tutorial_mat","section":"core","operation":"op","input":"4x4","opencv_ms":0.1,"opencv_fresh_ms":0.1,"rust_ms":0.5,"oxipix_ms":0.5,"oxipix_ticket":"OXI-1","parity":"ok"}]}"#;
     const QUEUE_META: &str = "items:\n  m: {plane: RUSTCVGUID-1, issue: \"https://github.com/o/r/issues/1\", root_cause: \"direct sum\"}\n";
 
     /// The consistent repo plus one benchmark that is slower than OpenCV, with or without queue metadata.

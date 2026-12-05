@@ -6,16 +6,12 @@ publish = false
 description = "Compiled examples shown in the Rust CV Guide; every page's code and printed numbers are tested here"
 
 [dependencies]
-# Pure Rust; no default features so it builds for wasm32 (no rayon-threaded FFT).
-oximedia-cv = { version = "0.2", default-features = false }
-# Frame types the quality metrics take; the same versions oximedia-cv uses.
-oximedia-codec = { version = "0.2", default-features = false }
-oximedia-core = { version = "0.2", default-features = false }
+# Pure Rust.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 
 [dev-dependencies]
-# Document capture: contour tracing and perspective unwarp. Default features only (no wgpu), so it builds for wasm32.
-oxipix = "0.1"
+# OpenCV-style kernels, contour tracing and perspective unwarp. No gpu feature, so it builds for wasm32.
+oxipix = { git = "https://github.com/yasuomaidana/oxipix", rev = "95f1727fad1165227b279bacbac6a059c67358bc", default-features = false, features = ["imgproc", "mosaic", "vectorize"] }
 imageproc = { version = "0.27", default-features = false }
 rstest = "0.29"
 
@@ -84,20 +80,20 @@ name = "equalize"
 path = "tests/imgproc_color/equalize.rs"
 
 [[example]]
-name = "oxi_smoothing"
-path = "examples/oximedia/smoothing.rs"
+name = "oxipix_smoothing"
+path = "examples/oxipix/smoothing.rs"
 
 [[example]]
-name = "oxi_canny"
-path = "examples/oximedia/canny.rs"
+name = "oxipix_canny"
+path = "examples/oxipix/canny.rs"
 
 [[test]]
-name = "oxi_smoothing"
-path = "tests/oximedia/smoothing.rs"
+name = "oxipix_smoothing"
+path = "tests/oxipix/smoothing.rs"
 
 [[test]]
-name = "oxi_canny"
-path = "tests/oximedia/canny.rs"
+name = "oxipix_canny"
+path = "tests/oxipix/canny.rs"
 
 [[example]]
 name = "contours"
@@ -139,14 +135,6 @@ path = "examples/features/fast.rs"
 name = "brief_match"
 path = "examples/features/brief_match.rs"
 
-[[example]]
-name = "oxi_orb"
-path = "examples/oximedia/orb.rs"
-
-[[example]]
-name = "oxi_orb_match"
-path = "examples/oximedia/orb_match.rs"
-
 [[test]]
 name = "fast"
 path = "tests/features/fast.rs"
@@ -155,85 +143,77 @@ path = "tests/features/fast.rs"
 name = "brief_match"
 path = "tests/features/brief_match.rs"
 
-[[test]]
-name = "oxi_orb"
-path = "tests/oximedia/orb.rs"
-
-[[test]]
-name = "oxi_orb_match"
-path = "tests/oximedia/orb_match.rs"
-
 [[example]]
-name = "oxi_hough_circles"
-path = "examples/oximedia/hough_circles.rs"
+name = "oxipix_hough_circles"
+path = "examples/oxipix/hough_circles.rs"
 
 [[test]]
-name = "oxi_hough_circles"
-path = "tests/oximedia/hough_circles.rs"
+name = "oxipix_hough_circles"
+path = "tests/oxipix/hough_circles.rs"
 
 [[example]]
 name = "psnr"
 path = "examples/app/psnr.rs"
 
 [[example]]
-name = "oxi_quality"
-path = "examples/oximedia/quality.rs"
+name = "oxipix_quality"
+path = "examples/oxipix/quality.rs"
 
 [[test]]
 name = "psnr"
 path = "tests/app/psnr.rs"
 
 [[test]]
-name = "oxi_quality"
-path = "tests/oximedia/quality.rs"
+name = "oxipix_quality"
+path = "tests/oxipix/quality.rs"
 
 [[example]]
 name = "hats"
 path = "examples/imgproc_morph/hats.rs"
 
 [[example]]
-name = "oxi_morphology"
-path = "examples/oximedia/morphology.rs"
+name = "oxipix_morphology"
+path = "examples/oxipix/morphology.rs"
 
 [[test]]
 name = "hats"
 path = "tests/imgproc_morph/hats.rs"
 
 [[test]]
-name = "oxi_morphology"
-path = "tests/oximedia/morphology.rs"
+name = "oxipix_morphology"
+path = "tests/oxipix/morphology.rs"
 
 [[example]]
 name = "laplace"
 path = "examples/imgproc_filters/laplace.rs"
 
 [[example]]
-name = "oxi_laplacian"
-path = "examples/oximedia/laplacian.rs"
+name = "oxipix_laplacian"
+path = "examples/oxipix/laplacian.rs"
 
 [[test]]
 name = "laplace"
 path = "tests/imgproc_filters/laplace.rs"
 
 [[test]]
-name = "oxi_laplacian"
-path = "tests/oximedia/laplacian.rs"
+name = "oxipix_laplacian"
+path = "tests/oxipix/laplacian.rs"
 
 [[example]]
 name = "hough_lines"
 path = "examples/imgproc_edges/hough_lines.rs"
 
 [[example]]
-name = "oxi_hough_lines"
-path = "examples/oximedia/hough_lines.rs"
+name = "oxipix_hough_lines"
+path = "examples/oxipix/hough_lines.rs"
 
 [[test]]
 name = "hough_lines"
 path = "tests/imgproc_edges/hough_lines.rs"
 
 [[test]]
-name = "oxi_hough_lines"
-path = "tests/oximedia/hough_lines.rs"
+name = "oxipix_hough_lines"
+path = "tests/oxipix/hough_lines.rs"
 
 [[example]]
 name = "filter2d"
@@ -284,81 +264,77 @@ name = "in_range"
 path = "tests/imgproc_color/in_range.rs"
 
 [[example]]
-name = "oxi_adding_images"
-path = "examples/oximedia_core/adding_images.rs"
+name = "oxipix_adding_images"
+path = "examples/oxipix_core/adding_images.rs"
 
 [[test]]
-name = "oxi_adding_images"
-path = "tests/oximedia_core/adding_images.rs"
+name = "oxipix_adding_images"
+path = "tests/oxipix_core/adding_images.rs"
 
 [[example]]
-name = "oxi_erosion"
-path = "examples/oximedia_imgproc/erosion.rs"
+name = "oxipix_erosion"
+path = "examples/oxipix_imgproc/erosion.rs"
 
 [[test]]
-name = "oxi_erosion"
-path = "tests/oximedia_imgproc/erosion.rs"
+name = "oxipix_erosion"
+path = "tests/oxipix_imgproc/erosion.rs"
 
 [[example]]
-name = "oxi_sobel"
-path = "examples/oximedia_imgproc/sobel.rs"
+name = "oxipix_sobel"
+path = "examples/oxipix_imgproc/sobel.rs"
 
 [[test]]
-name = "oxi_sobel"
-path = "tests/oximedia_imgproc/sobel.rs"
+name = "oxipix_sobel"
+path = "tests/oxipix_imgproc/sobel.rs"
 
 [[example]]
-name = "oxi_equalize"
-path = "examples/oximedia_imgproc/equalize.rs"
+name = "oxipix_equalize"
+path = "examples/oxipix_imgproc/equalize.rs"
 
 [[test]]
-name = "oxi_equalize"
-path = "tests/oximedia_imgproc/equalize.rs"
+name = "oxipix_equalize"
+path = "tests/oxipix_imgproc/equalize.rs"
 
 [[example]]
-name = "oxi_filter2d"
-path = "examples/oximedia_imgproc/filter2d.rs"
+name = "oxipix_filter2d"
+path = "examples/oxipix_imgproc/filter2d.rs"
 
 [[test]]
-name = "oxi_filter2d"
-path = "tests/oximedia_imgproc/filter2d.rs"
+name = "oxipix_filter2d"
+path = "tests/oxipix_imgproc/filter2d.rs"
 
 [[example]]
-name = "oxi_pyramids"
-path = "examples/oximedia_imgproc/pyramids.rs"
+name = "oxipix_pyramids"
+path = "examples/oxipix_imgproc/pyramids.rs"
 
 [[test]]
-name = "oxi_pyramids"
-path = "tests/oximedia_imgproc/pyramids.rs"
+name = "oxipix_pyramids"
+path = "tests/oxipix_imgproc/pyramids.rs"
 
 [[example]]
-name = "oxi_warp_affine"
-path = "examples/oximedia_imgproc/warp_affine.rs"
+name = "oxipix_warp_affine"
+path = "examples/oxipix_imgproc/warp_affine.rs"
 
 [[test]]
-name = "oxi_warp_affine"
-path = "tests/oximedia_imgproc/warp_affine.rs"
+name = "oxipix_warp_affine"
+path = "tests/oxipix_imgproc/warp_affine.rs"
 
 [[example]]
-name = "oxi_in_range"
-path = "examples/oximedia_imgproc/in_range.rs"
+name = "oxipix_in_range"
+path = "examples/oxipix_imgproc/in_range.rs"
 
 [[test]]
-name = "oxi_in_range"
-path = "tests/oximedia_imgproc/in_range.rs"
+name = "oxipix_in_range"
+path = "tests/oxipix_imgproc/in_range.rs"
 
 [[example]]
 name = "oxipix_threshold"
-path = "examples/oxipix/threshold.rs"
+path = "examples/oxipix_imgproc/threshold.rs"
 
 [[test]]
 name = "oxipix_threshold"
-path = "tests/oxipix/threshold.rs"
+path = "tests/oxipix_imgproc/threshold.rs"
 
 [[test]]
 name = "shared_brief"
 path = "tests/brief.rs"
-
-[[test]]
-name = "oxi_features"
-path = "tests/oxi_features.rs"

@@ -1,11 +1,11 @@
-//! Release benchmark runner merging OpenCV 5.1.0, pure Rust, and `oximedia-cv`/`oxipix` timings.
+//! Release benchmark runner merging OpenCV 5.1.0, pure Rust, and `oxipix` timings.
 
 mod cases_basic;
 mod cases_imgproc;
 mod gate;
 mod measure;
-mod next;
 mod ocv;
+mod oxi;
 mod source;
 mod spec;
 mod sweep;
@@ -55,66 +55,6 @@ pub mod in_range;
 #[allow(dead_code)]
 #[path = "../../../snippets/examples/imgproc_filters/laplace.rs"]
 pub mod laplace;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia_core/adding_images.rs"]
-pub mod oxi_adding_images;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia/canny.rs"]
-pub mod oxi_canny;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia_imgproc/equalize.rs"]
-pub mod oxi_equalize;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia_imgproc/erosion.rs"]
-pub mod oxi_erosion;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia_imgproc/filter2d.rs"]
-pub mod oxi_filter2d;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia/hough_circles.rs"]
-pub mod oxi_hough_circles;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia/hough_lines.rs"]
-pub mod oxi_hough_lines;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia_imgproc/in_range.rs"]
-pub mod oxi_in_range;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia/laplacian.rs"]
-pub mod oxi_laplacian;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia/morphology.rs"]
-pub mod oxi_morphology;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia/orb.rs"]
-pub mod oxi_orb;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia/orb_match.rs"]
-pub mod oxi_orb_match;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia_imgproc/pyramids.rs"]
-pub mod oxi_pyramids;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia/quality.rs"]
-pub mod oxi_quality;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia/smoothing.rs"]
-pub mod oxi_smoothing;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia_imgproc/sobel.rs"]
-pub mod oxi_sobel;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oximedia_imgproc/warp_affine.rs"]
-pub mod oxi_warp_affine;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oxipix/contours.rs"]
-pub mod oxipix_contours;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oxipix/homography.rs"]
-pub mod oxipix_homography;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/oxipix/threshold.rs"]
-pub mod oxipix_threshold;
 #[allow(dead_code)]
 #[path = "../../../snippets/examples/app/psnr.rs"]
 pub mod psnr;
@@ -200,8 +140,7 @@ struct OpenCvOutput {
 struct OptRow {
     id: String,
     rust_ms: Option<f64>,
-    oximedia_ms: Option<f64>,
-    oxipix_next_ms: Option<f64>,
+    oxipix_ms: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -265,18 +204,17 @@ fn measure_rows(
     specs
         .map(|spec| {
             eprintln!("Running {}", spec.id);
-            let (op, digest) = next::lookup(spec.id, assets);
-            let multi = next::on_threads(next::Threads::All, next::lookup(spec.id, assets).0);
+            let (op, digest) = oxi::lookup(spec.id, assets);
+            let multi = oxi::on_threads(oxi::Threads::All, oxi::lookup(spec.id, assets).0);
             let spec = spec
-                .with_next((next::on_threads(next::Threads::One, op), digest))
-                .with_next_mt(multi);
+                .with_oxipix((oxi::on_threads(oxi::Threads::One, op), digest))
+                .with_oxipix_mt(multi);
             let (one, all) = ocv_closures(spec.id, assets);
             let spec = spec.with_ocv(one, all);
             let mut row = evaluate(spec, data);
             let optimised = opt.get(&row.id);
             row.rust_opt_ms = optimised.and_then(|o| o.rust_ms);
-            row.oximedia_opt_ms = optimised.and_then(|o| o.oximedia_ms);
-            row.oxipix_next_opt_ms = optimised.and_then(|o| o.oxipix_next_ms);
+            row.oxipix_opt_ms = optimised.and_then(|o| o.oxipix_ms);
             row.warning_note = notes.get(&row.id).cloned();
             row
         })
@@ -311,10 +249,8 @@ fn environment(ocv: OpenCvOutput, optimised: bool) -> Environment {
         arch: std::env::consts::ARCH.into(),
         opencv_version: ocv.opencv_version,
         rust_profile: "release".into(),
-        oximedia_cv_version: "0.2.1".into(),
-        oxipix_version: "0.1.0".into(),
         imageproc_version: "0.27.0".into(),
-        oxipix_next_source: format!("{} (imgproc + parallel)", source::oxipix_next()),
+        oxipix_source: format!("{} (imgproc + parallel)", source::oxipix()),
         builds,
         opencv_build: ocv.build_info,
         opencv_threads: ocv.threads,

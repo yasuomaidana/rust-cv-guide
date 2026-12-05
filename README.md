@@ -1,7 +1,7 @@
 # rust-cv-guide
 
 A guide for developers who know [OpenCV](https://docs.opencv.org/5.1.0/) and want to do the same work in pure Rust.
-It maps OpenCV 5.1 modules and tutorials to Rust crates (oxipix, oximedia, image, imageproc and others), shows tested
+It maps OpenCV 5.1 modules and tutorials to Rust crates (oxipix, image, imageproc and others), shows tested
 code, and marks the gaps.
 
 Site: <https://yasuomaidana.github.io/rust-cv-guide/> (deployed from `main`).

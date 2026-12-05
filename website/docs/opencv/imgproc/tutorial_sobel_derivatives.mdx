@@ -13,14 +13,14 @@ OpenCV tutorial: [source at 5.1.0](https://github.com/opencv/opencv/blob/5.1.0/d
 
 - [image](https://crates.io/crates/image)
 - [imageproc](https://crates.io/crates/imageproc)
-- [oximedia-cv](https://crates.io/crates/oximedia-cv)
+- [oxipix](https://crates.io/crates/oxipix)
 - [opencv](https://crates.io/crates/opencv)
 
 
 ## Goal
 
-Compute the horizontal and vertical Sobel derivatives of a photograph and combine them into a gradient magnitude, the
-`cv::Sobel` recipe of the OpenCV tutorial. Both `imageproc` and `oximedia-cv` implement it side by side.
+Compute the horizontal and vertical Sobel derivatives of a photograph and combine them into one gradient picture, the
+`cv::Sobel` recipe of the OpenCV tutorial. Both `imageproc` and `oxipix` implement it side by side.
 
 ## Theory
 
@@ -85,55 +85,38 @@ pub fn main() {
 ```
 
 </TabItem>
-<TabItem value="oximedia-cv" label="oximedia-cv">
+<TabItem value="oxipix" label="oxipix">
 
 ```rust
-//! OpenCV tutorial `tutorial_sobel_derivatives` using `oximedia-cv::image::SobelEdge`.
-//! Run with `cargo run -p cvg-snippets --example oxi_sobel`.
+//! OpenCV tutorial `tutorial_sobel_derivatives` with `oxipix`.
+//! Run with `cargo run -p cvg-snippets --example oxipix_sobel`.
 
-use cvg_snippets::{
-    common::{Figure, SobelOps, describe, sobel_figures},
-    oxi,
-};
+use cvg_snippets::common::{Figure, SobelOps, describe, sobel_figures};
 use image::GrayImage;
-use oximedia_cv::image::SobelEdge;
+use oxipix::imgproc::{
+    arith::add_weighted,
+    gradient::{scale_abs, sobel_x, sobel_y},
+};
 
-fn to_u8(width: u32, height: u32, raw: Vec<i16>) -> GrayImage {
-    let bytes: Vec<u8> = raw
-        .into_iter()
-        .map(|v| v.unsigned_abs().min(255) as u8)
-        .collect();
-    GrayImage::from_raw(width, height, bytes).expect("matching size")
-}
-
-fn deriv<E: std::fmt::Debug>(
-    input: &GrayImage,
-    axis: impl FnOnce(&SobelEdge, &[u8], u32, u32) -> Result<Vec<i16>, E>,
-) -> GrayImage {
-    let (w, h) = input.dimensions();
-    let raw = axis(&SobelEdge::new(), input.as_raw(), w, h).expect("non-empty grey image");
-    to_u8(w, h, raw)
-}
-
-/// `cv::Sobel` in x via `SobelEdge::gradient_x`, clamped to 8-bit.
+/// `cv::Sobel` in x, as an 8-bit picture (`convertScaleAbs`).
 pub fn grad_x(input: &GrayImage) -> GrayImage {
-    deriv(input, |edge, raw, w, h| edge.gradient_x(raw, w, h))
+    scale_abs(&sobel_x(input))
 }
 
-/// `cv::Sobel` in y via `SobelEdge::gradient_y`, clamped to 8-bit.
+/// `cv::Sobel` in y, as an 8-bit picture.
 pub fn grad_y(input: &GrayImage) -> GrayImage {
-    deriv(input, |edge, raw, w, h| edge.gradient_y(raw, w, h))
+    scale_abs(&sobel_y(input))
 }
 
-/// Unnormalised gradient magnitude `sqrt(Gx² + Gy²)` clamped to 0..=255.
+/// The OpenCV tutorial's approximate gradient: half of `|x|` plus half of `|y|` (`addWeighted`).
 pub fn magnitude(input: &GrayImage) -> GrayImage {
-    oxi::detect(input, &SobelEdge::new().with_normalize(false))
+    add_weighted(&grad_x(input), &grad_y(input), (0.5, 0.5, 0.0)).expect("same size")
 }
 
 /// The x, y, and magnitude functions bundled for `cvg-live`.
 pub const OPS: SobelOps = (grad_x, grad_y, magnitude);
 
-/// The photo's x and y Sobel derivatives and the gradient magnitude.
+/// The photo's x and y Sobel derivatives and the blended gradient.
 pub fn figures() -> Vec<Figure> {
     sobel_figures(OPS)
 }
@@ -194,16 +177,16 @@ pub fn main() {
 
 ## Explanation
 
-1. `horizontal_sobel` / `vertical_sobel` (`imageproc`) and `SobelEdge::gradient_x` / `gradient_y` (`oximedia-cv`) return signed 16-bit images, because derivatives can be negative.
-2. `sobel_gradients` (`imageproc`) and `SobelEdge::new().with_normalize(false).detect(..)` (`oximedia-cv`) compute the unnormalised magnitude directly.
-3. `to_u8` takes the absolute value and saturates at 255, matching `cv::convertScaleAbs`.
+1. `horizontal_sobel` / `vertical_sobel` (`imageproc`) and `gradient::sobel_x` / `sobel_y` (`oxipix`) return signed 16-bit images, because derivatives can be negative.
+2. `to_u8` (`imageproc` version) and `gradient::scale_abs` (`oxipix`) take the absolute value and saturate at 255, matching `cv::convertScaleAbs`.
+3. The third picture is not the same in the two versions. `imageproc`'s `sobel_gradients` computes the magnitude `√(Gx² + Gy²)`; the `oxipix` version follows the OpenCV tutorial and blends `0.5 · |Gx| + 0.5 · |Gy|` with `arith::add_weighted`.
 
 ## Result
 
-<LiveExample fn="sobel_gradient" label="image + imageproc" alt={{fn: "sobel_oxi", label: "oximedia-cv"}} sample="building.jpg" params={[{name: "kind", label: "Output", options: ["x derivative", "y derivative", "Magnitude"], value: 2}]} />
+<LiveExample fn="sobel_gradient" label="image + imageproc" alt={{fn: "sobel_oxipix", label: "oxipix"}} sample="building.jpg" params={[{name: "kind", label: "Output", options: ["x derivative", "y derivative", "Combined gradient"], value: 2}]} />
 
 Move the controls, or use your own image: both implementations run in your browser as WebAssembly. For the sample photo and the
-settings this page starts with, the code prints the numbers below, and a test asserts this exact text:
+settings this page starts with, the `imageproc` code prints the numbers below, and a test asserts this exact text:
 
 ```text
 grad_x(430,300) = 22
@@ -212,25 +195,28 @@ magnitude(430,300) = 197
 input(430,300) = 235
 ```
 
+`oxipix` prints the same derivatives and `109` for its blended gradient, which is half the sum `22 + 196`.
+
 This point lies on a horizontal ledge: the x derivative is small and the y derivative large, so the magnitude is dominated by `Gy`.
 
 ## OpenCV to Rust
 
 | OpenCV 5.1 | Rust |
 |---|---|
-| `cv::Sobel(src, dst, CV_16S, 1, 0)` | `imageproc::gradients::horizontal_sobel` or `oximedia_cv::image::SobelEdge::gradient_x` |
-| `cv::Sobel(src, dst, CV_16S, 0, 1)` | `imageproc::gradients::vertical_sobel` or `oximedia_cv::image::SobelEdge::gradient_y` |
-| `cv::convertScaleAbs` | `to_u8` above (absolute value, saturate to 255) |
-| `cv::magnitude` | `imageproc::gradients::sobel_gradients` or `SobelEdge::new().with_normalize(false)` |
+| `cv::Sobel(src, dst, CV_16S, 1, 0)` | `imageproc::gradients::horizontal_sobel` or `oxipix::imgproc::gradient::sobel_x` |
+| `cv::Sobel(src, dst, CV_16S, 0, 1)` | `imageproc::gradients::vertical_sobel` or `oxipix::imgproc::gradient::sobel_y` |
+| `cv::convertScaleAbs` | `to_u8` above, or `oxipix::imgproc::gradient::scale_abs` |
+| `cv::magnitude` | `imageproc::gradients::sobel_gradients` |
+| `cv::addWeighted` of both derivatives | `oxipix::imgproc::arith::add_weighted` |
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oximedia / oxipix | oxi / Rust |
+| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
 |---|---|---|---|---|---|
-| Sobel X derivative | 640x480 grey | 0.144 ms | 4.423 ms | 0.899 ms | 0.20x |
+| Sobel X derivative | 640x480 grey | 0.144 ms | 4.423 ms | 0.098 ms | 0.02x |
 
 :::warning Performance difference
 
-- **Sobel X derivative:** Pure Rust imageproc Sobel X is ~4.9x slower than oximedia-cv (27.2x slower than OpenCV) because horizontal_sobel allocates an intermediate i16 buffer and remaps pixels separately, while oximedia-cv writes directly on the flat slice.
+- **Sobel X derivative:** `oxipix::imgproc` is faster than the pure-Rust snippet here: it filters slices directly, while `imageproc::gradients::horizontal_sobel` uses a generic clamped 3x3 filter and the snippet then normalises per pixel.
 
 :::

@@ -11,24 +11,6 @@ crates:
     pure_rust: yes
     areas: "image processing"
     notes: "Document capture on top of image: perspective unwarp, mosaic stitching, contour tracing to SVG; optional wgpu kernels. On git main, not yet released: imgproc::contours (hierarchy, approx_poly_dp) and imgproc::clahe."
-  - name: oximedia-cv
-    version: "0.2.1"
-    license: "Apache-2.0"
-    rust_version: "1.87"
-    repository: https://github.com/cool-japan/oximedia
-    last_release: 2026-08-12
-    pure_rust: yes
-    areas: "image processing, features, video"
-    notes: "Computer-vision half of oximedia; ORB/ECC/contours. Known limits recorded in oxipix docs."
-  - name: oximedia
-    version: "0.2.1"
-    license: "Apache-2.0"
-    rust_version: "1.87"
-    repository: https://github.com/cool-japan/oximedia
-    last_release: 2026-08-12
-    pure_rust: yes
-    areas: "video io, codecs"
-    notes: "Sovereign multimedia framework (codecs, containers)."
   - name: image
     version: "0.25.10"
     license: "MIT OR Apache-2.0"

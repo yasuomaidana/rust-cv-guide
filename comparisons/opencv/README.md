@@ -1,9 +1,9 @@
-# OpenCV 5.1.0 vs Pure Rust vs oximedia/oxipix Benchmark Harness
+# OpenCV 5.1.0 vs Pure Rust vs oxipix Benchmark Harness
 
 Standalone runner (excluded from the root workspace so CI does not require native OpenCV) that executes:
 
 1. `bench.cpp` compiled with `-O3` against Homebrew OpenCV 5.1.0 (`opencv5`).
-2. `src/main.rs` compiled with `--release` calling the exact functions from `snippets/examples/`.
+2. `src/main.rs` compiled with `--release` calling the exact functions from `snippets/examples/` for pure Rust and the `oxipix` kernels (`src/oxi.rs`).
 
 It writes measured median wall-clock timings (excluding image decode and fixture setup) to `catalog/benchmarks.json`.
 
@@ -18,14 +18,14 @@ It writes measured median wall-clock timings (excluding image decode and fixture
 ## What the numbers mean
 
 - `opencv_ms` reuses one output `Mat` (the OpenCV idiom); `opencv_fresh_ms` releases it before each call, so it allocates like the Rust snippets do. Compare Rust against `opencv_fresh_ms`.
-- `rust_opt_ms` / `oximedia_opt_ms` come from the optimised build. A gap that survives it is not a build-profile effect.
+- `rust_opt_ms` / `oxipix_opt_ms` come from the optimised build. A gap that survives it is not a build-profile effect.
 - `calibration` is the probe-overhead floor: an empty closure and one allocate-and-drop per input size.
-- `rust_stats` / `oximedia_stats` hold median, p10, p90, MAD and iteration count. A ratio only counts as a difference when it exceeds 5 % and twice the relative MAD.
+- `rust_stats` / `oxipix_stats` hold median, p10, p90, MAD and iteration count. A ratio only counts as a difference when it exceeds 5 % and twice the relative MAD.
 - `parity` is `mismatch` when the backends produce outputs that differ in size or mean (images) or by more than 25 % in count (keypoints, lines). A mismatching row compares different work and must be fixed before its ratio is trusted.
 
-## The oxipix imgproc backend
+## The oxipix backend
 
-`src/next.rs` runs the `oxipix` `imgproc` kernels (OXI-94, OXI-95, OXI-96; not released yet, so `Cargo.toml` pins a git commit) on the same input and with the same parameters as each tutorial snippet. Rows carry `oxipix_next_ms` and friends, and the parity check covers the new backend like the others. After oxipix publishes the kernels, replace the git dependency with the released version.
+`src/oxi.rs` runs the `oxipix` `imgproc` kernels (OXI-94, OXI-95, OXI-96; not released yet, so `Cargo.toml` pins a git commit) on the same input and with the same parameters as each tutorial snippet. Rows carry `oxipix_ms` and friends, and the parity check covers this backend like the others. ORB (OXI-143) is missing, so `feature_detection_orb` has no `oxipix` time. After oxipix publishes the kernels, replace the git dependency with the released version.
 
 ## The adoption gate (`./run.sh gate`)
 
@@ -42,6 +42,6 @@ uptime                                  # wait for a load average well under 10
 - **Same work:** both sides build the same procedural pictures, allocate a fresh output per call and use matching parameters. Where `oxipix` takes `ceil(2 sigma)` taps a side, OpenCV is given that kernel size. The output fingerprint check is coarse; golden-output tests live in oxipix.
 - **File:** `catalog/benchmarks.json` is unchanged. The gate has its own file with cells `{op, size, mode, oxipix: {time, mad, rounds}, opencv, parity, first_r}` and an `environment` block. Operations are listed in `catalog/perf_gate.yaml`.
 - **Shorter runs:** `CVG_GATE_SIZES=small,medium` (then `perf-gate --sizes small,medium`), `CVG_GATE_OPS=clahe,canny`, `CVG_GATE_ROUNDS=1`.
-- **oxipix source:** the `oxipix_next` line of `Cargo.toml` is the only place that names it.
+- **oxipix source:** the `oxipix` line of `Cargo.toml` is the only place that names it.
 
 Not implemented from the ADR: golden outputs with stated tolerances, the forced-parallel equals forced-sequential tests, WGPU twins, the `unstable` feature rule, benchmarking of other candidate crates, the inference adapter baseline, Gap Records, and the x86_64 and discrete GPU runs. BRIEF has no probe and shows as `MISSING`, so the full gate cannot pass yet.

@@ -13,7 +13,6 @@ OpenCV tutorial: [source at 5.1.0](https://github.com/opencv/opencv/blob/5.1.0/d
 
 - [image](https://crates.io/crates/image)
 - [imageproc](https://crates.io/crates/imageproc)
-- [oximedia-cv](https://crates.io/crates/oximedia-cv)
 - [oxipix](https://crates.io/crates/oxipix)
 - [opencv](https://crates.io/crates/opencv)
 
@@ -21,7 +20,7 @@ OpenCV tutorial: [source at 5.1.0](https://github.com/opencv/opencv/blob/5.1.0/d
 ## Goal
 
 Shrink and grow the bright regions of a binary image with erosion and dilation, the two basic morphological operations
-behind `cv::erode` and `cv::dilate`. Both `imageproc` and `oximedia-cv` implement them, so the page compares both side by side.
+behind `cv::erode` and `cv::dilate`. Both `imageproc` and `oxipix` implement them, so the page compares both side by side.
 
 ## Theory
 
@@ -33,7 +32,7 @@ eroding the dark ones.
 ## Code
 
 <Tabs groupId="implementation">
-<TabItem value="image + imageproc + oxipix" label="image + imageproc + oxipix" default>
+<TabItem value="image + imageproc" label="image + imageproc" default>
 
 ```rust
 //! OpenCV tutorial `tutorial_erosion_dilatation` in pure Rust.
@@ -79,40 +78,32 @@ pub fn main() {
 ```
 
 </TabItem>
-<TabItem value="oximedia-cv" label="oximedia-cv">
+<TabItem value="oxipix" label="oxipix">
 
 ```rust
-//! OpenCV tutorial `tutorial_erosion_dilatation` using `oximedia-cv::image::morph` and `oxipix::otsu_threshold`.
-//! Run with `cargo run -p cvg-snippets --example oxi_erosion`.
+//! OpenCV tutorial `tutorial_erosion_dilatation` with `oxipix`.
+//! Run with `cargo run -p cvg-snippets --example oxipix_erosion`.
 
-use cvg_snippets::{
-    common::{Figure, MorphOps, morph_figures, white_pixel_report},
-    oxi,
+use cvg_snippets::common::{Figure, MorphOps, morph_figures, white_pixel_report};
+use image::GrayImage;
+use oxipix::imgproc::{
+    morph::{dilate, erode},
+    threshold::{otsu_level, threshold_binary},
 };
-use image::{GrayImage, Luma};
-use oximedia_cv::image::morph::{dilate, erode};
-use oxipix::vectorize::otsu_threshold;
 
 /// The coin mask: bright pixels above Otsu's level.
 pub fn coin_mask(grey: &GrayImage) -> GrayImage {
-    let level = otsu_threshold(grey.as_raw());
-    GrayImage::from_fn(grey.width(), grey.height(), |x, y| {
-        Luma([if grey.get_pixel(x, y).0[0] > level {
-            255
-        } else {
-            0
-        }])
-    })
+    threshold_binary(grey, otsu_level(grey))
 }
 
 /// Erosion with a square structuring element of `2 * radius + 1` pixels.
 pub fn shrink(mask: &GrayImage, radius: u8) -> GrayImage {
-    oxi::morph(mask, erode, radius)
+    erode(mask, radius.into(), radius.into())
 }
 
 /// Dilation with a square structuring element of `2 * radius + 1` pixels.
 pub fn grow(mask: &GrayImage, radius: u8) -> GrayImage {
-    oxi::morph(mask, dilate, radius)
+    dilate(mask, radius.into(), radius.into())
 }
 
 /// The mask, erode, and dilate functions bundled for `cvg-live`.
@@ -180,14 +171,14 @@ pub fn main() {
 
 ## Explanation
 
-1. A mask is made by thresholding the coins photograph with Otsu's level (`imageproc::contrast::otsu_level` or `oxipix::vectorize::otsu_threshold`), so coins are white (255) on black.
-2. `Norm::LInf` with `k = 2` (`imageproc`) and `StructuringElement::rectangle(5, 5)` (`oximedia-cv`) both represent a 5×5 square window (`getStructuringElement(MORPH_RECT, Size(5, 5))`).
-3. `erode` and `dilate` return new images and leave the mask untouched; tests verify exact equality between `imageproc` and `oximedia-cv`.
+1. A mask is made by thresholding the coins photograph with Otsu's level (`imageproc::contrast::otsu_level` or `oxipix::imgproc::threshold::otsu_level`), so coins are white (255) on black.
+2. `Norm::LInf` with `k = 2` (`imageproc`) and the radii `(2, 2)` of `oxipix`'s `erode` and `dilate` both represent a 5×5 square window (`getStructuringElement(MORPH_RECT, Size(5, 5))`).
+3. `erode` and `dilate` return new images and leave the mask untouched; tests verify exact equality between `imageproc` and `oxipix`.
 4. `report` counts white pixels, which shows the effect as a number.
 
 ## Result
 
-<LiveExample fn="morphology" label="image + imageproc" alt={{fn: "morphology_oxi", label: "oximedia-cv"}} sample="coins.png" params={[{name: "kind", label: "Operation", options: ["Erode", "Dilate"], value: 0}, {name: "radius", label: "Radius (window = 2r + 1)", min: 0, max: 10, step: 1, value: 2}]} />
+<LiveExample fn="morphology" label="image + imageproc" alt={{fn: "morphology_oxipix", label: "oxipix"}} sample="coins.png" params={[{name: "kind", label: "Operation", options: ["Erode", "Dilate"], value: 0}, {name: "radius", label: "Radius (window = 2r + 1)", min: 0, max: 10, step: 1, value: 2}]} />
 
 Move the controls, or use your own image: both implementations run in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the code prints the numbers below, and a test asserts this exact text:
@@ -205,18 +196,18 @@ dilation adds about a quarter.
 
 | OpenCV 5.1 | Rust |
 |---|---|
-| `cv::getStructuringElement(MORPH_RECT, Size(5, 5))` | `Norm::LInf` with `k = 2` (`imageproc`), or `oximedia_cv::image::StructuringElement::rectangle(5, 5)` |
-| `cv::erode(src, dst, element)` | `imageproc::morphology::erode` or `oximedia_cv::image::morph::erode` |
-| `cv::dilate(src, dst, element)` | `imageproc::morphology::dilate` or `oximedia_cv::image::morph::dilate` |
+| `cv::getStructuringElement(MORPH_RECT, Size(5, 5))` | `Norm::LInf` with `k = 2` (`imageproc`), or the radii `(2, 2)` in `oxipix` |
+| `cv::erode(src, dst, element)` | `imageproc::morphology::erode` or `oxipix::imgproc::morph::erode` |
+| `cv::dilate(src, dst, element)` | `imageproc::morphology::dilate` or `oxipix::imgproc::morph::dilate` |
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oximedia / oxipix | oxi / Rust |
+| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
 |---|---|---|---|---|---|
-| Erode (5x5 square, r=2) | 384x303 grey | 0.010 ms | 0.280 ms | 3.274 ms | 11.69x |
+| Erode (5x5 square, r=2) | 384x303 grey | 0.010 ms | 0.280 ms | 0.038 ms | 0.14x |
 
 :::warning Performance difference
 
-- **Erode (5x5 square, r=2):** oximedia-cv erode is 11.4x slower than imageproc (335x slower than OpenCV) because StructuringElement::iter_active recomputes (i % w, i / w) offsets and checks bounds per tap with no separable rectangular fast path (cool-japan/oximedia#30).
+- **Erode (5x5 square, r=2):** `oxipix::imgproc` is faster than the pure-Rust snippet here: it uses separable row and column minima, while `imageproc::morphology::erode` computes a distance transform of the mask and thresholds it.
 
 :::

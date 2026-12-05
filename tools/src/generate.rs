@@ -229,11 +229,11 @@ mod tests {
 
     #[test]
     fn alternatives_become_tabs_with_their_own_code() {
-        let mut cov = coverage(Status::Covered, &["ndarray", "oximedia-cv"]);
+        let mut cov = coverage(Status::Covered, &["ndarray", "oxipix"]);
         let tutorial = cov.tutorials.get_mut("tutorial_mat").unwrap();
         *tutorial = Entry {
-            crates: vec!["ndarray".into(), "oximedia-cv".into()],
-            ..entry_with_alternative("oximedia-cv", "alt/blend")
+            crates: vec!["ndarray".into(), "oxipix".into()],
+            ..entry_with_alternative("oxipix", "alt/blend")
         };
         let pages = pages(
             &catalog(),
@@ -245,7 +245,7 @@ mod tests {
         for expected in [
             "import Tabs from '@theme/Tabs';",
             "<TabItem value=\"ndarray\" label=\"ndarray\" default>",
-            "<TabItem value=\"oximedia-cv\" label=\"oximedia-cv\">",
+            "<TabItem value=\"oxipix\" label=\"oxipix\">",
             "fn alt() {}",
             "fn main() {}",
         ] {

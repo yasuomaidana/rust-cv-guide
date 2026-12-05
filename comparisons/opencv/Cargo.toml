@@ -3,21 +3,17 @@ name = "cvg-bench"
 version = "0.1.0"
 edition = "2024"
 publish = false
-description = "Standalone release benchmark harness comparing OpenCV 5.1.0, image/imageproc, oximedia-cv, and oxipix"
+description = "Standalone release benchmark harness comparing OpenCV 5.1.0, image/imageproc, and oxipix"
 
 [dependencies]
 cvg-snippets = { path = "../../snippets" }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 imageproc = { version = "0.27", default-features = false }
-oximedia-codec = { version = "0.2", default-features = false }
-oximedia-core = { version = "0.2", default-features = false }
-oximedia-cv = { version = "0.2", default-features = false }
-oxipix = "0.1"
 # The imgproc kernels (up to OXI-120: contours, CLAHE, sharpen, undistort, hashes, components, phase correlation,
 # warp and remap) are merged on oxipix main but not released yet: benchmark them from a pinned main commit.
 # This entry is the only place that names the source: repoint it here when oxipix is split into sub-crates. Switch to a crates.io version once oxipix publishes them.
 # This workspace is excluded from the guide's root workspace, so bumping it cannot break the guide's own builds.
-oxipix_next = { package = "oxipix", git = "https://github.com/yasuomaidana/oxipix", rev = "95f1727fad1165227b279bacbac6a059c67358bc", default-features = false, features = ["imgproc", "mosaic", "parallel"] }
+oxipix = { git = "https://github.com/yasuomaidana/oxipix", rev = "95f1727fad1165227b279bacbac6a059c67358bc", default-features = false, features = ["imgproc", "mosaic", "parallel"] }
 rayon = "1"
 opencv = { version = "0.102", default-features = false, features = ["imgproc", "geometry"] }
 cvg-opencv = { path = "../../snippets-opencv" }

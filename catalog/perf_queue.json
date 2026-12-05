@@ -6,7 +6,7 @@
       "tutorial": "tutorial_gausian_median_blur_bilateral_filter",
       "operation": "Median filter (5x5, r=2)",
       "opencv_ms": 0.435,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 7.07,
       "ms_lost": 2.639,
       "parity": "ok",
@@ -20,15 +20,7 @@
           "noise": 0.011547344110854504
         },
         {
-          "name": "oximedia-cv",
-          "ms": 38.517,
-          "ms_opt": 37.924,
-          "gap": 88.54,
-          "gap_opt": 87.18,
-          "noise": 0.004413635537554846
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 3.221,
           "ms_opt": 3.074,
           "gap": 7.4,
@@ -50,10 +42,10 @@
       "tutorial": "tutorial_feature_detection",
       "operation": "FAST-9 corners (t=30, 3x3 non-max suppression, uncapped)",
       "opencv_ms": 0.564,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 4.35,
       "ms_lost": 1.887,
-      "parity": "mismatch",
+      "parity": "ok",
       "backends": [
         {
           "name": "image/imageproc",
@@ -64,15 +56,7 @@
           "noise": 0.051267113311972035
         },
         {
-          "name": "oximedia-cv",
-          "ms": 7.535,
-          "ms_opt": 6.982,
-          "gap": 13.36,
-          "gap_opt": 12.38,
-          "noise": 0.027604512276045122
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 2.691,
           "ms_opt": 2.451,
           "gap": 4.77,
@@ -81,12 +65,12 @@
         }
       ],
       "status": "fix-proposed",
-      "root_cause": "OpenCV's FAST rejects most pixels with a high-speed test on the four compass pixels (`pixel[0]`, `pixel[8]`, then 4/12, 2/10, ...) and evaluates 16 pixels per step with SIMD (fast.cpp L205-L260). `imageproc::corners::corners_fast9` evaluates the full ring for every pixel and then computes a score, and the non-max suppression and sorting are added on top; `oximedia_cv::FastDetector` has no early-out either (and misses wrapped arcs, see its issue).",
+      "root_cause": "OpenCV's FAST rejects most pixels with a high-speed test on the four compass pixels (`pixel[0]`, `pixel[8]`, then 4/12, 2/10, ...) and evaluates 16 pixels per step with SIMD (fast.cpp L205-L260). `imageproc::corners::corners_fast9` evaluates the full ring for every pixel and then computes a score, and the non-max suppression and sorting are added on top.",
       "fix_target": "oxipix wave 3: FAST-9 with compass early-out, 3x3 non-max suppression and top-N selection with `select_nth_unstable`. Implemented and benchmarked in https://github.com/yasuomaidana/oxipix/pull/7 (oxipix imgproc, not yet released).",
       "plane": "RUSTCVGUID-175",
       "issue": "https://github.com/yasuomaidana/rust-cv-guide/issues/56",
       "owner": null,
-      "known_difference": "oximedia-cv FastDetector counts the 9 contiguous ring pixels linearly over indices 0 to 15 and never detects an arc that wraps around the ring, so it returns 1424 corners where FAST-9 (OpenCV, imageproc) returns 2091 and 2204. The oximedia column is therefore not a full FAST-9; reported upstream as https://github.com/cool-japan/oximedia/issues/32."
+      "known_difference": null
     },
     {
       "rank": 3,
@@ -94,7 +78,7 @@
       "tutorial": "tutorial_erosion_dilatation",
       "operation": "Erode (5x5 square, r=2)",
       "opencv_ms": 0.01,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 3.7,
       "ms_lost": 0.027,
       "parity": "ok",
@@ -108,15 +92,7 @@
           "noise": 0.0
         },
         {
-          "name": "oximedia-cv",
-          "ms": 3.274,
-          "ms_opt": 2.766,
-          "gap": 327.4,
-          "gap_opt": 276.6,
-          "noise": 0.005497861942577886
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 0.038,
           "ms_opt": 0.037,
           "gap": 3.8,
@@ -138,7 +114,7 @@
       "tutorial": "tutorial_gausian_median_blur_bilateral_filter",
       "operation": "Bilateral filter (d=5, r=2, sc=30)",
       "opencv_ms": 0.806,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 3.55,
       "ms_lost": 2.056,
       "parity": "ok",
@@ -152,15 +128,7 @@
           "noise": 0.0024004364429896347
         },
         {
-          "name": "oximedia-cv",
-          "ms": 34.154,
-          "ms_opt": 34.184,
-          "gap": 42.37,
-          "gap_opt": 42.41,
-          "noise": 0.006909878784329799
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 3.416,
           "ms_opt": 2.862,
           "gap": 4.24,
@@ -196,7 +164,7 @@
           "noise": 0.01384083044982699
         },
         {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 0.995,
           "ms_opt": 1.032,
           "gap": 4.0,
@@ -218,7 +186,7 @@
       "tutorial": "tutorial_pyramids",
       "operation": "3-level pyrDown",
       "opencv_ms": 0.045,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 3.02,
       "ms_lost": 0.091,
       "parity": "ok",
@@ -232,15 +200,7 @@
           "noise": 0.06960081883316276
         },
         {
-          "name": "oximedia-cv",
-          "ms": 0.867,
-          "ms_opt": 0.843,
-          "gap": 19.27,
-          "gap_opt": 18.73,
-          "noise": 0.0
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 0.136,
           "ms_opt": 0.136,
           "gap": 3.02,
@@ -249,7 +209,7 @@
         }
       ],
       "status": "fix-proposed",
-      "root_cause": "OpenCV's `pyrDown` does the 1-4-6-4-1 blur in fixed point, horizontal pass into an int row buffer and vertical pass producing only the even rows, SIMD for 1 to 4 channels (pyramids.cpp `PyrDownVecH` / `PyrDownVecV`). The guide's `imageproc::filter::separable_filter_equal` blurs every pixel in f32 with a generic clamped lookup and then throws away three quarters of the result; the oximedia version also builds an intermediate float image.",
+      "root_cause": "OpenCV's `pyrDown` does the 1-4-6-4-1 blur in fixed point, horizontal pass into an int row buffer and vertical pass producing only the even rows, SIMD for 1 to 4 channels (pyramids.cpp `PyrDownVecH` / `PyrDownVecV`). The guide's `imageproc::filter::separable_filter_equal` blurs every pixel in f32 with a generic clamped lookup and then throws away three quarters of the result.",
       "fix_target": "oxipix wave 2: integer separable pass that only computes the kept even rows and columns, per-channel loops over slices. Implemented and benchmarked in https://github.com/yasuomaidana/oxipix/pull/6 (oxipix imgproc, not yet released).",
       "plane": "RUSTCVGUID-161",
       "issue": "https://github.com/yasuomaidana/rust-cv-guide/issues/42",
@@ -258,11 +218,39 @@
     },
     {
       "rank": 7,
+      "id": "find_contours",
+      "tutorial": "tutorial_find_contours",
+      "operation": "Find contours + approxPolyDP",
+      "opencv_ms": 0.158,
+      "best_crate": "image/imageproc",
+      "best_gap": 2.99,
+      "ms_lost": 0.315,
+      "parity": "n/a",
+      "backends": [
+        {
+          "name": "image/imageproc",
+          "ms": 0.51,
+          "ms_opt": 0.473,
+          "gap": 3.23,
+          "gap_opt": 2.99,
+          "noise": 0.01568627450980392
+        }
+      ],
+      "status": "fix-proposed",
+      "root_cause": "OpenCV's `findContours` (contours_new.cpp) is a tight border-following loop on a padded byte image; the oxipix tracer is within 1.6x already, the gap is the per-step bounds checks and a `Vec<Point>` per contour.",
+      "fix_target": "oxipix wave 3: padded-image tracing without bounds checks. Implemented as `imgproc::contours` (Suzuki-Abe on a zero-framed i32 copy, `find_contours` with `Retrieval::External` or `Tree`, `approx_poly_dp`) in https://github.com/yasuomaidana/oxipix/pull/14 (merged to oxipix main, not yet released). Reported by that PR (single thread, loaded machine, two rounds): findContours 0.53x to 1.6x of OpenCV, approxPolyDP 0.42x to 0.73x. The guide has not re-measured it: the row stays at the released 0.1.0 numbers until the snippets move to the new release.",
+      "plane": "RUSTCVGUID-180",
+      "issue": "https://github.com/yasuomaidana/rust-cv-guide/issues/61",
+      "owner": null,
+      "known_difference": null
+    },
+    {
+      "rank": 8,
       "id": "feature_description",
       "tutorial": "tutorial_feature_description",
       "operation": "FAST + BRIEF matching (t=20, 250 kp, up to 32 bits)",
       "opencv_ms": 2.369,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 2.98,
       "ms_lost": 4.682,
       "parity": "ok",
@@ -276,15 +264,7 @@
           "noise": 0.029217110573042774
         },
         {
-          "name": "oximedia-cv",
-          "ms": 16.436,
-          "ms_opt": 15.395,
-          "gap": 6.94,
-          "gap_opt": 6.5,
-          "noise": 0.026527135556096374
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 7.433,
           "ms_opt": 7.051,
           "gap": 3.14,
@@ -301,12 +281,12 @@
       "known_difference": null
     },
     {
-      "rank": 8,
+      "rank": 9,
       "id": "opening_closing_hats",
       "tutorial": "tutorial_opening_closing_hats",
       "operation": "Top-hat morphology (7x7, r=3)",
       "opencv_ms": 0.028,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 2.5,
       "ms_lost": 0.042,
       "parity": "ok",
@@ -320,15 +300,7 @@
           "noise": 0.06263982102908278
         },
         {
-          "name": "oximedia-cv",
-          "ms": 14.03,
-          "ms_opt": 10.704,
-          "gap": 501.07,
-          "gap_opt": 382.29,
-          "noise": 0.0018531717747683535
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 0.07,
           "ms_opt": 0.071,
           "gap": 2.5,
@@ -345,12 +317,12 @@
       "known_difference": null
     },
     {
-      "rank": 9,
+      "rank": 10,
       "id": "warp_affine",
       "tutorial": "tutorial_warp_affine",
       "operation": "Rotate 30 deg + scale 0.6",
       "opencv_ms": 0.264,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 2.39,
       "ms_lost": 0.368,
       "parity": "ok",
@@ -364,15 +336,7 @@
           "noise": 0.006526468455402465
         },
         {
-          "name": "oximedia-cv",
-          "ms": 1.849,
-          "ms_opt": 1.634,
-          "gap": 7.0,
-          "gap_opt": 6.19,
-          "noise": 0.003244997295835587
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 0.632,
           "ms_opt": 0.632,
           "gap": 2.39,
@@ -389,12 +353,12 @@
       "known_difference": null
     },
     {
-      "rank": 10,
+      "rank": 11,
       "id": "ssim",
       "tutorial": "tutorial_video_input_psnr_ssim",
       "operation": "SSIM (11x11 Gaussian)",
       "opencv_ms": 3.097,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 1.79,
       "ms_lost": 2.457,
       "parity": "n/a",
@@ -408,15 +372,7 @@
           "noise": 0.2516466045877811
         },
         {
-          "name": "oximedia-cv",
-          "ms": 111.719,
-          "ms_opt": 90.91,
-          "gap": 36.07,
-          "gap_opt": 29.35,
-          "noise": 0.006749075806263931
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 5.763,
           "ms_opt": 5.554,
           "gap": 1.86,
@@ -433,12 +389,12 @@
       "known_difference": null
     },
     {
-      "rank": 11,
+      "rank": 12,
       "id": "basic_linear_transform",
       "tutorial": "tutorial_basic_linear_transform",
       "operation": "Contrast + brightness (a=1.3, b=40)",
       "opencv_ms": 0.064,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 1.75,
       "ms_lost": 0.048,
       "parity": "ok",
@@ -452,7 +408,7 @@
           "noise": 0.020161290322580645
         },
         {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 0.137,
           "ms_opt": 0.112,
           "gap": 2.14,
@@ -469,12 +425,12 @@
       "known_difference": null
     },
     {
-      "rank": 12,
+      "rank": 13,
       "id": "adding_images",
       "tutorial": "tutorial_adding_images",
       "operation": "addWeighted (0.5 / 0.5)",
       "opencv_ms": 0.038,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 1.68,
       "ms_lost": 0.026,
       "parity": "n/a",
@@ -488,15 +444,7 @@
           "noise": 0.051094890510948905
         },
         {
-          "name": "oximedia-cv",
-          "ms": 0.518,
-          "ms_opt": 0.475,
-          "gap": 13.63,
-          "gap_opt": 12.5,
-          "noise": 0.04247104247104247
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 0.064,
           "ms_opt": 0.064,
           "gap": 1.68,
@@ -513,48 +461,12 @@
       "known_difference": null
     },
     {
-      "rank": 13,
-      "id": "find_contours",
-      "tutorial": "tutorial_find_contours",
-      "operation": "Find contours + approxPolyDP",
-      "opencv_ms": 0.158,
-      "best_crate": "oxipix",
-      "best_gap": 1.59,
-      "ms_lost": 0.093,
-      "parity": "n/a",
-      "backends": [
-        {
-          "name": "image/imageproc",
-          "ms": 0.51,
-          "ms_opt": 0.473,
-          "gap": 3.23,
-          "gap_opt": 2.99,
-          "noise": 0.01568627450980392
-        },
-        {
-          "name": "oxipix",
-          "ms": 0.263,
-          "ms_opt": 0.251,
-          "gap": 1.66,
-          "gap_opt": 1.59,
-          "noise": 0.0076045627376425855
-        }
-      ],
-      "status": "fix-proposed",
-      "root_cause": "OpenCV's `findContours` (contours_new.cpp) is a tight border-following loop on a padded byte image; the oxipix tracer is within 1.6x already, the gap is the per-step bounds checks and a `Vec<Point>` per contour.",
-      "fix_target": "oxipix wave 3: padded-image tracing without bounds checks. Implemented as `imgproc::contours` (Suzuki-Abe on a zero-framed i32 copy, `find_contours` with `Retrieval::External` or `Tree`, `approx_poly_dp`) in https://github.com/yasuomaidana/oxipix/pull/14 (merged to oxipix main, not yet released). Reported by that PR (single thread, loaded machine, two rounds): findContours 0.53x to 1.6x of OpenCV, approxPolyDP 0.42x to 0.73x. The guide has not re-measured it: the row stays at the released 0.1.0 numbers until the snippets move to the new release.",
-      "plane": "RUSTCVGUID-180",
-      "issue": "https://github.com/yasuomaidana/rust-cv-guide/issues/61",
-      "owner": null,
-      "known_difference": null
-    },
-    {
       "rank": 14,
       "id": "homography",
       "tutorial": "tutorial_homography",
       "operation": "Perspective unwarp (4-point quad)",
       "opencv_ms": 0.586,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 1.49,
       "ms_lost": 0.29,
       "parity": "ok",
@@ -569,14 +481,6 @@
         },
         {
           "name": "oxipix",
-          "ms": 6.718,
-          "ms_opt": 6.263,
-          "gap": 11.46,
-          "gap_opt": 10.69,
-          "noise": 0.0023816612086930635
-        },
-        {
-          "name": "oxipix (imgproc)",
           "ms": 0.884,
           "ms_opt": 0.876,
           "gap": 1.51,
@@ -598,7 +502,7 @@
       "tutorial": "tutorial_gausian_median_blur_bilateral_filter",
       "operation": "Gaussian blur (sigma=1.1)",
       "opencv_ms": 0.198,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 1.37,
       "ms_lost": 0.073,
       "parity": "ok",
@@ -612,15 +516,7 @@
           "noise": 0.03697996918335901
         },
         {
-          "name": "oximedia-cv",
-          "ms": 4.689,
-          "ms_opt": 4.786,
-          "gap": 23.68,
-          "gap_opt": 24.17,
-          "noise": 0.0017061207080400938
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 0.271,
           "ms_opt": 0.271,
           "gap": 1.37,
@@ -642,7 +538,7 @@
       "tutorial": "tutorial_threshold_inRange",
       "operation": "HSV red range mask",
       "opencv_ms": 0.124,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 1.23,
       "ms_lost": 0.028,
       "parity": "ok",
@@ -656,15 +552,7 @@
           "noise": 0.05970149253731343
         },
         {
-          "name": "oximedia-cv",
-          "ms": 0.445,
-          "ms_opt": 0.368,
-          "gap": 3.59,
-          "gap_opt": 2.97,
-          "noise": 0.0
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 0.26,
           "ms_opt": 0.152,
           "gap": 2.1,
@@ -686,7 +574,7 @@
       "tutorial": "tutorial_threshold",
       "operation": "Otsu binary threshold",
       "opencv_ms": 0.03,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 1.2,
       "ms_lost": 0.006,
       "parity": "ok",
@@ -701,14 +589,6 @@
         },
         {
           "name": "oxipix",
-          "ms": 0.166,
-          "ms_opt": 0.137,
-          "gap": 5.53,
-          "gap_opt": 4.57,
-          "noise": 0.060240963855421686
-        },
-        {
-          "name": "oxipix (imgproc)",
           "ms": 0.036,
           "ms_opt": 0.036,
           "gap": 1.2,
@@ -730,7 +610,7 @@
       "tutorial": "tutorial_filter_2d",
       "operation": "2D convolution (5x5 box kernel)",
       "opencv_ms": 0.662,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 1.19,
       "ms_lost": 0.123,
       "parity": "ok",
@@ -744,15 +624,7 @@
           "noise": 0.08226091344940702
         },
         {
-          "name": "oximedia-cv",
-          "ms": 8.722,
-          "ms_opt": 8.343,
-          "gap": 13.18,
-          "gap_opt": 12.6,
-          "noise": 0.005044714515019491
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 0.862,
           "ms_opt": 0.785,
           "gap": 1.3,
@@ -776,7 +648,7 @@
       "tutorial": "tutorial_video_input_psnr_ssim",
       "operation": "PSNR",
       "opencv_ms": 0.146,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 0.15,
       "ms_lost": -0.124,
       "parity": "n/a",
@@ -790,15 +662,7 @@
           "noise": 0.07407407407407407
         },
         {
-          "name": "oximedia-cv",
-          "ms": 0.432,
-          "ms_opt": 0.4,
-          "gap": 2.96,
-          "gap_opt": 2.74,
-          "noise": 0.05092592592592592
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 0.022,
           "ms_opt": 0.16,
           "gap": 0.15,
@@ -832,22 +696,6 @@
           "gap": 0.36,
           "gap_opt": 0.32,
           "noise": 0.045454545454545456
-        },
-        {
-          "name": "oximedia-cv",
-          "ms": 7.371,
-          "ms_opt": 6.98,
-          "gap": 1.12,
-          "gap_opt": 1.06,
-          "noise": 0.020621353954687286
-        },
-        {
-          "name": "oxipix (imgproc)",
-          "ms": 2.489,
-          "ms_opt": 2.467,
-          "gap": 0.38,
-          "gap_opt": 0.37,
-          "noise": 0.009642426677380475
         }
       ],
       "status": "unprobed",
@@ -864,7 +712,7 @@
       "tutorial": "tutorial_histogram_equalization",
       "operation": "Histogram equalisation",
       "opencv_ms": 0.254,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 0.94,
       "ms_lost": -0.015,
       "parity": "ok",
@@ -878,15 +726,7 @@
           "noise": 0.0169971671388102
         },
         {
-          "name": "oximedia-cv",
-          "ms": 0.305,
-          "ms_opt": 0.305,
-          "gap": 1.2,
-          "gap_opt": 1.2,
-          "noise": 0.0
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 0.319,
           "ms_opt": 0.239,
           "gap": 1.26,
@@ -908,7 +748,7 @@
       "tutorial": "tutorial_gausian_median_blur_bilateral_filter",
       "operation": "Box blur (5x5, r=2)",
       "opencv_ms": 0.239,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 0.95,
       "ms_lost": -0.011,
       "parity": "ok",
@@ -922,15 +762,7 @@
           "noise": 0.05514458641560188
         },
         {
-          "name": "oximedia-cv",
-          "ms": 1.588,
-          "ms_opt": 1.525,
-          "gap": 6.64,
-          "gap_opt": 6.38,
-          "noise": 0.08312342569269521
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 0.229,
           "ms_opt": 0.228,
           "gap": 0.96,
@@ -952,7 +784,7 @@
       "tutorial": "tutorial_laplace_operator",
       "operation": "Gaussian blur + Laplacian edge",
       "opencv_ms": 0.746,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 0.98,
       "ms_lost": -0.012,
       "parity": "ok",
@@ -966,15 +798,7 @@
           "noise": 0.0520070689219894
         },
         {
-          "name": "oximedia-cv",
-          "ms": 6.508,
-          "ms_opt": 5.657,
-          "gap": 8.72,
-          "gap_opt": 7.58,
-          "noise": 0.0439459127228027
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 0.896,
           "ms_opt": 0.734,
           "gap": 1.2,
@@ -996,7 +820,7 @@
       "tutorial": "tutorial_sobel_derivatives",
       "operation": "Sobel X derivative",
       "opencv_ms": 0.144,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 0.66,
       "ms_lost": -0.049,
       "parity": "ok",
@@ -1010,15 +834,7 @@
           "noise": 0.05833144924259553
         },
         {
-          "name": "oximedia-cv",
-          "ms": 0.899,
-          "ms_opt": 0.77,
-          "gap": 6.24,
-          "gap_opt": 5.35,
-          "noise": 0.02447163515016685
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 0.098,
           "ms_opt": 0.095,
           "gap": 0.68,
@@ -1040,7 +856,7 @@
       "tutorial": "tutorial_canny_detector",
       "operation": "Gaussian blur + Canny (50/150)",
       "opencv_ms": 2.214,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 0.79,
       "ms_lost": -0.472,
       "parity": "ok",
@@ -1054,15 +870,7 @@
           "noise": 0.02158861691108325
         },
         {
-          "name": "oximedia-cv",
-          "ms": 22.177,
-          "ms_opt": 19.822,
-          "gap": 10.02,
-          "gap_opt": 8.95,
-          "noise": 0.0026153221806375975
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 1.752,
           "ms_opt": 1.742,
           "gap": 0.79,
@@ -1084,7 +892,7 @@
       "tutorial": "tutorial_hough_lines",
       "operation": "Canny + standard Hough lines",
       "opencv_ms": 6.727,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 0.88,
       "ms_lost": -0.783,
       "parity": "ok",
@@ -1098,15 +906,7 @@
           "noise": 0.004483319414531229
         },
         {
-          "name": "oximedia-cv",
-          "ms": 42.109,
-          "ms_opt": 39.371,
-          "gap": 6.26,
-          "gap_opt": 5.85,
-          "noise": 0.0018048398204659336
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 5.944,
           "ms_opt": 5.953,
           "gap": 0.88,
@@ -1128,21 +928,13 @@
       "tutorial": "tutorial_hough_circle",
       "operation": "Canny + circle Hough (r=15..40)",
       "opencv_ms": 3.944,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 0.22,
       "ms_lost": -3.058,
       "parity": "n/a",
       "backends": [
         {
-          "name": "oximedia-cv",
-          "ms": 63.237,
-          "ms_opt": 62.882,
-          "gap": 16.03,
-          "gap_opt": 15.94,
-          "noise": 0.0015497256353084429
-        },
-        {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 0.899,
           "ms_opt": 0.886,
           "gap": 0.23,
@@ -1150,11 +942,11 @@
           "noise": 0.004449388209121246
         }
       ],
-      "status": "fix-proposed",
-      "root_cause": "OpenCV's gradient method (hough.cpp, `HoughCircles`) lets each edge pixel vote only along its gradient direction in a 2-D accumulator, then finds the radius from the distances to the centre candidates. `oximedia_cv`'s transform votes for every radius around every edge pixel (a 3-D accumulator, 26 radii here) and builds it from a Canny that is itself 7x slower than OpenCV's.",
-      "fix_target": "oxipix wave 3: gradient-direction circle Hough on top of the oxipix Sobel/Canny of wave 2. Implemented and benchmarked in https://github.com/yasuomaidana/oxipix/pull/7 (oxipix imgproc, not yet released).",
-      "plane": "RUSTCVGUID-162",
-      "issue": "https://github.com/yasuomaidana/rust-cv-guide/issues/43",
+      "status": "unprobed",
+      "root_cause": null,
+      "fix_target": null,
+      "plane": null,
+      "issue": null,
       "owner": null,
       "known_difference": null
     },
@@ -1164,7 +956,7 @@
       "tutorial": "tutorial_template_matching",
       "operation": "Template match (TM_SQDIFF)",
       "opencv_ms": 1.635,
-      "best_crate": "oxipix (imgproc)",
+      "best_crate": "oxipix",
       "best_gap": 0.65,
       "ms_lost": -0.577,
       "parity": "n/a",
@@ -1178,7 +970,7 @@
           "noise": 0.0007837186616753237
         },
         {
-          "name": "oxipix (imgproc)",
+          "name": "oxipix",
           "ms": 1.061,
           "ms_opt": 1.058,
           "gap": 0.65,

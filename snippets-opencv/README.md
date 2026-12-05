@@ -1,7 +1,7 @@
 # snippets-opencv
 
 The guide's tutorials with the [`opencv`](https://crates.io/crates/opencv) crate, which calls a native OpenCV. They are the
-third option beside the pure-Rust (`image`, `imageproc`) and the `oxipix` / `oximedia-cv` versions, and appear as an
+third option beside the pure-Rust (`image`, `imageproc`) and the `oxipix` versions, and appear as an
 `opencv` tab on each tutorial page.
 
 The examples themselves live in `../snippets/examples/opencv_*` so the pages can show them; this crate compiles them

@@ -13,11 +13,9 @@ pub struct Environment {
     pub arch: String,
     pub opencv_version: String,
     pub rust_profile: String,
-    pub oximedia_cv_version: String,
-    pub oxipix_version: String,
     pub imageproc_version: String,
-    /// Where the `oxipix_next` backend comes from.
-    pub oxipix_next_source: String,
+    /// Where the `oxipix` backend comes from.
+    pub oxipix_source: String,
     /// Rust builds measured, e.g. `release`, `release+lto+native`.
     pub builds: Vec<String>,
     /// HAL / SIMD / threading lines from `cv::getBuildInformation()`.
@@ -28,7 +26,7 @@ pub struct Environment {
     pub opencv_opencl: bool,
 }
 
-/// One measured comparison row across OpenCV, pure Rust, and `oximedia-cv`/`oxipix`.
+/// One measured comparison row across OpenCV, pure Rust, and `oxipix`.
 #[derive(Debug, Serialize)]
 pub struct BenchRow {
     pub id: String,
@@ -38,31 +36,24 @@ pub struct BenchRow {
     pub input: String,
     pub opencv_ms: Option<f64>,
     pub rust_ms: Option<f64>,
-    pub oximedia_ms: Option<f64>,
-    pub oximedia_crate: Option<String>,
-    pub oximedia_vs_rust: Option<f64>,
+    pub oxipix_ms: Option<f64>,
+    pub oxipix_vs_rust: Option<f64>,
     pub rust_vs_opencv: Option<f64>,
-    pub oximedia_vs_opencv: Option<f64>,
+    pub oxipix_vs_opencv: Option<f64>,
     pub oxipix_ticket: Option<String>,
     pub warning_note: Option<String>,
     pub opencv_fresh_ms: Option<f64>,
     /// OpenCV with its default number of threads (the single-thread `opencv_ms` is the algorithm comparison).
     pub opencv_mt_ms: Option<f64>,
     pub rust_opt_ms: Option<f64>,
-    pub oximedia_opt_ms: Option<f64>,
+    pub oxipix_opt_ms: Option<f64>,
     pub rust_stats: Option<Stats>,
-    pub oximedia_stats: Option<Stats>,
+    pub oxipix_stats: Option<Stats>,
     pub opencv_digest: Option<Digest>,
     pub rust_digest: Option<Digest>,
-    pub oximedia_digest: Option<Digest>,
-    /// `oxipix` imgproc kernels (git branch): time, optimised-build time, spread, fingerprint and gap to OpenCV.
-    pub oxipix_next_ms: Option<f64>,
-    pub oxipix_next_opt_ms: Option<f64>,
-    pub oxipix_next_stats: Option<Stats>,
-    pub oxipix_next_digest: Option<Digest>,
-    pub oxipix_next_vs_opencv: Option<f64>,
-    /// The `oxipix` imgproc kernels on all threads (`parallel` feature above its size threshold).
-    pub oxipix_next_mt_ms: Option<f64>,
+    pub oxipix_digest: Option<Digest>,
+    /// The `oxipix` kernels on all threads (`parallel` feature above its size threshold).
+    pub oxipix_mt_ms: Option<f64>,
     /// The `opencv` crate example (with the `image` <-> `Mat` copies) on one thread and on all threads.
     pub opencv_crate_ms: Option<f64>,
     pub opencv_crate_mt_ms: Option<f64>,
@@ -155,19 +146,16 @@ pub struct BenchSpec<'a> {
     pub operation: &'static str,
     pub input: &'static str,
     pub iters: usize,
-    pub oximedia_crate: Option<&'static str>,
     pub oxipix_ticket: Option<&'static str>,
-    pub rust_op: Option<Box<dyn FnMut() + 'a>>,
-    pub oxi_op: Option<Box<dyn FnMut() + 'a>>,
+    pub rust_op: TimedOp<'a>,
     pub rust_digest: Option<Box<dyn FnMut() -> Option<Digest> + 'a>>,
-    pub oxi_digest: Option<Box<dyn FnMut() -> Option<Digest> + 'a>>,
-    pub next_op: Option<Box<dyn FnMut() + 'a>>,
-    /// The same `oxipix` call timed on all threads (the plain `next_op` runs on one).
-    pub next_mt_op: Option<Box<dyn FnMut() + 'a>>,
+    pub oxipix_op: TimedOp<'a>,
+    pub oxipix_digest: Option<Box<dyn FnMut() -> Option<Digest> + 'a>>,
+    /// The same `oxipix` call timed on all threads (the plain `oxipix_op` runs on one).
+    pub oxipix_mt_op: TimedOp<'a>,
     /// The guide's `opencv` crate example (includes the `image` <-> `Mat` copies), on one thread and on all threads.
     pub ocv_op: Option<Box<dyn FnMut() + 'a>>,
     pub ocv_mt_op: Option<Box<dyn FnMut() + 'a>>,
-    pub next_digest: Option<Box<dyn FnMut() -> Option<Digest> + 'a>>,
 }
 
 /// A timed closure, if the backend has one.
@@ -191,78 +179,26 @@ impl<'a> BenchSpec<'a> {
         self
     }
 
-    /// Adds the all-threads timing of the `oxipix` imgproc backend.
-    pub fn with_next_mt(mut self, op: Option<Box<dyn FnMut() + 'a>>) -> Self {
-        self.next_mt_op = op;
+    /// Adds the all-threads timing of the `oxipix` backend.
+    pub fn with_oxipix_mt(mut self, op: TimedOp<'a>) -> Self {
+        self.oxipix_mt_op = op;
         self
     }
 
-    /// Adds the `oxipix` imgproc backend.
-    pub fn with_next(mut self, (op, digest): Ops<'a>) -> Self {
-        self.next_op = op;
-        self.next_digest = digest;
+    /// Adds the `oxipix` backend.
+    pub fn with_oxipix(mut self, (op, digest): Ops<'a>) -> Self {
+        self.oxipix_op = op;
+        self.oxipix_digest = digest;
         self
     }
 }
 
-/// Declares a two-backend (`rust` vs `oximedia-cv`/`oxipix`) benchmark specification without boilerplate.
-#[macro_export]
-macro_rules! bench_pair {
-    ($id:expr, $tut:expr, $sec:expr, $op:expr, $inp:expr, $n:expr, $cr:expr, $tk:expr, $r:expr, $o:expr) => {
-        $crate::bench_spec!(
-            $id,
-            $tut,
-            $sec,
-            $op,
-            $inp,
-            $n,
-            Some($cr),
-            $tk,
-            $crate::op_closures!($r),
-            $crate::op_closures!($o)
-        )
-    };
-}
-
-/// Declares a single-backend benchmark specification (when pure Rust or `oximedia`/`oxipix` lacks the op).
-#[macro_export]
-macro_rules! bench_one {
-    (rust: $id:expr, $tut:expr, $sec:expr, $op:expr, $inp:expr, $n:expr, $tk:expr, $r:expr) => {
-        $crate::bench_spec!(
-            $id,
-            $tut,
-            $sec,
-            $op,
-            $inp,
-            $n,
-            None,
-            Some($tk),
-            $crate::op_closures!($r),
-            $crate::op_closures!()
-        )
-    };
-    (oxi: $id:expr, $tut:expr, $sec:expr, $op:expr, $inp:expr, $n:expr, $cr:expr, $o:expr) => {
-        $crate::bench_spec!(
-            $id,
-            $tut,
-            $sec,
-            $op,
-            $inp,
-            $n,
-            Some($cr),
-            None,
-            $crate::op_closures!(),
-            $crate::op_closures!($o)
-        )
-    };
-}
-
-/// Assembles a `BenchSpec` from metadata and the two `(timed, digest)` closure pairs.
+/// Assembles a `BenchSpec` from metadata and the pure-Rust `(timed, digest)` closure pair; the `oxipix`
+/// and `opencv` crate backends are attached by row id.
 #[macro_export]
 macro_rules! bench_spec {
-    ($id:expr, $tut:expr, $sec:expr, $op:expr, $inp:expr, $n:expr, $cr:expr, $tk:expr, $rust:expr, $oxi:expr) => {{
+    ($id:expr, $tut:expr, $sec:expr, $op:expr, $inp:expr, $n:expr, $tk:expr, $rust:expr) => {{
         let (rust_op, rust_digest) = $rust;
-        let (oxi_op, oxi_digest) = $oxi;
         $crate::spec::BenchSpec {
             id: $id,
             tutorial: $tut,
@@ -270,17 +206,14 @@ macro_rules! bench_spec {
             operation: $op,
             input: $inp,
             iters: $n,
-            oximedia_crate: $cr,
             oxipix_ticket: $tk,
             rust_op,
-            oxi_op,
             rust_digest,
-            oxi_digest,
-            next_op: None,
-            next_mt_op: None,
+            oxipix_op: None,
+            oxipix_digest: None,
+            oxipix_mt_op: None,
             ocv_op: None,
             ocv_mt_op: None,
-            next_digest: None,
         }
     }};
 }
@@ -299,7 +232,7 @@ pub struct OpenCvData<'a> {
     pub digests: &'a BTreeMap<String, Digest>,
 }
 
-/// Runs a `BenchSpec` once for digests, times both backends, and joins the OpenCV timings and digest.
+/// Runs a `BenchSpec` once for digests, times every backend, and joins the OpenCV timings and digest.
 pub fn evaluate(spec: BenchSpec<'_>, ocv: &OpenCvData<'_>) -> BenchRow {
     let opencv_ms = ocv.results.get(spec.id).copied().map(round3);
     let opencv_fresh_ms = ocv
@@ -314,21 +247,17 @@ pub fn evaluate(spec: BenchSpec<'_>, ocv: &OpenCvData<'_>) -> BenchRow {
         .map(round3);
     let opencv_digest = ocv.digests.get(spec.id).copied();
     let rust_digest = spec.rust_digest.and_then(|mut d| d());
-    let oximedia_digest = spec.oxi_digest.and_then(|mut d| d());
-    let next_digest = spec.next_digest.and_then(|mut d| d());
+    let oxipix_digest = spec.oxipix_digest.and_then(|mut d| d());
     let rust_stats = spec.rust_op.map(|op| time_stats(spec.iters, op));
-    let oximedia_stats = spec.oxi_op.map(|op| time_stats(spec.iters, op));
-    let next_stats = spec.next_op.map(|op| time_stats(spec.iters, op));
-    let next_ms = next_stats.map(|s| s.median);
-    let next_mt_ms = spec.next_mt_op.map(|op| time_ms(spec.iters, op));
+    let oxipix_stats = spec.oxipix_op.map(|op| time_stats(spec.iters, op));
+    let oxipix_mt_ms = spec.oxipix_mt_op.map(|op| time_ms(spec.iters, op));
     let crate_ms = spec.ocv_op.map(|op| time_ms(spec.iters, op));
     let crate_mt_ms = spec.ocv_mt_op.map(|op| time_ms(spec.iters, op));
     let rust_ms = rust_stats.map(|s| s.median);
-    let oximedia_ms = oximedia_stats.map(|s| s.median);
+    let oxipix_ms = oxipix_stats.map(|s| s.median);
     let parity = combine_parity([
         parity(opencv_digest, rust_digest),
-        parity(opencv_digest, oximedia_digest),
-        parity(opencv_digest, next_digest),
+        parity(opencv_digest, oxipix_digest),
     ]);
     BenchRow {
         id: spec.id.into(),
@@ -338,28 +267,22 @@ pub fn evaluate(spec: BenchSpec<'_>, ocv: &OpenCvData<'_>) -> BenchRow {
         input: spec.input.into(),
         opencv_ms,
         rust_ms,
-        oximedia_ms,
-        oximedia_crate: spec.oximedia_crate.map(str::to_string),
-        oximedia_vs_rust: ratio(oximedia_ms, rust_ms),
+        oxipix_ms,
+        oxipix_vs_rust: ratio(oxipix_ms, rust_ms),
         rust_vs_opencv: ratio(rust_ms, opencv_ms),
-        oximedia_vs_opencv: ratio(oximedia_ms, opencv_ms),
+        oxipix_vs_opencv: ratio(oxipix_ms, opencv_ms),
         oxipix_ticket: spec.oxipix_ticket.map(str::to_string),
         warning_note: None,
         opencv_fresh_ms,
         opencv_mt_ms,
         rust_opt_ms: None,
-        oximedia_opt_ms: None,
+        oxipix_opt_ms: None,
         rust_stats,
-        oximedia_stats,
+        oxipix_stats,
         opencv_digest,
         rust_digest,
-        oximedia_digest,
-        oxipix_next_ms: next_ms,
-        oxipix_next_opt_ms: None,
-        oxipix_next_stats: next_stats,
-        oxipix_next_digest: next_digest,
-        oxipix_next_vs_opencv: ratio(next_ms, opencv_ms),
-        oxipix_next_mt_ms: next_mt_ms,
+        oxipix_digest,
+        oxipix_mt_ms,
         opencv_crate_ms: crate_ms,
         opencv_crate_mt_ms: crate_mt_ms,
         parity: parity.into(),

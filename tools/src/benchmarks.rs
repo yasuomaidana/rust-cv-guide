@@ -25,14 +25,10 @@ pub struct Environment {
     #[serde(default)]
     pub rust_profile: String,
     #[serde(default)]
-    pub oximedia_cv_version: String,
-    #[serde(default)]
-    pub oxipix_version: String,
-    #[serde(default)]
     pub imageproc_version: String,
-    /// Where the `oxipix` imgproc backend comes from.
+    /// Where the `oxipix` backend comes from.
     #[serde(default)]
-    pub oxipix_next_source: String,
+    pub oxipix_source: String,
     /// Threads OpenCV uses by default on the benchmark machine.
     #[serde(default)]
     pub opencv_threads: usize,
@@ -61,7 +57,7 @@ impl Stats {
     }
 }
 
-/// One measured comparison row across OpenCV, pure Rust, and `oximedia-cv` / `oxipix`.
+/// One measured comparison row across OpenCV, pure Rust, and `oxipix`.
 #[derive(Debug, Default, Deserialize)]
 pub struct BenchRow {
     pub id: String,
@@ -74,15 +70,13 @@ pub struct BenchRow {
     #[serde(default)]
     pub rust_ms: Option<f64>,
     #[serde(default)]
-    pub oximedia_ms: Option<f64>,
+    pub oxipix_ms: Option<f64>,
     #[serde(default)]
-    pub oximedia_crate: Option<String>,
-    #[serde(default)]
-    pub oximedia_vs_rust: Option<f64>,
+    pub oxipix_vs_rust: Option<f64>,
     #[serde(default)]
     pub rust_vs_opencv: Option<f64>,
     #[serde(default)]
-    pub oximedia_vs_opencv: Option<f64>,
+    pub oxipix_vs_opencv: Option<f64>,
     #[serde(default)]
     pub oxipix_ticket: Option<String>,
     #[serde(default)]
@@ -96,26 +90,19 @@ pub struct BenchRow {
     #[serde(default)]
     pub rust_opt_ms: Option<f64>,
     #[serde(default)]
-    pub oximedia_opt_ms: Option<f64>,
+    pub oxipix_opt_ms: Option<f64>,
     #[serde(default)]
     pub rust_stats: Option<Stats>,
     #[serde(default)]
-    pub oximedia_stats: Option<Stats>,
-    /// The `oxipix` imgproc kernels (git branch) measured in the same run.
+    pub oxipix_stats: Option<Stats>,
+    /// The `oxipix` kernels on all threads (`parallel` feature).
     #[serde(default)]
-    pub oxipix_next_ms: Option<f64>,
-    #[serde(default)]
-    pub oxipix_next_opt_ms: Option<f64>,
-    /// The same kernels on all threads (`parallel` feature).
-    #[serde(default)]
-    pub oxipix_next_mt_ms: Option<f64>,
+    pub oxipix_mt_ms: Option<f64>,
     /// The guide's `opencv` crate example (with the `image` <-> `Mat` copies) on one thread and on all threads.
     #[serde(default)]
     pub opencv_crate_ms: Option<f64>,
     #[serde(default)]
     pub opencv_crate_mt_ms: Option<f64>,
-    #[serde(default)]
-    pub oxipix_next_stats: Option<Stats>,
     /// `ok`, `mismatch` (backends do different work) or `n/a`.
     #[serde(default)]
     pub parity: String,
@@ -160,14 +147,14 @@ pub fn valid_ticket(ticket: &str) -> bool {
 /// True when `row` exhibits a significant performance divergence between backends.
 pub fn row_diverges(row: &BenchRow, bench: &Benchmarks) -> bool {
     let vs_rust = row
-        .oximedia_vs_rust
+        .oxipix_vs_rust
         .is_some_and(|r| r >= bench.warn_ratio_threshold);
-    let rust_slower = match (row.rust_ms, row.oximedia_ms) {
+    let rust_slower = match (row.rust_ms, row.oxipix_ms) {
         (Some(r), Some(o)) if o > 0.0 => r / o >= bench.warn_ratio_threshold,
         _ => false,
     };
     let vs_ocv = row
-        .oximedia_vs_opencv
+        .oxipix_vs_opencv
         .is_some_and(|r| r >= bench.opencv_warn_ratio_threshold)
         || row
             .rust_vs_opencv
@@ -175,11 +162,8 @@ pub fn row_diverges(row: &BenchRow, bench: &Benchmarks) -> bool {
     vs_rust || rust_slower || vs_ocv
 }
 
-fn has_oximedia_or_oxipix(entry: &Entry) -> bool {
-    entry
-        .crates
-        .iter()
-        .any(|c| c == "oximedia-cv" || c == "oxipix")
+fn has_oxipix(entry: &Entry) -> bool {
+    entry.crates.iter().any(|c| c == "oxipix")
 }
 
 fn row_problems<'a>(
@@ -228,9 +212,9 @@ fn coverage_problems(coverage: &Coverage, by_tutorial: &BTreeSet<&str>) -> Vec<S
             ));
         }
         let has_ticket = entry.oxipix_ticket.as_deref().is_some_and(valid_ticket);
-        if !has_oximedia_or_oxipix(entry) && !has_ticket {
+        if !has_oxipix(entry) && !has_ticket {
             out.push(format!(
-                "tutorial {id} lacks oximedia-cv/oxipix and has no oxipix_ticket"
+                "tutorial {id} lacks oxipix and has no oxipix_ticket"
             ));
         }
     }
@@ -255,8 +239,8 @@ fn fmt_ratio(r: Option<f64>) -> String {
 }
 
 fn oxi_cell(r: &BenchRow) -> String {
-    match (r.oximedia_ms, r.oxipix_ticket.as_deref()) {
-        (Some(_), _) => fmt_ms(r.oximedia_ms),
+    match (r.oxipix_ms, r.oxipix_ticket.as_deref()) {
+        (Some(_), _) => fmt_ms(r.oxipix_ms),
         (None, Some(t)) => format!("— ({t})"),
         (None, None) => "—".into(),
     }
@@ -267,12 +251,12 @@ pub(crate) fn clean(text: &str) -> String {
     text.replace('|', "\\|").replace('<', "&lt;")
 }
 
-/// The environment line for the `oxipix` imgproc backend, or nothing when the catalog has none.
-fn next_line(source: &str) -> String {
+/// The environment line for the `oxipix` backend, or nothing when the catalog has none.
+fn source_line(source: &str) -> String {
     if source.is_empty() {
         String::new()
     } else {
-        format!("- **oxipix imgproc backend:** {source}\n")
+        format!("- **oxipix source:** {source}\n")
     }
 }
 
@@ -288,7 +272,7 @@ pub fn tutorial_section(tutorial_id: &str, bench: &Benchmarks) -> String {
     }
     let mut lines = vec![
         "\n## Performance comparison\n".to_string(),
-        "| Operation | Input | OpenCV | Pure Rust | oximedia / oxipix | oxi / Rust |".to_string(),
+        "| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |".to_string(),
         "|---|---|---|---|---|---|".to_string(),
     ];
     let mut notes = Vec::new();
@@ -300,7 +284,7 @@ pub fn tutorial_section(tutorial_id: &str, bench: &Benchmarks) -> String {
             fmt_ms(r.opencv_ms),
             fmt_ms(r.rust_ms),
             oxi_cell(r),
-            fmt_ratio(r.oximedia_vs_rust)
+            fmt_ratio(r.oxipix_vs_rust)
         ));
         if let Some(note) = r.warning_note.as_deref().filter(|n| !n.trim().is_empty()) {
             notes.push(format!("- **{}:** {note}", r.operation));
@@ -328,12 +312,12 @@ pub fn page(catalog: &Catalog, bench: &Benchmarks) -> Page {
     let e = &bench.environment;
     let mut lines = vec![
         "---\ntitle: Performance benchmarks\n---\n".into(),
-        "Incremental performance reference comparing native **OpenCV**, pure Rust (`image` + `imageproc`), and **`oximedia-cv` / `oxipix`** across every implemented tutorial.\n".into(),
+        "Incremental performance reference comparing native **OpenCV**, pure Rust (`image` + `imageproc`), and **`oxipix`** across every implemented tutorial.\n".into(),
         format!(
-            "- **Host / profile:** {} {} (`cargo run --{}`)\n- **OpenCV:** {}\n- **Crates:** `oximedia-cv` {}, `oxipix` {}, `imageproc` {}\n{}- **Divergence thresholds:** >= {:.1}x (`oximedia` vs pure Rust) or >= {:.1}x vs OpenCV triggers an automated warning callout.\n",
-            e.os, e.arch, e.rust_profile, e.opencv_version, e.oximedia_cv_version, e.oxipix_version, e.imageproc_version, next_line(&e.oxipix_next_source), bench.warn_ratio_threshold, bench.opencv_warn_ratio_threshold
+            "- **Host / profile:** {} {} (`cargo run --{}`)\n- **OpenCV:** {}\n- **Crates:** `imageproc` {}\n{}- **Divergence thresholds:** >= {:.1}x (`oxipix` vs pure Rust) or >= {:.1}x vs OpenCV triggers an automated warning callout.\n",
+            e.os, e.arch, e.rust_profile, e.opencv_version, e.imageproc_version, source_line(&e.oxipix_source), bench.warn_ratio_threshold, bench.opencv_warn_ratio_threshold
         ),
-        "| Tutorial | Operation | Input | OpenCV | Pure Rust | oximedia / oxipix | oxi / Rust | Notes |".into(),
+        "| Tutorial | Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust | Notes |".into(),
         "|---|---|---|---|---|---|---|---|".into(),
     ];
     for r in &bench.benchmarks {
@@ -355,7 +339,7 @@ pub fn page(catalog: &Catalog, bench: &Benchmarks) -> Page {
             fmt_ms(r.opencv_ms),
             fmt_ms(r.rust_ms),
             oxi_cell(r),
-            fmt_ratio(r.oximedia_vs_rust),
+            fmt_ratio(r.oxipix_vs_rust),
             clean(note)
         ));
     }
@@ -374,9 +358,9 @@ mod tests {
 
     #[rstest]
     #[case("", "")]
-    #[case("git branch x", "- **oxipix imgproc backend:** git branch x\n")]
-    fn the_oxipix_imgproc_environment_line_is_optional(#[case] source: &str, #[case] want: &str) {
-        assert_eq!(next_line(source), want);
+    #[case("git branch x", "- **oxipix source:** git branch x\n")]
+    fn the_oxipix_source_line_is_optional(#[case] source: &str, #[case] want: &str) {
+        assert_eq!(source_line(source), want);
     }
 
     #[rstest]
@@ -413,11 +397,10 @@ mod tests {
             input: "4x4".into(),
             opencv_ms: Some(0.1),
             rust_ms: r,
-            oximedia_ms: o,
-            oximedia_crate: Some("oximedia-cv".into()),
-            oximedia_vs_rust: ratio,
+            oxipix_ms: o,
+            oxipix_vs_rust: ratio,
             rust_vs_opencv: r.map(|v| v / 0.1),
-            oximedia_vs_opencv: o.map(|v| v / 0.1),
+            oxipix_vs_opencv: o.map(|v| v / 0.1),
             oxipix_ticket: None,
             warning_note: note.map(str::to_string),
             ..BenchRow::default()
@@ -473,10 +456,10 @@ mod tests {
     }
 
     #[test]
-    fn valid_oximedia_entry_has_no_problems() {
-        let cov = coverage(Status::Covered, &["oximedia-cv"]);
+    fn valid_oxipix_entry_has_no_problems() {
+        let cov = coverage(Status::Covered, &["oxipix"]);
         let row = BenchRow {
-            oximedia_vs_opencv: Some(25.0),
+            oxipix_vs_opencv: Some(25.0),
             ..sample_row(
                 "ok",
                 "tutorial_mat",
@@ -496,18 +479,18 @@ mod tests {
     fn renders_page_and_tutorial_section_with_warning() {
         let row = sample_row("s", "tutorial_mat", Some(1.0), Some(5.0), Some("too slow"));
         let plain = BenchRow {
-            oximedia_ms: None,
+            oxipix_ms: None,
             rust_ms: None,
             opencv_ms: None,
             oxipix_ticket: None,
             warning_note: None,
-            oximedia_vs_rust: None,
+            oxipix_vs_rust: None,
             rust_vs_opencv: None,
-            oximedia_vs_opencv: None,
+            oxipix_vs_opencv: None,
             ..sample_row("p", "plain", None, None, None)
         };
         let missing = BenchRow {
-            oximedia_ms: None,
+            oxipix_ms: None,
             oxipix_ticket: Some("OXI-88".into()),
             ..sample_row("m", "other", Some(1.0), None, None)
         };

@@ -13,13 +13,17 @@ OpenCV tutorial: [source at 5.1.0](https://github.com/opencv/opencv/blob/5.1.0/d
 
 - [image](https://crates.io/crates/image)
 - [imageproc](https://crates.io/crates/imageproc)
-- [oximedia-cv](https://crates.io/crates/oximedia-cv)
+- [oxipix](https://crates.io/crates/oxipix)
 - [opencv](https://crates.io/crates/opencv)
 
 ## Goal
 
 Build an image pyramid: shrink a picture by half again and again with `pyrDown`, and enlarge it with `pyrUp`, as in the OpenCV
-tutorial. Both `image` + `imageproc` and `oximedia-cv` are shown side by side.
+tutorial. Both `image` + `imageproc` and `oxipix` are shown side by side for the way down.
+
+:::note oxipix is still working on it
+`oxipix` has `pyrDown` but no `pyrUp` yet; its team is still working on it (`OXI-142`). The `oxipix` tab and the second live picture only go down.
+:::
 
 ## Theory
 
@@ -96,54 +100,25 @@ pub fn main() {
 ```
 
 </TabItem>
-<TabItem value="oximedia-cv" label="oximedia-cv">
+<TabItem value="oxipix" label="oxipix">
 
 ```rust
-//! OpenCV tutorial `tutorial_pyramids` using `oximedia-cv::image::resize::{ImagePyramid, resize_image}`.
-//! Run with `cargo run -p cvg-snippets --example oxi_pyramids`.
+//! OpenCV tutorial `tutorial_pyramids` with `oxipix`: `pyrDown` only.
+//! Run with `cargo run -p cvg-snippets --example oxipix_pyramids`.
+//! `oxipix` has no `pyrUp` yet (OXI-142), so this example only goes down.
 
 use cvg_snippets::common::{Figure, chelsea_variants, pyramid_report};
 use image::RgbImage;
-use oximedia_cv::image::resize::{ImagePyramid, ResizeConfig, ResizeMethod, resize_image};
+use oxipix::imgproc::pyramid::pyr_down;
 
-/// Downsamples once with `ImagePyramid::gaussian` (Area resampling, `div_ceil(2)` dimensions).
-pub fn pyr_down(input: &RgbImage) -> RgbImage {
-    let (w, h) = input.dimensions();
-    let pyramid = ImagePyramid::gaussian(input.as_raw(), w, h, 3, 2).expect("non-empty image");
-    let level = pyramid.level(1).expect("level 1");
-    RgbImage::from_raw(level.width, level.height, level.data.clone()).expect("rgb buffer")
+/// Goes down `levels` times: each `pyrDown` blurs and halves both sides (rounded up).
+pub fn pyramid(input: &RgbImage, levels: u32) -> RgbImage {
+    (0..levels).fold(input.clone(), |picture, _| pyr_down(&picture))
 }
 
-/// Doubles each side with bilinear interpolation via `resize_image`.
-pub fn pyr_up(input: &RgbImage) -> RgbImage {
-    let (w, h) = input.dimensions();
-    let config = ResizeConfig::new(w * 2, h * 2, ResizeMethod::Bilinear, 3);
-    let data = resize_image(input.as_raw(), w, h, &config).expect("valid resize");
-    RgbImage::from_raw(w * 2, h * 2, data).expect("rgb buffer")
-}
-
-/// Goes down `levels` steps using `ImagePyramid::gaussian`, then back up if `back` is true.
-pub fn pyramid(input: &RgbImage, levels: u32, back: bool) -> RgbImage {
-    let (w, h) = input.dimensions();
-    let built = ImagePyramid::gaussian(input.as_raw(), w, h, 3, levels as usize + 1)
-        .expect("non-empty image");
-    let top = built.levels.last().expect("at least level 0");
-    let mut current =
-        RgbImage::from_raw(top.width, top.height, top.data.clone()).expect("rgb buffer");
-    if back {
-        for _ in 0..levels {
-            current = pyr_up(&current);
-        }
-    }
-    current
-}
-
-/// The photo and three pyramid levels down, plus level 3 brought back up.
+/// The photo and three pyramid levels down.
 pub fn figures() -> Vec<Figure> {
-    chelsea_variants(
-        [("down1", 1), ("down2", 2), ("down3", 3), ("up3", -3)],
-        |img, step: i32| pyramid(img, step.unsigned_abs(), step < 0),
-    )
+    chelsea_variants([("down1", 1), ("down2", 2), ("down3", 3)], pyramid)
 }
 
 /// Describes one pixel of each figure and lists their sizes.
@@ -199,12 +174,12 @@ pub fn main() {
 ## Explanation
 
 1. In `imageproc`, `separable_filter_equal(input, &BINOMIAL)` blurs with `[1, 4, 6, 4, 1] / 16` before subsampling every second pixel, and `imageops::resize(..., FilterType::Triangle)` doubles each side.
-2. In `oximedia-cv`, `ImagePyramid::gaussian` builds multi-scale levels using `ResizeMethod::Area` (`div_ceil(2)`), and `resize_image(..., ResizeMethod::Bilinear)` enlarges each level back up.
-3. Because each side is rounded up on the way down, down three times and up three times gives 456 × 304 for a 451 × 300 photo. The live example crops the result to the input's size.
+2. `oxipix::imgproc::pyramid::pyr_down` blurs with the same binomial kernel in integers, repeats the nearest edge pixel outside the picture and keeps every second row and column (sides rounded up).
+3. Because each side is rounded up on the way down, down three times and up three times gives 456 × 304 for a 451 × 300 photo. The live example crops the result to the input's size. With **Down then back up** selected, the `oxipix` picture still shows the way down only.
 
 ## Result
 
-<LiveExample fn="pyramid" label="image + imageproc" alt={{fn: "pyramid_oxi", label: "oximedia-cv"}} sample="chelsea.png" params={[{name: "levels", label: "Levels", min: 1, max: 4, step: 1, value: 2}, {name: "back", label: "Result", options: ["Down only (smaller, top left)", "Down then back up (blurred)"], value: 0}]} />
+<LiveExample fn="pyramid" label="image + imageproc" alt={{fn: "pyramid_oxipix", label: "oxipix (down only)"}} sample="chelsea.png" params={[{name: "levels", label: "Levels", min: 1, max: 4, step: 1, value: 2}, {name: "back", label: "Result", options: ["Down only (smaller, top left)", "Down then back up (blurred)"], value: 0}]} />
 
 Move the controls, or use your own image: both implementations run in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the `imageproc` code prints the numbers below, and a test asserts this exact text:
@@ -218,23 +193,25 @@ up3(50,30) = [120, 80, 52]
 sizes = 451x300, 226x150, 113x75, 57x38, 456x304
 ```
 
+`oxipix` prints `[134, 97, 66]`, `[84, 55, 17]` and `[143, 120, 111]` for the three levels down, with the same first three sizes and `57x38`.
+
 (The figures at (50, 30) are different places of the scene at each size, which is why the numbers differ.)
 
 ## OpenCV to Rust
 
 | OpenCV 5.1 | Rust |
 |---|---|
-| `cv::pyrDown(src, dst)` | `separable_filter_equal` + subsample (`imageproc`), or `oximedia_cv::image::resize::ImagePyramid::gaussian` |
-| `cv::pyrUp(src, dst)` | `imageops::resize(.., FilterType::Triangle)` or `oximedia_cv::image::resize::resize_image(.., ResizeMethod::Bilinear)` |
+| `cv::pyrDown(src, dst)` | `separable_filter_equal` + subsample (`imageproc`), or `oxipix::imgproc::pyramid::pyr_down` |
+| `cv::pyrUp(src, dst)` | `imageops::resize(.., FilterType::Triangle)`; not in `oxipix` yet (`OXI-142`) |
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oximedia / oxipix | oxi / Rust |
+| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
 |---|---|---|---|---|---|
-| 3-level pyrDown | 451x300 RGB | 0.045 ms | 1.824 ms | 0.869 ms | 0.48x |
+| 3-level pyrDown | 451x300 RGB | 0.045 ms | 1.954 ms | 0.136 ms | 0.07x |
 
 :::warning Performance difference
 
-- **3-level pyrDown:** Pure Rust imageops::resize(Gaussian) is 40.5x slower than OpenCV pyrDown (and 2.1x slower than oximedia-cv pyr_down) because it runs a full variable-radius Gaussian resampler rather than a fixed 5-tap separable pyramid downsample.
+- **3-level pyrDown:** `oxipix::imgproc` is faster than the pure-Rust snippet here: it only computes the kept rows and columns of a 5-tap blur, while the snippet blurs every pixel in f32 and discards three quarters.
 
 :::

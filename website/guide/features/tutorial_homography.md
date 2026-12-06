@@ -22,7 +22,7 @@ bilinear interpolation.
 
 1. `Projection::from_control_points(quad, page)` solves the homography from the four corner pairs, like `getPerspectiveTransform`. It returns `None` for corners in a degenerate position.
 2. `warp(input, to_page, Interpolation::Bilinear, ..)` is `warpPerspective`; pixels that fall outside the photo take the border value.
-3. `oxipix::mosaic::unwarp_quad_rgba(&photo, &quad, width, height)` does both steps in one call on an RGBA image (it also takes a GPU path when oxipix is built with its `gpu` feature, which this page does not use). A test checks that the two straightened pages differ by under one grey level on average.
+3. `oxipix::mosaic::unwarp_quad_rgba(&photo, &quad, width, height)` does both steps in one call on an RGBA image (it also takes a GPU path when oxipix is built with its `gpu` feature, which this page does not use). It maps the four corners to the centres of the output's corner pixels, `(0, 0)` to `(width - 1, height - 1)`, while the `imageproc` version maps them to `(width, height)`, so the two pages differ slightly: a test keeps the mean difference under 4 grey levels.
 
 ## Result
 

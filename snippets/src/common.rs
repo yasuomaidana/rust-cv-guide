@@ -410,7 +410,7 @@ pub fn gradient(width: u32, height: u32) -> RgbImage {
     })
 }
 
-/// Selectable feature detector shared by both `imageproc` and `oximedia-cv` examples.
+/// Selectable feature detector of the `imageproc` example.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FeatureAlgorithm {
     /// FAST-9 corner detector.

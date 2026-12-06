@@ -48,9 +48,8 @@ items:
     plane: "RUSTCVGUID-175"
     issue: "https://github.com/yasuomaidana/rust-cv-guide/issues/56"
     status: "fix-proposed"
-    root_cause: "OpenCV's FAST rejects most pixels with a high-speed test on the four compass pixels (`pixel[0]`, `pixel[8]`, then 4/12, 2/10, ...) and evaluates 16 pixels per step with SIMD (fast.cpp L205-L260). `imageproc::corners::corners_fast9` evaluates the full ring for every pixel and then computes a score, and the non-max suppression and sorting are added on top; `oximedia_cv::FastDetector` has no early-out either (and misses wrapped arcs, see its issue)."
+    root_cause: "OpenCV's FAST rejects most pixels with a high-speed test on the four compass pixels (`pixel[0]`, `pixel[8]`, then 4/12, 2/10, ...) and evaluates 16 pixels per step with SIMD (fast.cpp L205-L260). `imageproc::corners::corners_fast9` evaluates the full ring for every pixel and then computes a score, and the non-max suppression and sorting are added on top."
     fix_target: "oxipix wave 3: FAST-9 with compass early-out, 3x3 non-max suppression and top-N selection with `select_nth_unstable`. Implemented and benchmarked in https://github.com/yasuomaidana/oxipix/pull/7 (oxipix imgproc, not yet released)."
-    known_difference: "oximedia-cv FastDetector counts the 9 contiguous ring pixels linearly over indices 0 to 15 and never detects an arc that wraps around the ring, so it returns 1424 corners where FAST-9 (OpenCV, imageproc) returns 2091 and 2204. The oximedia column is therefore not a full FAST-9; reported upstream as https://github.com/cool-japan/oximedia/issues/32."
   filter_2d:
     plane: "RUSTCVGUID-174"
     issue: "https://github.com/yasuomaidana/rust-cv-guide/issues/55"
@@ -69,12 +68,6 @@ items:
     status: "fix-proposed"
     root_cause: "OpenCV warps with `remapBilinear` on fixed-point coordinates (imgwarp.cpp, `INTER_BITS`), computing the source position incrementally along each row and vectorising the interpolation. `imageproc::geometric_transformations::warp_into` / the oxipix unwarp compute a full projective division and an f32 bilinear sample per output pixel through the `Pixel` API."
     fix_target: "oxipix wave 3: row-incremental projective coordinates with fixed-point bilinear sampling on u8 rows. Implemented and benchmarked in https://github.com/yasuomaidana/oxipix/pull/7 (oxipix imgproc, not yet released)."
-  hough_circle:
-    plane: "RUSTCVGUID-162"
-    issue: "https://github.com/yasuomaidana/rust-cv-guide/issues/43"
-    status: "fix-proposed"
-    root_cause: "OpenCV's gradient method (hough.cpp, `HoughCircles`) lets each edge pixel vote only along its gradient direction in a 2-D accumulator, then finds the radius from the distances to the centre candidates. `oximedia_cv`'s transform votes for every radius around every edge pixel (a 3-D accumulator, 26 radii here) and builds it from a Canny that is itself 7x slower than OpenCV's."
-    fix_target: "oxipix wave 3: gradient-direction circle Hough on top of the oxipix Sobel/Canny of wave 2. Implemented and benchmarked in https://github.com/yasuomaidana/oxipix/pull/7 (oxipix imgproc, not yet released)."
   hough_lines:
     plane: "RUSTCVGUID-179"
     issue: "https://github.com/yasuomaidana/rust-cv-guide/issues/60"
@@ -103,7 +96,7 @@ items:
     plane: "RUSTCVGUID-161"
     issue: "https://github.com/yasuomaidana/rust-cv-guide/issues/42"
     status: "fix-proposed"
-    root_cause: "OpenCV's `pyrDown` does the 1-4-6-4-1 blur in fixed point, horizontal pass into an int row buffer and vertical pass producing only the even rows, SIMD for 1 to 4 channels (pyramids.cpp `PyrDownVecH` / `PyrDownVecV`). The guide's `imageproc::filter::separable_filter_equal` blurs every pixel in f32 with a generic clamped lookup and then throws away three quarters of the result; the oximedia version also builds an intermediate float image."
+    root_cause: "OpenCV's `pyrDown` does the 1-4-6-4-1 blur in fixed point, horizontal pass into an int row buffer and vertical pass producing only the even rows, SIMD for 1 to 4 channels (pyramids.cpp `PyrDownVecH` / `PyrDownVecV`). The guide's `imageproc::filter::separable_filter_equal` blurs every pixel in f32 with a generic clamped lookup and then throws away three quarters of the result."
     fix_target: "oxipix wave 2: integer separable pass that only computes the kept even rows and columns, per-channel loops over slices. Implemented and benchmarked in https://github.com/yasuomaidana/oxipix/pull/6 (oxipix imgproc, not yet released)."
   smoothing_bilateral:
     plane: "RUSTCVGUID-164"

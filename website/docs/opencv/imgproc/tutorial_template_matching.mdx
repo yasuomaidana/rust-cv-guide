@@ -34,8 +34,8 @@ decides which position is best:
 
 ## Code
 
-:::note oximedia / oxipix status
-Neither `oximedia-cv` 0.2.1 nor `oxipix` 0.1.0 currently implements template matching. An **oxipix** feature ticket (`OXI-92`) has been opened to expose `match_template` covering `SqDiff`, `CCorr`, and `CCoeff` (including normalised variants).
+:::note oxipix status
+This page has no `oxipix` tab yet. The pinned `oxipix` revision has `imgproc::template::match_template` (the same four scores as `imageproc`), but the guide has no tested example of it so far (`OXI-92`).
 :::
 
 <Tabs groupId="implementation">
@@ -265,12 +265,12 @@ ccorr_normed_masked = (204, 100)
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oximedia / oxipix | oxi / Rust |
+| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
 |---|---|---|---|---|---|
-| Template match (TM_SQDIFF) | 451x300 vs 40x40 grey | 1.612 ms | 120.053 ms | — (OXI-92) | — |
+| Template match (TM_SQDIFF) | 451x300 vs 40x40 grey | 1.636 ms | 119.941 ms | 1.061 ms | 0.01x |
 
 :::warning Performance difference
 
-- **Template match (TM_SQDIFF):** imageproc template matching is 74.4x slower than OpenCV because it evaluates naive spatial O(W*H*w*h) sliding sums instead of FFT cross-correlation (oxipix support tracked in OXI-92).
+- **Template match (TM_SQDIFF):** imageproc template matching evaluates every window directly, O(W*H*w*h), while `oxipix::imgproc::template` and OpenCV correlate in the frequency domain (OXI-92).
 
 :::

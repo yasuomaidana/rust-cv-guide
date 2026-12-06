@@ -6,10 +6,8 @@
     "arch": "aarch64",
     "opencv_version": "5.1.0",
     "rust_profile": "release",
-    "oximedia_cv_version": "0.2.1",
-    "oxipix_version": "0.1.0",
     "imageproc_version": "0.27.0",
-    "oxipix_next_source": "oxipix imgproc, git main (OXI-94 to OXI-97, parallel feature)",
+    "oxipix_source": "https://github.com/yasuomaidana/oxipix?rev=fdb620e85a8722e2b91d571ffeb3ec2348f3459f#fdb620e85a8722e2b91d571ffeb3ec2348f3459f (imgproc + parallel)",
     "builds": [
       "release",
       "release+fat-lto+cgu1+native"
@@ -39,31 +37,30 @@
       "operation": "addWeighted (0.5 / 0.5)",
       "input": "320x240 RGB",
       "opencv_ms": 0.038,
-      "rust_ms": 0.249,
-      "oximedia_ms": 0.506,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 2.03,
-      "rust_vs_opencv": 6.55,
-      "oximedia_vs_opencv": 13.32,
+      "rust_ms": 0.274,
+      "oxipix_ms": 0.064,
+      "oxipix_vs_rust": 0.23,
+      "rust_vs_opencv": 7.21,
+      "oxipix_vs_opencv": 1.68,
       "oxipix_ticket": null,
-      "warning_note": null,
+      "warning_note": "`oxipix::imgproc` is faster than the pure-Rust snippet here: it loops over the raw buffers, while the snippet walks `Pixel` iterators with bounds checks and per-channel f32 arithmetic.",
       "opencv_fresh_ms": 0.038,
-      "opencv_mt_ms": 0.022,
-      "rust_opt_ms": 0.216,
-      "oximedia_opt_ms": 0.461,
+      "opencv_mt_ms": 0.018,
+      "rust_opt_ms": 0.221,
+      "oxipix_opt_ms": 0.064,
       "rust_stats": {
-        "median": 0.249,
+        "median": 0.274,
         "p10": 0.247,
-        "p90": 0.259,
-        "mad": 0.002,
-        "iters": 779
+        "p90": 0.285,
+        "mad": 0.007,
+        "iters": 812
       },
-      "oximedia_stats": {
-        "median": 0.506,
-        "p10": 0.503,
-        "p90": 0.513,
-        "mad": 0.002,
-        "iters": 377
+      "oxipix_stats": {
+        "median": 0.064,
+        "p10": 0.064,
+        "p90": 0.065,
+        "mad": 0.0,
+        "iters": 937
       },
       "opencv_digest": {
         "w": 320,
@@ -71,21 +68,10 @@
         "mean": 57.5455
       },
       "rust_digest": null,
-      "oximedia_digest": null,
-      "oxipix_next_ms": 0.061,
-      "oxipix_next_opt_ms": 0.064,
-      "oxipix_next_stats": {
-        "median": 0.061,
-        "p10": 0.061,
-        "p90": 0.065,
-        "mad": 0.001,
-        "iters": 1567
-      },
-      "oxipix_next_digest": null,
-      "oxipix_next_vs_opencv": 1.61,
-      "oxipix_next_mt_ms": 0.063,
+      "oxipix_digest": null,
+      "oxipix_mt_ms": 0.065,
       "opencv_crate_ms": 0.049,
-      "opencv_crate_mt_ms": 0.041,
+      "opencv_crate_mt_ms": 0.037,
       "parity": "n/a"
     },
     {
@@ -94,27 +80,32 @@
       "section": "core",
       "operation": "Contrast + brightness (a=1.3, b=40)",
       "input": "600x400 RGB",
-      "opencv_ms": 0.064,
-      "rust_ms": 0.45,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 7.03,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 0.063,
+      "rust_ms": 0.496,
+      "oxipix_ms": 0.137,
+      "oxipix_vs_rust": 0.28,
+      "rust_vs_opencv": 7.87,
+      "oxipix_vs_opencv": 2.17,
       "oxipix_ticket": "OXI-88",
-      "warning_note": null,
-      "opencv_fresh_ms": 0.063,
-      "opencv_mt_ms": 0.024,
-      "rust_opt_ms": 0.339,
-      "oximedia_opt_ms": null,
+      "warning_note": "`oxipix::imgproc` is faster than the pure-Rust snippet here: it scales the raw buffer in one pass, while the snippet maps every `Pixel` with an f32 multiply, add and clamp.",
+      "opencv_fresh_ms": 0.064,
+      "opencv_mt_ms": 0.026,
+      "rust_opt_ms": 0.344,
+      "oxipix_opt_ms": 0.112,
       "rust_stats": {
-        "median": 0.45,
-        "p10": 0.435,
-        "p90": 0.456,
-        "mad": 0.0,
-        "iters": 440
+        "median": 0.496,
+        "p10": 0.474,
+        "p90": 0.517,
+        "mad": 0.005,
+        "iters": 464
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 0.137,
+        "p10": 0.136,
+        "p90": 0.143,
+        "mad": 0.0,
+        "iters": 1295
+      },
       "opencv_digest": {
         "w": 600,
         "h": 400,
@@ -125,25 +116,14 @@
         "h": 400,
         "mean": 156.53095972222224
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 0.137,
-      "oxipix_next_opt_ms": 0.112,
-      "oxipix_next_stats": {
-        "median": 0.137,
-        "p10": 0.136,
-        "p90": 0.146,
-        "mad": 0.001,
-        "iters": 1380
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 600,
         "h": 400,
         "mean": 156.53095972222224
       },
-      "oxipix_next_vs_opencv": 2.14,
-      "oxipix_next_mt_ms": 0.138,
+      "oxipix_mt_ms": 0.137,
       "opencv_crate_ms": 0.084,
-      "opencv_crate_mt_ms": 0.058,
+      "opencv_crate_mt_ms": 0.059,
       "parity": "ok"
     },
     {
@@ -152,48 +132,36 @@
       "section": "app",
       "operation": "PSNR",
       "input": "640x480 grey",
-      "opencv_ms": 0.147,
-      "rust_ms": 0.389,
-      "oximedia_ms": 0.4,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 1.03,
-      "rust_vs_opencv": 2.65,
-      "oximedia_vs_opencv": 2.72,
+      "opencv_ms": 0.146,
+      "rust_ms": 0.405,
+      "oxipix_ms": 0.022,
+      "oxipix_vs_rust": 0.05,
+      "rust_vs_opencv": 2.77,
+      "oxipix_vs_opencv": 0.15,
       "oxipix_ticket": null,
-      "warning_note": null,
-      "opencv_fresh_ms": 0.147,
-      "opencv_mt_ms": 0.092,
+      "warning_note": "`oxipix::imgproc` is faster than the pure-Rust snippet here: it accumulates over two slices, while the snippet converts through `Pixel` iterators and accumulates in f64 with bounds checks.",
+      "opencv_fresh_ms": 0.146,
+      "opencv_mt_ms": 0.089,
       "rust_opt_ms": 0.389,
-      "oximedia_opt_ms": 0.401,
+      "oxipix_opt_ms": 0.16,
       "rust_stats": {
-        "median": 0.389,
+        "median": 0.405,
         "p10": 0.389,
-        "p90": 0.396,
-        "mad": 0.0,
-        "iters": 509
+        "p90": 0.628,
+        "mad": 0.015,
+        "iters": 508
       },
-      "oximedia_stats": {
-        "median": 0.4,
-        "p10": 0.4,
-        "p90": 0.404,
-        "mad": 0.0,
-        "iters": 491
+      "oxipix_stats": {
+        "median": 0.022,
+        "p10": 0.018,
+        "p90": 0.065,
+        "mad": 0.003,
+        "iters": 2930
       },
       "opencv_digest": null,
       "rust_digest": null,
-      "oximedia_digest": null,
-      "oxipix_next_ms": 0.018,
-      "oxipix_next_opt_ms": 0.161,
-      "oxipix_next_stats": {
-        "median": 0.018,
-        "p10": 0.018,
-        "p90": 0.019,
-        "mad": 0.0,
-        "iters": 5000
-      },
-      "oxipix_next_digest": null,
-      "oxipix_next_vs_opencv": 0.12,
-      "oxipix_next_mt_ms": 0.019,
+      "oxipix_digest": null,
+      "oxipix_mt_ms": 0.022,
       "opencv_crate_ms": null,
       "opencv_crate_mt_ms": null,
       "parity": "n/a"
@@ -204,48 +172,36 @@
       "section": "app",
       "operation": "SSIM (11x11 Gaussian)",
       "input": "640x480 grey",
-      "opencv_ms": 3.062,
-      "rust_ms": 5.962,
-      "oximedia_ms": 100.412,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 16.84,
-      "rust_vs_opencv": 1.95,
-      "oximedia_vs_opencv": 32.79,
+      "opencv_ms": 3.121,
+      "rust_ms": 8.806,
+      "oxipix_ms": 5.763,
+      "oxipix_vs_rust": 0.65,
+      "rust_vs_opencv": 2.82,
+      "oxipix_vs_opencv": 1.85,
       "oxipix_ticket": null,
-      "warning_note": "oximedia-cv's SSIM (15.4x slower than pure Rust separable SSIM, 32.6x slower than OpenCV) runs a non-separable 2D 11x11 window loop with per-tap bounds checks per pixel instead of 5 separable 1D passes (cool-japan/oximedia#31).",
-      "opencv_fresh_ms": 3.071,
-      "opencv_mt_ms": 3.054,
-      "rust_opt_ms": 5.995,
-      "oximedia_opt_ms": 86.543,
+      "warning_note": null,
+      "opencv_fresh_ms": 3.097,
+      "opencv_mt_ms": 3.038,
+      "rust_opt_ms": 5.981,
+      "oxipix_opt_ms": 5.554,
       "rust_stats": {
-        "median": 5.962,
-        "p10": 5.543,
-        "p90": 7.137,
-        "mad": 0.418,
-        "iters": 27
+        "median": 8.806,
+        "p10": 7.006,
+        "p90": 10.673,
+        "mad": 1.108,
+        "iters": 17
       },
-      "oximedia_stats": {
-        "median": 100.412,
-        "p10": 100.305,
-        "p90": 100.593,
-        "mad": 0.051,
-        "iters": 15
+      "oxipix_stats": {
+        "median": 5.763,
+        "p10": 5.583,
+        "p90": 5.877,
+        "mad": 0.151,
+        "iters": 26
       },
       "opencv_digest": null,
       "rust_digest": null,
-      "oximedia_digest": null,
-      "oxipix_next_ms": 5.527,
-      "oxipix_next_opt_ms": 5.511,
-      "oxipix_next_stats": {
-        "median": 5.527,
-        "p10": 5.507,
-        "p90": 5.56,
-        "mad": 0.016,
-        "iters": 31
-      },
-      "oxipix_next_digest": null,
-      "oxipix_next_vs_opencv": 1.81,
-      "oxipix_next_mt_ms": 5.532,
+      "oxipix_digest": null,
+      "oxipix_mt_ms": 5.557,
       "opencv_crate_ms": null,
       "opencv_crate_mt_ms": null,
       "parity": "n/a"
@@ -256,32 +212,31 @@
       "section": "features",
       "operation": "FAST-9 corners (t=30, 3x3 non-max suppression, uncapped)",
       "input": "868x600 grey",
-      "opencv_ms": 0.587,
-      "rust_ms": 3.25,
-      "oximedia_ms": 6.963,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 2.14,
-      "rust_vs_opencv": 5.54,
-      "oximedia_vs_opencv": 11.86,
+      "opencv_ms": 0.575,
+      "rust_ms": 3.433,
+      "oxipix_ms": 2.691,
+      "oxipix_vs_rust": 0.78,
+      "rust_vs_opencv": 5.97,
+      "oxipix_vs_opencv": 4.68,
       "oxipix_ticket": null,
-      "warning_note": "oximedia-cv's FastDetector misses corners whose 9-pixel arc wraps around the ring (1424 corners against 2091 in OpenCV and 2204 in imageproc), so its time is for less work. Known difference, see PERF_QUEUE.md.",
-      "opencv_fresh_ms": 0.585,
-      "opencv_mt_ms": 0.576,
-      "rust_opt_ms": 3.134,
-      "oximedia_opt_ms": 6.983,
+      "warning_note": null,
+      "opencv_fresh_ms": 0.564,
+      "opencv_mt_ms": 0.565,
+      "rust_opt_ms": 3.131,
+      "oxipix_opt_ms": 2.451,
       "rust_stats": {
-        "median": 3.25,
-        "p10": 3.207,
-        "p90": 3.326,
-        "mad": 0.039,
-        "iters": 56
+        "median": 3.433,
+        "p10": 3.295,
+        "p90": 3.598,
+        "mad": 0.088,
+        "iters": 59
       },
-      "oximedia_stats": {
-        "median": 6.963,
-        "p10": 6.934,
-        "p90": 6.992,
-        "mad": 0.015,
-        "iters": 27
+      "oxipix_stats": {
+        "median": 2.691,
+        "p10": 2.531,
+        "p90": 2.891,
+        "mad": 0.106,
+        "iters": 70
       },
       "opencv_digest": {
         "w": 2091,
@@ -293,30 +248,15 @@
         "h": 1,
         "mean": 0.0
       },
-      "oximedia_digest": {
-        "w": 1424,
-        "h": 1,
-        "mean": 0.0
-      },
-      "oxipix_next_ms": 2.523,
-      "oxipix_next_opt_ms": 2.506,
-      "oxipix_next_stats": {
-        "median": 2.523,
-        "p10": 2.5,
-        "p90": 2.837,
-        "mad": 0.023,
-        "iters": 70
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 2097,
         "h": 1,
         "mean": 0.0
       },
-      "oxipix_next_vs_opencv": 4.3,
-      "oxipix_next_mt_ms": 2.512,
+      "oxipix_mt_ms": 2.724,
       "opencv_crate_ms": null,
       "opencv_crate_mt_ms": null,
-      "parity": "mismatch"
+      "parity": "ok"
     },
     {
       "id": "feature_detection_orb",
@@ -324,33 +264,26 @@
       "section": "features",
       "operation": "Oriented keypoints (t=30, max=250)",
       "input": "868x600 grey",
-      "opencv_ms": 6.608,
-      "rust_ms": 2.27,
-      "oximedia_ms": 6.949,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 3.06,
-      "rust_vs_opencv": 0.34,
-      "oximedia_vs_opencv": 1.05,
-      "oxipix_ticket": null,
-      "warning_note": "oximedia-cv's FastDetector (about 7 ms) is about 3x slower than imageproc's oriented FAST (about 2 ms) on the same 868x600 photo. Tracked in the perf queue under feature_detection_fast and feature_description.",
-      "opencv_fresh_ms": 6.586,
-      "opencv_mt_ms": 6.707,
-      "rust_opt_ms": 2.108,
-      "oximedia_opt_ms": 6.989,
+      "opencv_ms": 6.629,
+      "rust_ms": 2.376,
+      "oxipix_ms": null,
+      "oxipix_vs_rust": null,
+      "rust_vs_opencv": 0.36,
+      "oxipix_vs_opencv": null,
+      "oxipix_ticket": "OXI-143",
+      "warning_note": null,
+      "opencv_fresh_ms": 6.597,
+      "opencv_mt_ms": 6.555,
+      "rust_opt_ms": 2.134,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 2.27,
-        "p10": 2.258,
-        "p90": 2.301,
-        "mad": 0.008,
-        "iters": 82
+        "median": 2.376,
+        "p10": 2.272,
+        "p90": 2.495,
+        "mad": 0.054,
+        "iters": 79
       },
-      "oximedia_stats": {
-        "median": 6.949,
-        "p10": 6.927,
-        "p90": 6.98,
-        "mad": 0.02,
-        "iters": 28
-      },
+      "oxipix_stats": null,
       "opencv_digest": {
         "w": 250,
         "h": 1,
@@ -361,27 +294,8 @@
         "h": 1,
         "mean": 0.0
       },
-      "oximedia_digest": {
-        "w": 250,
-        "h": 1,
-        "mean": 0.0
-      },
-      "oxipix_next_ms": 2.532,
-      "oxipix_next_opt_ms": 2.424,
-      "oxipix_next_stats": {
-        "median": 2.532,
-        "p10": 2.501,
-        "p90": 2.65,
-        "mad": 0.027,
-        "iters": 72
-      },
-      "oxipix_next_digest": {
-        "w": 250,
-        "h": 1,
-        "mean": 0.0
-      },
-      "oxipix_next_vs_opencv": 0.38,
-      "oxipix_next_mt_ms": 2.493,
+      "oxipix_digest": null,
+      "oxipix_mt_ms": null,
       "opencv_crate_ms": null,
       "opencv_crate_mt_ms": null,
       "parity": "ok"
@@ -392,32 +306,31 @@
       "section": "features",
       "operation": "FAST + BRIEF matching (t=20, 250 kp, up to 32 bits)",
       "input": "868x600 vs 856x593 grey",
-      "opencv_ms": 2.376,
-      "rust_ms": 12.345,
-      "oximedia_ms": 15.538,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 1.26,
-      "rust_vs_opencv": 5.2,
-      "oximedia_vs_opencv": 6.54,
+      "opencv_ms": 2.363,
+      "rust_ms": 12.39,
+      "oxipix_ms": 7.433,
+      "oxipix_vs_rust": 0.6,
+      "rust_vs_opencv": 5.24,
+      "oxipix_vs_opencv": 3.15,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 2.371,
-      "opencv_mt_ms": 2.323,
-      "rust_opt_ms": 11.563,
-      "oximedia_opt_ms": 15.341,
+      "opencv_fresh_ms": 2.369,
+      "opencv_mt_ms": 2.308,
+      "rust_opt_ms": 11.663,
+      "oxipix_opt_ms": 7.051,
       "rust_stats": {
-        "median": 12.345,
-        "p10": 12.106,
-        "p90": 12.719,
-        "mad": 0.226,
+        "median": 12.39,
+        "p10": 12.13,
+        "p90": 12.835,
+        "mad": 0.181,
         "iters": 15
       },
-      "oximedia_stats": {
-        "median": 15.538,
-        "p10": 15.49,
-        "p90": 15.545,
-        "mad": 0.035,
-        "iters": 12
+      "oxipix_stats": {
+        "median": 7.433,
+        "p10": 7.242,
+        "p90": 7.547,
+        "mad": 0.114,
+        "iters": 24
       },
       "opencv_digest": {
         "w": 164,
@@ -429,27 +342,12 @@
         "h": 2,
         "mean": 0.0
       },
-      "oximedia_digest": {
+      "oxipix_digest": {
         "w": 227,
         "h": 2,
         "mean": 0.0
       },
-      "oxipix_next_ms": 7.436,
-      "oxipix_next_opt_ms": 7.164,
-      "oxipix_next_stats": {
-        "median": 7.436,
-        "p10": 7.368,
-        "p90": 7.606,
-        "mad": 0.047,
-        "iters": 25
-      },
-      "oxipix_next_digest": {
-        "w": 227,
-        "h": 2,
-        "mean": 0.0
-      },
-      "oxipix_next_vs_opencv": 3.13,
-      "oxipix_next_mt_ms": 7.334,
+      "oxipix_mt_ms": 7.189,
       "opencv_crate_ms": null,
       "opencv_crate_mt_ms": null,
       "parity": "ok"
@@ -460,32 +358,31 @@
       "section": "features",
       "operation": "Perspective unwarp (4-point quad)",
       "input": "640x480 RGB",
-      "opencv_ms": 0.588,
-      "rust_ms": 4.121,
-      "oximedia_ms": 6.73,
-      "oximedia_crate": "oxipix",
-      "oximedia_vs_rust": 1.63,
-      "rust_vs_opencv": 7.01,
-      "oximedia_vs_opencv": 11.45,
+      "opencv_ms": 0.586,
+      "rust_ms": 4.135,
+      "oxipix_ms": 0.884,
+      "oxipix_vs_rust": 0.21,
+      "rust_vs_opencv": 7.06,
+      "oxipix_vs_opencv": 1.51,
       "oxipix_ticket": null,
-      "warning_note": null,
-      "opencv_fresh_ms": 0.588,
-      "opencv_mt_ms": 0.132,
-      "rust_opt_ms": 4.119,
-      "oximedia_opt_ms": 6.253,
+      "warning_note": "`oxipix::imgproc` is faster than the pure-Rust snippet here: `warp_perspective` works on pixel slices, while `imageproc::warp_into` does a full projective division and an f32 bilinear sample per pixel through the `Pixel` API.",
+      "opencv_fresh_ms": 0.586,
+      "opencv_mt_ms": 0.152,
+      "rust_opt_ms": 4.143,
+      "oxipix_opt_ms": 0.876,
       "rust_stats": {
-        "median": 4.121,
-        "p10": 4.111,
-        "p90": 4.225,
-        "mad": 0.009,
+        "median": 4.135,
+        "p10": 4.115,
+        "p90": 4.294,
+        "mad": 0.014,
         "iters": 48
       },
-      "oximedia_stats": {
-        "median": 6.73,
-        "p10": 6.714,
-        "p90": 6.784,
-        "mad": 0.012,
-        "iters": 29
+      "oxipix_stats": {
+        "median": 0.884,
+        "p10": 0.882,
+        "p90": 0.892,
+        "mad": 0.001,
+        "iters": 223
       },
       "opencv_digest": {
         "w": 640,
@@ -497,27 +394,12 @@
         "h": 480,
         "mean": 225.835712890625
       },
-      "oximedia_digest": {
+      "oxipix_digest": {
         "w": 640,
         "h": 480,
-        "mean": 225.9252419704861
+        "mean": 225.37298394097223
       },
-      "oxipix_next_ms": 2.472,
-      "oxipix_next_opt_ms": 2.461,
-      "oxipix_next_stats": {
-        "median": 2.472,
-        "p10": 2.455,
-        "p90": 2.539,
-        "mad": 0.019,
-        "iters": 79
-      },
-      "oxipix_next_digest": {
-        "w": 640,
-        "h": 480,
-        "mean": 225.37308702256945
-      },
-      "oxipix_next_vs_opencv": 4.2,
-      "oxipix_next_mt_ms": 0.574,
+      "oxipix_mt_ms": 0.277,
       "opencv_crate_ms": null,
       "opencv_crate_mt_ms": null,
       "parity": "ok"
@@ -530,30 +412,29 @@
       "input": "384x303 grey",
       "opencv_ms": 0.03,
       "rust_ms": 0.045,
-      "oximedia_ms": 0.159,
-      "oximedia_crate": "oxipix",
-      "oximedia_vs_rust": 3.53,
+      "oxipix_ms": 0.036,
+      "oxipix_vs_rust": 0.8,
       "rust_vs_opencv": 1.5,
-      "oximedia_vs_opencv": 5.3,
+      "oxipix_vs_opencv": 1.2,
       "oxipix_ticket": "OXI-89",
-      "warning_note": "The oxipix threshold helper runs a per-pixel GrayImage::from_fn wrapper over otsu_threshold (~3.6x slower than imageproc's tight slice loop; native slice thresholding tracked in OXI-89).",
+      "warning_note": null,
       "opencv_fresh_ms": 0.03,
-      "opencv_mt_ms": 0.033,
+      "opencv_mt_ms": 0.032,
       "rust_opt_ms": 0.045,
-      "oximedia_opt_ms": 0.137,
+      "oxipix_opt_ms": 0.036,
       "rust_stats": {
         "median": 0.045,
         "p10": 0.044,
-        "p90": 0.045,
+        "p90": 0.047,
         "mad": 0.0,
-        "iters": 4436
+        "iters": 4407
       },
-      "oximedia_stats": {
-        "median": 0.159,
-        "p10": 0.157,
-        "p90": 0.162,
-        "mad": 0.002,
-        "iters": 1243
+      "oxipix_stats": {
+        "median": 0.036,
+        "p10": 0.036,
+        "p90": 0.037,
+        "mad": 0.0,
+        "iters": 5000
       },
       "opencv_digest": {
         "w": 384,
@@ -565,27 +446,12 @@
         "h": 303,
         "mean": 98.87956373762377
       },
-      "oximedia_digest": {
+      "oxipix_digest": {
         "w": 384,
         "h": 303,
         "mean": 98.87956373762377
       },
-      "oxipix_next_ms": 0.036,
-      "oxipix_next_opt_ms": 0.036,
-      "oxipix_next_stats": {
-        "median": 0.036,
-        "p10": 0.036,
-        "p90": 0.037,
-        "mad": 0.0,
-        "iters": 4387
-      },
-      "oxipix_next_digest": {
-        "w": 384,
-        "h": 303,
-        "mean": 98.87956373762377
-      },
-      "oxipix_next_vs_opencv": 1.2,
-      "oxipix_next_mt_ms": 0.037,
+      "oxipix_mt_ms": 0.037,
       "opencv_crate_ms": 0.035,
       "opencv_crate_mt_ms": 0.041,
       "parity": "ok"
@@ -596,32 +462,31 @@
       "section": "imgproc",
       "operation": "HSV red range mask",
       "input": "320x240 RGB",
-      "opencv_ms": 0.125,
-      "rust_ms": 0.194,
-      "oximedia_ms": 0.445,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 2.29,
-      "rust_vs_opencv": 1.55,
-      "oximedia_vs_opencv": 3.56,
+      "opencv_ms": 0.124,
+      "rust_ms": 0.201,
+      "oxipix_ms": 0.26,
+      "oxipix_vs_rust": 1.29,
+      "rust_vs_opencv": 1.62,
+      "oxipix_vs_opencv": 2.1,
       "oxipix_ticket": "OXI-90",
       "warning_note": null,
-      "opencv_fresh_ms": 0.125,
-      "opencv_mt_ms": 0.125,
-      "rust_opt_ms": 0.179,
-      "oximedia_opt_ms": 0.368,
+      "opencv_fresh_ms": 0.124,
+      "opencv_mt_ms": 0.124,
+      "rust_opt_ms": 0.181,
+      "oxipix_opt_ms": 0.152,
       "rust_stats": {
-        "median": 0.194,
+        "median": 0.201,
         "p10": 0.194,
-        "p90": 0.198,
-        "mad": 0.0,
-        "iters": 1022
+        "p90": 0.207,
+        "mad": 0.006,
+        "iters": 1021
       },
-      "oximedia_stats": {
-        "median": 0.445,
-        "p10": 0.445,
-        "p90": 0.449,
-        "mad": 0.0,
-        "iters": 438
+      "oxipix_stats": {
+        "median": 0.26,
+        "p10": 0.255,
+        "p90": 0.262,
+        "mad": 0.001,
+        "iters": 740
       },
       "opencv_digest": {
         "w": 320,
@@ -633,27 +498,12 @@
         "h": 240,
         "mean": 3.5892578125
       },
-      "oximedia_digest": {
-        "w": 320,
-        "h": 240,
-        "mean": 3.5892578125
-      },
-      "oxipix_next_ms": 0.262,
-      "oxipix_next_opt_ms": 0.152,
-      "oxipix_next_stats": {
-        "median": 0.262,
-        "p10": 0.26,
-        "p90": 0.266,
-        "mad": 0.002,
-        "iters": 721
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 320,
         "h": 240,
         "mean": 3.771875
       },
-      "oxipix_next_vs_opencv": 2.1,
-      "oxipix_next_mt_ms": 0.263,
+      "oxipix_mt_ms": 0.261,
       "opencv_crate_ms": null,
       "opencv_crate_mt_ms": null,
       "parity": "ok"
@@ -665,31 +515,30 @@
       "operation": "Histogram equalisation",
       "input": "640x480 grey",
       "opencv_ms": 0.253,
-      "rust_ms": 0.351,
-      "oximedia_ms": 0.304,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 0.87,
-      "rust_vs_opencv": 1.39,
-      "oximedia_vs_opencv": 1.2,
+      "rust_ms": 0.353,
+      "oxipix_ms": 0.319,
+      "oxipix_vs_rust": 0.9,
+      "rust_vs_opencv": 1.4,
+      "oxipix_vs_opencv": 1.26,
       "oxipix_ticket": null,
       "warning_note": null,
       "opencv_fresh_ms": 0.254,
-      "opencv_mt_ms": 0.527,
+      "opencv_mt_ms": 0.567,
       "rust_opt_ms": 0.35,
-      "oximedia_opt_ms": 0.305,
+      "oxipix_opt_ms": 0.239,
       "rust_stats": {
-        "median": 0.351,
-        "p10": 0.348,
-        "p90": 0.357,
-        "mad": 0.002,
-        "iters": 567
+        "median": 0.353,
+        "p10": 0.349,
+        "p90": 0.36,
+        "mad": 0.003,
+        "iters": 564
       },
-      "oximedia_stats": {
-        "median": 0.304,
-        "p10": 0.304,
-        "p90": 0.317,
+      "oxipix_stats": {
+        "median": 0.319,
+        "p10": 0.319,
+        "p90": 0.327,
         "mad": 0.001,
-        "iters": 649
+        "iters": 615
       },
       "opencv_digest": {
         "w": 868,
@@ -701,29 +550,14 @@
         "h": 600,
         "mean": 127.70424923195084
       },
-      "oximedia_digest": {
+      "oxipix_digest": {
         "w": 868,
         "h": 600,
         "mean": 127.90311251920123
       },
-      "oxipix_next_ms": 0.32,
-      "oxipix_next_opt_ms": 0.241,
-      "oxipix_next_stats": {
-        "median": 0.32,
-        "p10": 0.318,
-        "p90": 0.325,
-        "mad": 0.002,
-        "iters": 605
-      },
-      "oxipix_next_digest": {
-        "w": 868,
-        "h": 600,
-        "mean": 127.90311251920123
-      },
-      "oxipix_next_vs_opencv": 1.26,
-      "oxipix_next_mt_ms": 0.32,
-      "opencv_crate_ms": 0.268,
-      "opencv_crate_mt_ms": 0.528,
+      "oxipix_mt_ms": 0.32,
+      "opencv_crate_ms": 0.269,
+      "opencv_crate_mt_ms": 0.544,
       "parity": "ok"
     },
     {
@@ -733,31 +567,30 @@
       "operation": "Erode (5x5 square, r=2)",
       "input": "384x303 grey",
       "opencv_ms": 0.01,
-      "rust_ms": 0.271,
-      "oximedia_ms": 3.268,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 12.06,
-      "rust_vs_opencv": 27.1,
-      "oximedia_vs_opencv": 326.8,
+      "rust_ms": 0.28,
+      "oxipix_ms": 0.038,
+      "oxipix_vs_rust": 0.14,
+      "rust_vs_opencv": 28.0,
+      "oxipix_vs_opencv": 3.8,
       "oxipix_ticket": null,
-      "warning_note": "oximedia-cv erode is 11.4x slower than imageproc (335x slower than OpenCV) because StructuringElement::iter_active recomputes (i % w, i / w) offsets and checks bounds per tap with no separable rectangular fast path (cool-japan/oximedia#30).",
+      "warning_note": "`oxipix::imgproc` is faster than the pure-Rust snippet here: it uses separable row and column minima, while `imageproc::morphology::erode` computes a distance transform of the mask and thresholds it.",
       "opencv_fresh_ms": 0.01,
       "opencv_mt_ms": 0.01,
-      "rust_opt_ms": 0.292,
-      "oximedia_opt_ms": 2.765,
+      "rust_opt_ms": 0.296,
+      "oxipix_opt_ms": 0.037,
       "rust_stats": {
-        "median": 0.271,
-        "p10": 0.271,
-        "p90": 0.276,
+        "median": 0.28,
+        "p10": 0.279,
+        "p90": 0.281,
         "mad": 0.0,
-        "iters": 551
+        "iters": 549
       },
-      "oximedia_stats": {
-        "median": 3.268,
-        "p10": 3.263,
-        "p90": 3.278,
-        "mad": 0.003,
-        "iters": 60
+      "oxipix_stats": {
+        "median": 0.038,
+        "p10": 0.036,
+        "p90": 0.039,
+        "mad": 0.001,
+        "iters": 3761
       },
       "opencv_digest": {
         "w": 384,
@@ -769,29 +602,14 @@
         "h": 303,
         "mean": 60.82418007425743
       },
-      "oximedia_digest": {
+      "oxipix_digest": {
         "w": 384,
         "h": 303,
         "mean": 60.82418007425743
       },
-      "oxipix_next_ms": 0.037,
-      "oxipix_next_opt_ms": 0.037,
-      "oxipix_next_stats": {
-        "median": 0.037,
-        "p10": 0.036,
-        "p90": 0.039,
-        "mad": 0.0,
-        "iters": 3007
-      },
-      "oxipix_next_digest": {
-        "w": 384,
-        "h": 303,
-        "mean": 60.82418007425743
-      },
-      "oxipix_next_vs_opencv": 3.7,
-      "oxipix_next_mt_ms": 0.037,
+      "oxipix_mt_ms": 0.038,
       "opencv_crate_ms": 0.014,
-      "opencv_crate_mt_ms": 0.014,
+      "opencv_crate_mt_ms": 0.015,
       "parity": "ok"
     },
     {
@@ -800,32 +618,31 @@
       "section": "imgproc",
       "operation": "Top-hat morphology (7x7, r=3)",
       "input": "384x303 grey",
-      "opencv_ms": 0.028,
-      "rust_ms": 0.416,
-      "oximedia_ms": 13.955,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 33.55,
-      "rust_vs_opencv": 14.86,
-      "oximedia_vs_opencv": 498.39,
+      "opencv_ms": 0.029,
+      "rust_ms": 0.447,
+      "oxipix_ms": 0.07,
+      "oxipix_vs_rust": 0.16,
+      "rust_vs_opencv": 15.41,
+      "oxipix_vs_opencv": 2.41,
       "oxipix_ticket": null,
-      "warning_note": "oximedia-cv top_hat is 33.8x slower than imageproc (507x slower than OpenCV) for a 7x7 square window due to non-separable 2D erode/dilate with per-pixel iter_active() coordinate division and bounds checks (cool-japan/oximedia#30).",
+      "warning_note": "`oxipix::imgproc` is faster than the pure-Rust snippet here: its grey morphology is separable, while the `imageproc` path visits every mask offset for every pixel and subtracts through a per-pixel closure.",
       "opencv_fresh_ms": 0.028,
       "opencv_mt_ms": 0.028,
-      "rust_opt_ms": 1.143,
-      "oximedia_opt_ms": 10.709,
+      "rust_opt_ms": 1.146,
+      "oxipix_opt_ms": 0.071,
       "rust_stats": {
-        "median": 0.416,
+        "median": 0.447,
         "p10": 0.415,
-        "p90": 0.42,
-        "mad": 0.001,
-        "iters": 473
+        "p90": 0.463,
+        "mad": 0.014,
+        "iters": 464
       },
-      "oximedia_stats": {
-        "median": 13.955,
-        "p10": 13.932,
-        "p90": 14.027,
-        "mad": 0.015,
-        "iters": 15
+      "oxipix_stats": {
+        "median": 0.07,
+        "p10": 0.068,
+        "p90": 0.072,
+        "mad": 0.001,
+        "iters": 1909
       },
       "opencv_digest": {
         "w": 384,
@@ -837,27 +654,12 @@
         "h": 303,
         "mean": 12.701887376237623
       },
-      "oximedia_digest": {
+      "oxipix_digest": {
         "w": 384,
         "h": 303,
         "mean": 12.701887376237623
       },
-      "oxipix_next_ms": 0.07,
-      "oxipix_next_opt_ms": 0.07,
-      "oxipix_next_stats": {
-        "median": 0.07,
-        "p10": 0.068,
-        "p90": 0.072,
-        "mad": 0.001,
-        "iters": 2359
-      },
-      "oxipix_next_digest": {
-        "w": 384,
-        "h": 303,
-        "mean": 12.701887376237623
-      },
-      "oxipix_next_vs_opencv": 2.5,
-      "oxipix_next_mt_ms": 0.069,
+      "oxipix_mt_ms": 0.07,
       "opencv_crate_ms": null,
       "opencv_crate_mt_ms": null,
       "parity": "ok"
@@ -868,50 +670,44 @@
       "section": "imgproc",
       "operation": "Distance transform (L2)",
       "input": "384x303 mask",
-      "opencv_ms": 0.247,
-      "rust_ms": 0.808,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 3.27,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 0.249,
+      "rust_ms": 0.867,
+      "oxipix_ms": 0.995,
+      "oxipix_vs_rust": 1.15,
+      "rust_vs_opencv": 3.48,
+      "oxipix_vs_opencv": 4.0,
       "oxipix_ticket": "OXI-91",
       "warning_note": null,
-      "opencv_fresh_ms": 0.247,
-      "opencv_mt_ms": 0.247,
-      "rust_opt_ms": 1.092,
-      "oximedia_opt_ms": null,
+      "opencv_fresh_ms": 0.249,
+      "opencv_mt_ms": 0.25,
+      "rust_opt_ms": 0.843,
+      "oxipix_opt_ms": 1.032,
       "rust_stats": {
-        "median": 0.808,
-        "p10": 0.805,
-        "p90": 0.816,
-        "mad": 0.003,
-        "iters": 187
+        "median": 0.867,
+        "p10": 0.854,
+        "p90": 0.887,
+        "mad": 0.006,
+        "iters": 191
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 0.995,
+        "p10": 0.972,
+        "p90": 1.052,
+        "mad": 0.008,
+        "iters": 156
+      },
       "opencv_digest": null,
       "rust_digest": {
         "w": 116352,
         "h": 1,
         "mean": 0.0
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 1.001,
-      "oxipix_next_opt_ms": 1.052,
-      "oxipix_next_stats": {
-        "median": 1.001,
-        "p10": 0.983,
-        "p90": 1.052,
-        "mad": 0.02,
-        "iters": 156
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 116352,
         "h": 1,
         "mean": 0.0
       },
-      "oxipix_next_vs_opencv": 4.05,
-      "oxipix_next_mt_ms": 0.988,
+      "oxipix_mt_ms": 0.98,
       "opencv_crate_ms": null,
       "opencv_crate_mt_ms": null,
       "parity": "n/a"
@@ -922,50 +718,34 @@
       "section": "imgproc",
       "operation": "Find contours + approxPolyDP",
       "input": "560x420 mask",
-      "opencv_ms": 0.16,
-      "rust_ms": 0.537,
-      "oximedia_ms": 0.265,
-      "oximedia_crate": "oxipix",
-      "oximedia_vs_rust": 0.49,
-      "rust_vs_opencv": 3.36,
-      "oximedia_vs_opencv": 1.66,
+      "opencv_ms": 0.158,
+      "rust_ms": 0.51,
+      "oxipix_ms": null,
+      "oxipix_vs_rust": null,
+      "rust_vs_opencv": 3.23,
+      "oxipix_vs_opencv": null,
       "oxipix_ticket": null,
       "warning_note": null,
       "opencv_fresh_ms": 0.158,
-      "opencv_mt_ms": 0.129,
-      "rust_opt_ms": 0.489,
-      "oximedia_opt_ms": 0.252,
+      "opencv_mt_ms": 0.132,
+      "rust_opt_ms": 0.473,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 0.537,
-        "p10": 0.533,
-        "p90": 0.547,
+        "median": 0.51,
+        "p10": 0.505,
+        "p90": 0.521,
         "mad": 0.004,
-        "iters": 349
+        "iters": 368
       },
-      "oximedia_stats": {
-        "median": 0.265,
-        "p10": 0.263,
-        "p90": 0.272,
-        "mad": 0.002,
-        "iters": 631
-      },
+      "oxipix_stats": null,
       "opencv_digest": null,
       "rust_digest": {
         "w": 169,
         "h": 1,
         "mean": 0.0
       },
-      "oximedia_digest": {
-        "w": 174,
-        "h": 1,
-        "mean": 0.0
-      },
-      "oxipix_next_ms": null,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": null,
-      "oxipix_next_digest": null,
-      "oxipix_next_vs_opencv": null,
-      "oxipix_next_mt_ms": null,
+      "oxipix_digest": null,
+      "oxipix_mt_ms": null,
       "opencv_crate_ms": null,
       "opencv_crate_mt_ms": null,
       "parity": "n/a"
@@ -977,31 +757,30 @@
       "operation": "Box blur (5x5, r=2)",
       "input": "451x300 RGB",
       "opencv_ms": 0.239,
-      "rust_ms": 1.344,
-      "oximedia_ms": 1.525,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 1.13,
-      "rust_vs_opencv": 5.62,
-      "oximedia_vs_opencv": 6.38,
+      "rust_ms": 1.487,
+      "oxipix_ms": 0.229,
+      "oxipix_vs_rust": 0.15,
+      "rust_vs_opencv": 6.22,
+      "oxipix_vs_opencv": 0.96,
       "oxipix_ticket": null,
-      "warning_note": null,
-      "opencv_fresh_ms": 0.24,
-      "opencv_mt_ms": 0.24,
-      "rust_opt_ms": 1.334,
-      "oximedia_opt_ms": 1.522,
+      "warning_note": "`oxipix::imgproc` is faster than the pure-Rust snippet here: it keeps running sums, while the snippet runs a box as f32 taps through `separable_filter_equal`, which costs O(window) per pixel.",
+      "opencv_fresh_ms": 0.239,
+      "opencv_mt_ms": 0.239,
+      "rust_opt_ms": 1.337,
+      "oxipix_opt_ms": 0.228,
       "rust_stats": {
-        "median": 1.344,
-        "p10": 1.341,
-        "p90": 1.351,
-        "mad": 0.003,
-        "iters": 148
+        "median": 1.487,
+        "p10": 1.431,
+        "p90": 1.543,
+        "mad": 0.041,
+        "iters": 147
       },
-      "oximedia_stats": {
-        "median": 1.525,
-        "p10": 1.518,
-        "p90": 1.539,
-        "mad": 0.004,
-        "iters": 130
+      "oxipix_stats": {
+        "median": 0.229,
+        "p10": 0.228,
+        "p90": 0.235,
+        "mad": 0.001,
+        "iters": 813
       },
       "opencv_digest": {
         "w": 451,
@@ -1013,29 +792,14 @@
         "h": 300,
         "mean": 114.50236265089923
       },
-      "oximedia_digest": {
-        "w": 451,
-        "h": 300,
-        "mean": 114.82390490268538
-      },
-      "oxipix_next_ms": 0.23,
-      "oxipix_next_opt_ms": 0.229,
-      "oxipix_next_stats": {
-        "median": 0.23,
-        "p10": 0.228,
-        "p90": 0.234,
-        "mad": 0.001,
-        "iters": 809
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 451,
         "h": 300,
         "mean": 115.30662478442966
       },
-      "oxipix_next_vs_opencv": 0.96,
-      "oxipix_next_mt_ms": 0.113,
-      "opencv_crate_ms": 0.251,
-      "opencv_crate_mt_ms": 0.251,
+      "oxipix_mt_ms": 0.108,
+      "opencv_crate_ms": 0.287,
+      "opencv_crate_mt_ms": 0.279,
       "parity": "ok"
     },
     {
@@ -1045,31 +809,30 @@
       "operation": "Gaussian blur (sigma=1.1)",
       "input": "451x300 RGB",
       "opencv_ms": 0.198,
-      "rust_ms": 1.728,
-      "oximedia_ms": 4.697,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 2.72,
-      "rust_vs_opencv": 8.73,
-      "oximedia_vs_opencv": 23.72,
+      "rust_ms": 1.947,
+      "oxipix_ms": 0.271,
+      "oxipix_vs_rust": 0.14,
+      "rust_vs_opencv": 9.83,
+      "oxipix_vs_opencv": 1.37,
       "oxipix_ticket": null,
-      "warning_note": "oximedia-cv GaussianBlur is 2.7x slower than image::imageops::blur (23.9x slower than OpenCV) due to per-channel plane splitting and generic 2D/separable float passes without integer SIMD vectorisation (cool-japan/oximedia#29).",
+      "warning_note": "`oxipix::imgproc` is faster than the pure-Rust snippet here: it runs a separable pass on u8 slices, while the snippet converts to f32 and runs two generic clamped passes.",
       "opencv_fresh_ms": 0.198,
-      "opencv_mt_ms": 0.08,
-      "rust_opt_ms": 1.723,
-      "oximedia_opt_ms": 4.784,
+      "opencv_mt_ms": 0.081,
+      "rust_opt_ms": 1.897,
+      "oxipix_opt_ms": 0.271,
       "rust_stats": {
-        "median": 1.728,
-        "p10": 1.724,
-        "p90": 1.736,
-        "mad": 0.003,
-        "iters": 110
+        "median": 1.947,
+        "p10": 1.906,
+        "p90": 1.984,
+        "mad": 0.036,
+        "iters": 114
       },
-      "oximedia_stats": {
-        "median": 4.697,
-        "p10": 4.68,
-        "p90": 4.712,
-        "mad": 0.011,
-        "iters": 42
+      "oxipix_stats": {
+        "median": 0.271,
+        "p10": 0.27,
+        "p90": 0.279,
+        "mad": 0.001,
+        "iters": 698
       },
       "opencv_digest": {
         "w": 451,
@@ -1081,29 +844,14 @@
         "h": 300,
         "mean": 114.3079453067258
       },
-      "oximedia_digest": {
-        "w": 451,
-        "h": 300,
-        "mean": 115.30566888396157
-      },
-      "oxipix_next_ms": 0.271,
-      "oxipix_next_opt_ms": 0.274,
-      "oxipix_next_stats": {
-        "median": 0.271,
-        "p10": 0.269,
-        "p90": 0.275,
-        "mad": 0.001,
-        "iters": 697
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 451,
         "h": 300,
         "mean": 115.31295392953929
       },
-      "oxipix_next_vs_opencv": 1.37,
-      "oxipix_next_mt_ms": 0.127,
-      "opencv_crate_ms": 0.451,
-      "opencv_crate_mt_ms": 0.205,
+      "oxipix_mt_ms": 0.128,
+      "opencv_crate_ms": 0.499,
+      "opencv_crate_mt_ms": 0.2,
       "parity": "ok"
     },
     {
@@ -1113,31 +861,30 @@
       "operation": "Median filter (5x5, r=2)",
       "input": "451x300 RGB",
       "opencv_ms": 0.435,
-      "rust_ms": 17.537,
-      "oximedia_ms": 38.864,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 2.22,
-      "rust_vs_opencv": 40.31,
-      "oximedia_vs_opencv": 89.34,
+      "rust_ms": 18.186,
+      "oxipix_ms": 3.221,
+      "oxipix_vs_rust": 0.18,
+      "rust_vs_opencv": 41.81,
+      "oxipix_vs_opencv": 7.4,
       "oxipix_ticket": "OXI-93",
-      "warning_note": "Median 5x5 is 41.0x (imageproc) to 90.0x (oximedia-cv) slower than OpenCV: oximedia-cv heap-allocates a Vec and calls sort_unstable() at every pixel instead of using a 256-bin sliding histogram (cool-japan/oximedia#29, OXI-93).",
+      "warning_note": "`oxipix::imgproc` is faster than the pure-Rust snippet here: it uses a selection network over lanes of pixels, while `imageproc::filter::median_filter` keeps a scalar histogram per channel (OXI-93).",
       "opencv_fresh_ms": 0.435,
-      "opencv_mt_ms": 0.095,
-      "rust_opt_ms": 18.218,
-      "oximedia_opt_ms": 37.723,
+      "opencv_mt_ms": 0.118,
+      "rust_opt_ms": 18.483,
+      "oxipix_opt_ms": 3.074,
       "rust_stats": {
-        "median": 17.537,
-        "p10": 17.525,
-        "p90": 17.62,
-        "mad": 0.006,
-        "iters": 11
-      },
-      "oximedia_stats": {
-        "median": 38.864,
-        "p10": 38.671,
-        "p90": 38.952,
-        "mad": 0.127,
+        "median": 18.186,
+        "p10": 18.065,
+        "p90": 18.316,
+        "mad": 0.105,
         "iters": 10
+      },
+      "oxipix_stats": {
+        "median": 3.221,
+        "p10": 3.202,
+        "p90": 3.242,
+        "mad": 0.01,
+        "iters": 61
       },
       "opencv_digest": {
         "w": 451,
@@ -1149,29 +896,14 @@
         "h": 300,
         "mean": 115.33751909337275
       },
-      "oximedia_digest": {
+      "oxipix_digest": {
         "w": 451,
         "h": 300,
         "mean": 115.33751909337275
       },
-      "oxipix_next_ms": 3.157,
-      "oxipix_next_opt_ms": 3.065,
-      "oxipix_next_stats": {
-        "median": 3.157,
-        "p10": 3.141,
-        "p90": 3.177,
-        "mad": 0.012,
-        "iters": 62
-      },
-      "oxipix_next_digest": {
-        "w": 451,
-        "h": 300,
-        "mean": 115.33751909337275
-      },
-      "oxipix_next_vs_opencv": 7.26,
-      "oxipix_next_mt_ms": 3.17,
-      "opencv_crate_ms": 0.447,
-      "opencv_crate_mt_ms": 0.133,
+      "oxipix_mt_ms": 3.228,
+      "opencv_crate_ms": 0.448,
+      "opencv_crate_mt_ms": 0.129,
       "parity": "ok"
     },
     {
@@ -1180,32 +912,31 @@
       "section": "imgproc",
       "operation": "Bilateral filter (d=5, r=2, sc=30)",
       "input": "451x300 RGB",
-      "opencv_ms": 0.806,
-      "rust_ms": 8.188,
-      "oximedia_ms": 32.889,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 4.02,
-      "rust_vs_opencv": 10.16,
-      "oximedia_vs_opencv": 40.81,
+      "opencv_ms": 0.808,
+      "rust_ms": 9.165,
+      "oxipix_ms": 3.416,
+      "oxipix_vs_rust": 0.37,
+      "rust_vs_opencv": 11.34,
+      "oxipix_vs_opencv": 4.23,
       "oxipix_ticket": "OXI-93",
-      "warning_note": "oximedia-cv bilateral filter is 3.6x slower than imageproc (41.5x slower than OpenCV): it runs 3 grayscale passes in f64 calling f64::exp() inside the 4-deep loop without a 256-entry range LUT (cool-japan/oximedia#29, OXI-93).",
+      "warning_note": null,
       "opencv_fresh_ms": 0.806,
-      "opencv_mt_ms": 0.435,
+      "opencv_mt_ms": 0.437,
       "rust_opt_ms": 5.839,
-      "oximedia_opt_ms": 32.777,
+      "oxipix_opt_ms": 2.862,
       "rust_stats": {
-        "median": 8.188,
-        "p10": 8.172,
-        "p90": 8.197,
-        "mad": 0.008,
-        "iters": 24
+        "median": 9.165,
+        "p10": 9.152,
+        "p90": 9.178,
+        "mad": 0.011,
+        "iters": 21
       },
-      "oximedia_stats": {
-        "median": 32.889,
-        "p10": 32.823,
-        "p90": 32.942,
-        "mad": 0.05,
-        "iters": 10
+      "oxipix_stats": {
+        "median": 3.416,
+        "p10": 3.038,
+        "p90": 3.471,
+        "mad": 0.055,
+        "iters": 64
       },
       "opencv_digest": {
         "w": 451,
@@ -1217,29 +948,14 @@
         "h": 300,
         "mean": 114.82374230105937
       },
-      "oximedia_digest": {
-        "w": 451,
-        "h": 300,
-        "mean": 115.31819413648682
-      },
-      "oxipix_next_ms": 2.996,
-      "oxipix_next_opt_ms": 2.839,
-      "oxipix_next_stats": {
-        "median": 2.996,
-        "p10": 2.974,
-        "p90": 3.027,
-        "mad": 0.012,
-        "iters": 65
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 451,
         "h": 300,
         "mean": 115.3129637841833
       },
-      "oxipix_next_vs_opencv": 3.72,
-      "oxipix_next_mt_ms": 0.679,
-      "opencv_crate_ms": 0.817,
-      "opencv_crate_mt_ms": 0.447,
+      "oxipix_mt_ms": 0.854,
+      "opencv_crate_ms": 0.831,
+      "opencv_crate_mt_ms": 0.449,
       "parity": "ok"
     },
     {
@@ -1249,31 +965,30 @@
       "operation": "2D convolution (5x5 box kernel)",
       "input": "451x300 RGB",
       "opencv_ms": 0.662,
-      "rust_ms": 3.304,
-      "oximedia_ms": 8.37,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 2.53,
-      "rust_vs_opencv": 4.99,
-      "oximedia_vs_opencv": 12.64,
+      "rust_ms": 3.963,
+      "oxipix_ms": 0.862,
+      "oxipix_vs_rust": 0.22,
+      "rust_vs_opencv": 5.99,
+      "oxipix_vs_opencv": 1.3,
       "oxipix_ticket": null,
-      "warning_note": null,
+      "warning_note": "`oxipix::imgproc` is faster than the pure-Rust snippet here: it correlates padded rows, while the snippet clamps coordinates for every tap.",
       "opencv_fresh_ms": 0.662,
-      "opencv_mt_ms": 0.665,
-      "rust_opt_ms": 2.636,
-      "oximedia_opt_ms": 8.345,
+      "opencv_mt_ms": 0.662,
+      "rust_opt_ms": 3.027,
+      "oxipix_opt_ms": 0.785,
       "rust_stats": {
-        "median": 3.304,
-        "p10": 3.299,
-        "p90": 3.313,
-        "mad": 0.004,
-        "iters": 60
+        "median": 3.963,
+        "p10": 3.455,
+        "p90": 4.162,
+        "mad": 0.163,
+        "iters": 52
       },
-      "oximedia_stats": {
-        "median": 8.37,
-        "p10": 8.337,
-        "p90": 8.412,
-        "mad": 0.025,
-        "iters": 23
+      "oxipix_stats": {
+        "median": 0.862,
+        "p10": 0.829,
+        "p90": 1.152,
+        "mad": 0.029,
+        "iters": 230
       },
       "opencv_digest": {
         "w": 451,
@@ -1285,27 +1000,12 @@
         "h": 300,
         "mean": 114.80847499384085
       },
-      "oximedia_digest": {
+      "oxipix_digest": {
         "w": 451,
         "h": 300,
         "mean": 115.3069696969697
       },
-      "oxipix_next_ms": 0.791,
-      "oxipix_next_opt_ms": 0.785,
-      "oxipix_next_stats": {
-        "median": 0.791,
-        "p10": 0.787,
-        "p90": 0.798,
-        "mad": 0.002,
-        "iters": 248
-      },
-      "oxipix_next_digest": {
-        "w": 451,
-        "h": 300,
-        "mean": 115.3069696969697
-      },
-      "oxipix_next_vs_opencv": 1.19,
-      "oxipix_next_mt_ms": 0.26,
+      "oxipix_mt_ms": 0.444,
       "opencv_crate_ms": null,
       "opencv_crate_mt_ms": null,
       "parity": "ok"
@@ -1317,31 +1017,30 @@
       "operation": "Gaussian blur + Laplacian edge",
       "input": "640x480 grey",
       "opencv_ms": 0.733,
-      "rust_ms": 3.477,
-      "oximedia_ms": 5.709,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 1.64,
-      "rust_vs_opencv": 4.74,
-      "oximedia_vs_opencv": 7.79,
+      "rust_ms": 3.961,
+      "oxipix_ms": 0.896,
+      "oxipix_vs_rust": 0.23,
+      "rust_vs_opencv": 5.4,
+      "oxipix_vs_opencv": 1.22,
       "oxipix_ticket": null,
-      "warning_note": null,
-      "opencv_fresh_ms": 0.733,
-      "opencv_mt_ms": 0.467,
-      "rust_opt_ms": 1.975,
-      "oximedia_opt_ms": 5.666,
+      "warning_note": "`oxipix::imgproc` is faster than the pure-Rust snippet here: its Laplacian and normalisation work on slices, while the snippet uses the generic clamped 3x3 path and a per-pixel normalisation.",
+      "opencv_fresh_ms": 0.746,
+      "opencv_mt_ms": 0.514,
+      "rust_opt_ms": 1.97,
+      "oxipix_opt_ms": 0.734,
       "rust_stats": {
-        "median": 3.477,
-        "p10": 3.444,
-        "p90": 3.647,
-        "mad": 0.032,
-        "iters": 53
+        "median": 3.961,
+        "p10": 3.77,
+        "p90": 4.252,
+        "mad": 0.103,
+        "iters": 49
       },
-      "oximedia_stats": {
-        "median": 5.709,
-        "p10": 5.671,
-        "p90": 5.745,
-        "mad": 0.027,
-        "iters": 34
+      "oxipix_stats": {
+        "median": 0.896,
+        "p10": 0.774,
+        "p90": 1.003,
+        "mad": 0.084,
+        "iters": 186
       },
       "opencv_digest": {
         "w": 868,
@@ -1353,29 +1052,14 @@
         "h": 600,
         "mean": 15.616895161290323
       },
-      "oximedia_digest": {
-        "w": 868,
-        "h": 600,
-        "mean": 15.664516129032258
-      },
-      "oxipix_next_ms": 0.744,
-      "oxipix_next_opt_ms": 0.734,
-      "oxipix_next_stats": {
-        "median": 0.744,
-        "p10": 0.74,
-        "p90": 0.748,
-        "mad": 0.002,
-        "iters": 259
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 868,
         "h": 600,
         "mean": 16.096783794162825
       },
-      "oxipix_next_vs_opencv": 1.02,
-      "oxipix_next_mt_ms": 0.646,
-      "opencv_crate_ms": 0.764,
-      "opencv_crate_mt_ms": 0.512,
+      "oxipix_mt_ms": 0.65,
+      "opencv_crate_ms": 0.846,
+      "opencv_crate_mt_ms": 0.516,
       "parity": "ok"
     },
     {
@@ -1384,32 +1068,31 @@
       "section": "imgproc",
       "operation": "Sobel X derivative",
       "input": "640x480 grey",
-      "opencv_ms": 0.142,
-      "rust_ms": 3.846,
-      "oximedia_ms": 0.786,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 0.2,
-      "rust_vs_opencv": 27.08,
-      "oximedia_vs_opencv": 5.54,
+      "opencv_ms": 0.144,
+      "rust_ms": 4.423,
+      "oxipix_ms": 0.098,
+      "oxipix_vs_rust": 0.02,
+      "rust_vs_opencv": 30.72,
+      "oxipix_vs_opencv": 0.68,
       "oxipix_ticket": null,
-      "warning_note": "Pure Rust imageproc Sobel X is ~4.9x slower than oximedia-cv (27.2x slower than OpenCV) because horizontal_sobel allocates an intermediate i16 buffer and remaps pixels separately, while oximedia-cv writes directly on the flat slice.",
-      "opencv_fresh_ms": 0.142,
-      "opencv_mt_ms": 0.142,
-      "rust_opt_ms": 3.797,
-      "oximedia_opt_ms": 0.737,
+      "warning_note": "`oxipix::imgproc` is faster than the pure-Rust snippet here: it filters slices directly, while `imageproc::gradients::horizontal_sobel` uses a generic clamped 3x3 filter and the snippet then normalises per pixel.",
+      "opencv_fresh_ms": 0.144,
+      "opencv_mt_ms": 0.148,
+      "rust_opt_ms": 4.17,
+      "oxipix_opt_ms": 0.095,
       "rust_stats": {
-        "median": 3.846,
-        "p10": 3.831,
-        "p90": 3.862,
-        "mad": 0.009,
-        "iters": 51
+        "median": 4.423,
+        "p10": 4.264,
+        "p90": 4.711,
+        "mad": 0.129,
+        "iters": 41
       },
-      "oximedia_stats": {
-        "median": 0.786,
-        "p10": 0.779,
-        "p90": 0.813,
-        "mad": 0.005,
-        "iters": 246
+      "oxipix_stats": {
+        "median": 0.098,
+        "p10": 0.097,
+        "p90": 0.1,
+        "mad": 0.001,
+        "iters": 1441
       },
       "opencv_digest": {
         "w": 868,
@@ -1421,29 +1104,14 @@
         "h": 600,
         "mean": 39.656754992319506
       },
-      "oximedia_digest": {
+      "oxipix_digest": {
         "w": 868,
         "h": 600,
         "mean": 39.656754992319506
       },
-      "oxipix_next_ms": 0.096,
-      "oxipix_next_opt_ms": 0.095,
-      "oxipix_next_stats": {
-        "median": 0.096,
-        "p10": 0.096,
-        "p90": 0.099,
-        "mad": 0.0,
-        "iters": 1514
-      },
-      "oxipix_next_digest": {
-        "w": 868,
-        "h": 600,
-        "mean": 39.656754992319506
-      },
-      "oxipix_next_vs_opencv": 0.68,
-      "oxipix_next_mt_ms": 0.098,
-      "opencv_crate_ms": 0.156,
-      "opencv_crate_mt_ms": 0.157,
+      "oxipix_mt_ms": 0.102,
+      "opencv_crate_ms": 0.157,
+      "opencv_crate_mt_ms": 0.174,
       "parity": "ok"
     },
     {
@@ -1452,32 +1120,31 @@
       "section": "imgproc",
       "operation": "Gaussian blur + Canny (50/150)",
       "input": "640x480 grey",
-      "opencv_ms": 2.272,
-      "rust_ms": 17.651,
-      "oximedia_ms": 22.223,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 1.26,
-      "rust_vs_opencv": 7.77,
-      "oximedia_vs_opencv": 9.78,
+      "opencv_ms": 2.237,
+      "rust_ms": 18.343,
+      "oxipix_ms": 1.752,
+      "oxipix_vs_rust": 0.1,
+      "rust_vs_opencv": 8.2,
+      "oxipix_vs_opencv": 0.78,
       "oxipix_ticket": null,
-      "warning_note": null,
-      "opencv_fresh_ms": 2.263,
-      "opencv_mt_ms": 0.658,
-      "rust_opt_ms": 15.815,
-      "oximedia_opt_ms": 19.789,
+      "warning_note": "`oxipix::imgproc` is faster than the pure-Rust snippet here: it uses an integer Sobel and direction test, while `imageproc::edges::canny` computes `atan2` for every pixel on f32 images.",
+      "opencv_fresh_ms": 2.214,
+      "opencv_mt_ms": 0.754,
+      "rust_opt_ms": 15.875,
+      "oxipix_opt_ms": 1.742,
       "rust_stats": {
-        "median": 17.651,
-        "p10": 17.637,
-        "p90": 17.732,
-        "mad": 0.03,
+        "median": 18.343,
+        "p10": 18.076,
+        "p90": 18.635,
+        "mad": 0.198,
         "iters": 15
       },
-      "oximedia_stats": {
-        "median": 22.223,
-        "p10": 22.199,
-        "p90": 22.274,
-        "mad": 0.021,
-        "iters": 15
+      "oxipix_stats": {
+        "median": 1.752,
+        "p10": 1.74,
+        "p90": 1.826,
+        "mad": 0.01,
+        "iters": 95
       },
       "opencv_digest": {
         "w": 868,
@@ -1489,29 +1156,14 @@
         "h": 600,
         "mean": 12.475806451612904
       },
-      "oximedia_digest": {
-        "w": 868,
-        "h": 600,
-        "mean": 13.57796658986175
-      },
-      "oxipix_next_ms": 1.8,
-      "oxipix_next_opt_ms": 1.705,
-      "oxipix_next_stats": {
-        "median": 1.8,
-        "p10": 1.781,
-        "p90": 1.871,
-        "mad": 0.016,
-        "iters": 97
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 868,
         "h": 600,
         "mean": 13.857056451612904
       },
-      "oxipix_next_vs_opencv": 0.79,
-      "oxipix_next_mt_ms": 1.708,
-      "opencv_crate_ms": 2.25,
-      "opencv_crate_mt_ms": 0.693,
+      "oxipix_mt_ms": 1.631,
+      "opencv_crate_ms": 2.231,
+      "opencv_crate_mt_ms": 0.714,
       "parity": "ok"
     },
     {
@@ -1520,32 +1172,31 @@
       "section": "imgproc",
       "operation": "Canny + standard Hough lines",
       "input": "640x480 grey",
-      "opencv_ms": 6.613,
-      "rust_ms": 22.78,
-      "oximedia_ms": 42.081,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 1.85,
-      "rust_vs_opencv": 3.44,
-      "oximedia_vs_opencv": 6.36,
+      "opencv_ms": 6.582,
+      "rust_ms": 22.751,
+      "oxipix_ms": 5.944,
+      "oxipix_vs_rust": 0.26,
+      "rust_vs_opencv": 3.46,
+      "oxipix_vs_opencv": 0.9,
       "oxipix_ticket": null,
-      "warning_note": null,
-      "opencv_fresh_ms": 6.521,
-      "opencv_mt_ms": 2.232,
-      "rust_opt_ms": 20.969,
-      "oximedia_opt_ms": 39.001,
+      "warning_note": "`oxipix::imgproc` is faster than the pure-Rust snippet here: almost all of the snippet time is `imageproc` Canny (see the Canny row), not the transform.",
+      "opencv_fresh_ms": 6.727,
+      "opencv_mt_ms": 2.368,
+      "rust_opt_ms": 20.88,
+      "oxipix_opt_ms": 5.953,
       "rust_stats": {
-        "median": 22.78,
-        "p10": 22.74,
-        "p90": 22.835,
-        "mad": 0.027,
+        "median": 22.751,
+        "p10": 22.699,
+        "p90": 23.016,
+        "mad": 0.051,
         "iters": 10
       },
-      "oximedia_stats": {
-        "median": 42.081,
-        "p10": 42.028,
-        "p90": 42.219,
-        "mad": 0.052,
-        "iters": 10
+      "oxipix_stats": {
+        "median": 5.944,
+        "p10": 5.924,
+        "p90": 6.053,
+        "mad": 0.019,
+        "iters": 31
       },
       "opencv_digest": {
         "w": 21,
@@ -1557,27 +1208,12 @@
         "h": 1,
         "mean": 0.0
       },
-      "oximedia_digest": {
-        "w": 16,
-        "h": 1,
-        "mean": 0.0
-      },
-      "oxipix_next_ms": 5.986,
-      "oxipix_next_opt_ms": 5.925,
-      "oxipix_next_stats": {
-        "median": 5.986,
-        "p10": 5.94,
-        "p90": 6.087,
-        "mad": 0.037,
-        "iters": 32
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 21,
         "h": 1,
         "mean": 0.0
       },
-      "oxipix_next_vs_opencv": 0.91,
-      "oxipix_next_mt_ms": 5.869,
+      "oxipix_mt_ms": 5.846,
       "opencv_crate_ms": null,
       "opencv_crate_mt_ms": null,
       "parity": "ok"
@@ -1588,50 +1224,34 @@
       "section": "imgproc",
       "operation": "Canny + circle Hough (r=15..40)",
       "input": "384x303 grey",
-      "opencv_ms": 3.965,
+      "opencv_ms": 3.974,
       "rust_ms": null,
-      "oximedia_ms": 63.304,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": null,
+      "oxipix_ms": 0.899,
+      "oxipix_vs_rust": null,
       "rust_vs_opencv": null,
-      "oximedia_vs_opencv": 15.97,
+      "oxipix_vs_opencv": 0.23,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 3.995,
-      "opencv_mt_ms": 1.297,
+      "opencv_fresh_ms": 3.944,
+      "opencv_mt_ms": 1.405,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": 62.825,
+      "oxipix_opt_ms": 0.886,
       "rust_stats": null,
-      "oximedia_stats": {
-        "median": 63.304,
-        "p10": 63.228,
-        "p90": 63.328,
-        "mad": 0.024,
-        "iters": 5
+      "oxipix_stats": {
+        "median": 0.899,
+        "p10": 0.896,
+        "p90": 0.909,
+        "mad": 0.002,
+        "iters": 194
       },
       "opencv_digest": null,
       "rust_digest": null,
-      "oximedia_digest": {
-        "w": 23,
-        "h": 1,
-        "mean": 0.0
-      },
-      "oxipix_next_ms": 0.908,
-      "oxipix_next_opt_ms": 0.908,
-      "oxipix_next_stats": {
-        "median": 0.908,
-        "p10": 0.904,
-        "p90": 0.923,
-        "mad": 0.004,
-        "iters": 195
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 24,
         "h": 1,
         "mean": 0.0
       },
-      "oxipix_next_vs_opencv": 0.23,
-      "oxipix_next_mt_ms": 0.909,
+      "oxipix_mt_ms": 0.899,
       "opencv_crate_ms": null,
       "opencv_crate_mt_ms": null,
       "parity": "n/a"
@@ -1643,31 +1263,30 @@
       "operation": "3-level pyrDown",
       "input": "451x300 RGB",
       "opencv_ms": 0.045,
-      "rust_ms": 1.824,
-      "oximedia_ms": 0.869,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 0.48,
-      "rust_vs_opencv": 40.53,
-      "oximedia_vs_opencv": 19.31,
+      "rust_ms": 1.954,
+      "oxipix_ms": 0.136,
+      "oxipix_vs_rust": 0.07,
+      "rust_vs_opencv": 43.42,
+      "oxipix_vs_opencv": 3.02,
       "oxipix_ticket": null,
-      "warning_note": "Pure Rust imageops::resize(Gaussian) is 40.5x slower than OpenCV pyrDown (and 2.1x slower than oximedia-cv pyr_down) because it runs a full variable-radius Gaussian resampler rather than a fixed 5-tap separable pyramid downsample.",
+      "warning_note": "`oxipix::imgproc` is faster than the pure-Rust snippet here: it only computes the kept rows and columns of a 5-tap blur, while the snippet blurs every pixel in f32 and discards three quarters.",
       "opencv_fresh_ms": 0.045,
-      "opencv_mt_ms": 0.038,
-      "rust_opt_ms": 1.807,
-      "oximedia_opt_ms": 0.847,
+      "opencv_mt_ms": 0.037,
+      "rust_opt_ms": 1.846,
+      "oxipix_opt_ms": 0.136,
       "rust_stats": {
-        "median": 1.824,
-        "p10": 1.818,
-        "p90": 1.85,
-        "mad": 0.005,
-        "iters": 105
+        "median": 1.954,
+        "p10": 1.815,
+        "p90": 2.086,
+        "mad": 0.068,
+        "iters": 110
       },
-      "oximedia_stats": {
-        "median": 0.869,
-        "p10": 0.866,
-        "p90": 0.873,
-        "mad": 0.002,
-        "iters": 226
+      "oxipix_stats": {
+        "median": 0.136,
+        "p10": 0.135,
+        "p90": 0.137,
+        "mad": 0.0,
+        "iters": 1365
       },
       "opencv_digest": {
         "w": 57,
@@ -1679,29 +1298,14 @@
         "h": 38,
         "mean": 112.5076946752847
       },
-      "oximedia_digest": {
-        "w": 57,
-        "h": 38,
-        "mean": 115.44567559248999
-      },
-      "oxipix_next_ms": 0.135,
-      "oxipix_next_opt_ms": 0.136,
-      "oxipix_next_stats": {
-        "median": 0.135,
-        "p10": 0.135,
-        "p90": 0.139,
-        "mad": 0.0,
-        "iters": 1334
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 57,
         "h": 38,
         "mean": 115.30886426592798
       },
-      "oxipix_next_vs_opencv": 3.0,
-      "oxipix_next_mt_ms": 0.137,
+      "oxipix_mt_ms": 0.137,
       "opencv_crate_ms": 0.051,
-      "opencv_crate_mt_ms": 0.054,
+      "opencv_crate_mt_ms": 0.053,
       "parity": "ok"
     },
     {
@@ -1710,32 +1314,31 @@
       "section": "imgproc",
       "operation": "Rotate 30 deg + scale 0.6",
       "input": "512x512 RGB",
-      "opencv_ms": 0.266,
-      "rust_ms": 2.754,
-      "oximedia_ms": 1.926,
-      "oximedia_crate": "oximedia-cv",
-      "oximedia_vs_rust": 0.7,
-      "rust_vs_opencv": 10.35,
-      "oximedia_vs_opencv": 7.24,
+      "opencv_ms": 0.264,
+      "rust_ms": 2.758,
+      "oxipix_ms": 0.632,
+      "oxipix_vs_rust": 0.23,
+      "rust_vs_opencv": 10.45,
+      "oxipix_vs_opencv": 2.39,
       "oxipix_ticket": null,
-      "warning_note": null,
-      "opencv_fresh_ms": 0.266,
-      "opencv_mt_ms": 0.066,
-      "rust_opt_ms": 2.582,
-      "oximedia_opt_ms": 1.64,
+      "warning_note": "`oxipix::imgproc` is faster than the pure-Rust snippet here: it warps pixel slices, while the snippet evaluates the transform and an f32 bilinear sample per pixel through generic accessors.",
+      "opencv_fresh_ms": 0.264,
+      "opencv_mt_ms": 0.075,
+      "rust_opt_ms": 2.604,
+      "oxipix_opt_ms": 0.632,
       "rust_stats": {
-        "median": 2.754,
+        "median": 2.758,
         "p10": 2.749,
-        "p90": 2.787,
-        "mad": 0.005,
-        "iters": 71
+        "p90": 2.829,
+        "mad": 0.009,
+        "iters": 70
       },
-      "oximedia_stats": {
-        "median": 1.926,
-        "p10": 1.922,
-        "p90": 1.937,
-        "mad": 0.003,
-        "iters": 102
+      "oxipix_stats": {
+        "median": 0.632,
+        "p10": 0.631,
+        "p90": 0.642,
+        "mad": 0.001,
+        "iters": 300
       },
       "opencv_digest": {
         "w": 512,
@@ -1747,28 +1350,13 @@
         "h": 512,
         "mean": 40.97337341308594
       },
-      "oximedia_digest": {
+      "oxipix_digest": {
         "w": 512,
         "h": 512,
-        "mean": 41.095420837402344
+        "mean": 41.10757827758789
       },
-      "oxipix_next_ms": 0.832,
-      "oxipix_next_opt_ms": 0.836,
-      "oxipix_next_stats": {
-        "median": 0.832,
-        "p10": 0.829,
-        "p90": 0.842,
-        "mad": 0.002,
-        "iters": 237
-      },
-      "oxipix_next_digest": {
-        "w": 512,
-        "h": 512,
-        "mean": 41.10751469930013
-      },
-      "oxipix_next_vs_opencv": 3.13,
-      "oxipix_next_mt_ms": 0.255,
-      "opencv_crate_ms": 0.289,
+      "oxipix_mt_ms": 0.203,
+      "opencv_crate_ms": 0.286,
       "opencv_crate_mt_ms": 0.123,
       "parity": "ok"
     },
@@ -1778,44 +1366,38 @@
       "section": "imgproc",
       "operation": "Template match (TM_SQDIFF)",
       "input": "451x300 vs 40x40 grey",
-      "opencv_ms": 1.612,
-      "rust_ms": 120.053,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 74.47,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 1.636,
+      "rust_ms": 119.941,
+      "oxipix_ms": 1.061,
+      "oxipix_vs_rust": 0.01,
+      "rust_vs_opencv": 73.31,
+      "oxipix_vs_opencv": 0.65,
       "oxipix_ticket": "OXI-92",
-      "warning_note": "imageproc template matching is 74.4x slower than OpenCV because it evaluates naive spatial O(W*H*w*h) sliding sums instead of FFT cross-correlation (oxipix support tracked in OXI-92).",
-      "opencv_fresh_ms": 1.631,
-      "opencv_mt_ms": 0.885,
-      "rust_opt_ms": 120.065,
-      "oximedia_opt_ms": null,
+      "warning_note": "imageproc template matching evaluates every window directly, O(W*H*w*h), while `oxipix::imgproc::template` and OpenCV correlate in the frequency domain (OXI-92).",
+      "opencv_fresh_ms": 1.635,
+      "opencv_mt_ms": 0.878,
+      "rust_opt_ms": 120.153,
+      "oxipix_opt_ms": 1.058,
       "rust_stats": {
-        "median": 120.053,
-        "p10": 120.006,
-        "p90": 120.188,
-        "mad": 0.039,
+        "median": 119.941,
+        "p10": 119.846,
+        "p90": 120.331,
+        "mad": 0.047,
         "iters": 10
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 1.061,
+        "p10": 1.057,
+        "p90": 1.076,
+        "mad": 0.004,
+        "iters": 151
+      },
       "opencv_digest": null,
       "rust_digest": null,
-      "oximedia_digest": null,
-      "oxipix_next_ms": 2.085,
-      "oxipix_next_opt_ms": 2.08,
-      "oxipix_next_stats": {
-        "median": 2.085,
-        "p10": 2.079,
-        "p90": 2.101,
-        "mad": 0.006,
-        "iters": 91
-      },
-      "oxipix_next_digest": null,
-      "oxipix_next_vs_opencv": 1.29,
-      "oxipix_next_mt_ms": 2.081,
-      "opencv_crate_ms": 1.649,
-      "opencv_crate_mt_ms": 0.894,
+      "oxipix_digest": null,
+      "oxipix_mt_ms": 1.058,
+      "opencv_crate_ms": 1.689,
+      "opencv_crate_mt_ms": 0.939,
       "parity": "n/a"
     }
   ],
@@ -1827,26 +1409,31 @@
       "operation": "Gaussian blur (sigma=1.1, RGB)",
       "input": "small (640x480)",
       "opencv_ms": 0.435,
-      "rust_ms": 3.921,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 9.01,
-      "oximedia_vs_opencv": null,
+      "rust_ms": 4.19,
+      "oxipix_ms": 0.586,
+      "oxipix_vs_rust": 0.14,
+      "rust_vs_opencv": 9.63,
+      "oxipix_vs_opencv": 1.35,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 0.436,
-      "opencv_mt_ms": 0.165,
+      "opencv_fresh_ms": 0.435,
+      "opencv_mt_ms": 0.162,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 3.921,
-        "p10": 3.915,
-        "p90": 3.945,
-        "mad": 0.005,
+        "median": 4.19,
+        "p10": 3.923,
+        "p90": 4.325,
+        "mad": 0.107,
         "iters": 50
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 0.586,
+        "p10": 0.585,
+        "p90": 0.596,
+        "mad": 0.001,
+        "iters": 305
+      },
       "opencv_digest": {
         "w": 640,
         "h": 480,
@@ -1857,25 +1444,14 @@
         "h": 480,
         "mean": 114.32194227430556
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 0.588,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 0.588,
-        "p10": 0.584,
-        "p90": 0.603,
-        "mad": 0.003,
-        "iters": 331
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 640,
         "h": 480,
         "mean": 115.31165907118056
       },
-      "oxipix_next_vs_opencv": 1.35,
-      "oxipix_next_mt_ms": 0.245,
-      "opencv_crate_ms": 0.971,
-      "opencv_crate_mt_ms": 0.38,
+      "oxipix_mt_ms": 0.233,
+      "opencv_crate_ms": 0.966,
+      "opencv_crate_mt_ms": 0.389,
       "parity": "ok"
     },
     {
@@ -1884,51 +1460,45 @@
       "section": "sweep",
       "operation": "Sobel x (grey)",
       "input": "small (640x480)",
-      "opencv_ms": 0.086,
-      "rust_ms": 1.928,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 22.42,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 0.087,
+      "rust_ms": 1.992,
+      "oxipix_ms": 0.059,
+      "oxipix_vs_rust": 0.03,
+      "rust_vs_opencv": 22.9,
+      "oxipix_vs_opencv": 0.68,
       "oxipix_ticket": null,
       "warning_note": null,
       "opencv_fresh_ms": 0.087,
-      "opencv_mt_ms": 0.086,
+      "opencv_mt_ms": 0.087,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 1.928,
-        "p10": 1.92,
-        "p90": 1.939,
-        "mad": 0.005,
-        "iters": 103
+        "median": 1.992,
+        "p10": 1.922,
+        "p90": 2.141,
+        "mad": 0.068,
+        "iters": 104
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 0.059,
+        "p10": 0.058,
+        "p90": 0.061,
+        "mad": 0.0,
+        "iters": 2500
+      },
       "opencv_digest": {
         "w": 640,
         "h": 480,
         "mean": 45.3882
       },
       "rust_digest": null,
-      "oximedia_digest": null,
-      "oxipix_next_ms": 0.058,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 0.058,
-        "p10": 0.058,
-        "p90": 0.06,
-        "mad": 0.0,
-        "iters": 2421
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 640,
         "h": 480,
         "mean": 44.38675130208333
       },
-      "oxipix_next_vs_opencv": 0.67,
-      "oxipix_next_mt_ms": 0.059,
-      "opencv_crate_ms": 0.096,
+      "oxipix_mt_ms": 0.059,
+      "opencv_crate_ms": 0.095,
       "opencv_crate_mt_ms": 0.096,
       "parity": "ok"
     },
@@ -1938,27 +1508,32 @@
       "section": "sweep",
       "operation": "Canny 50/150 (grey)",
       "input": "small (640x480)",
-      "opencv_ms": 1.448,
-      "rust_ms": 10.325,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 7.13,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 1.333,
+      "rust_ms": 10.31,
+      "oxipix_ms": 1.003,
+      "oxipix_vs_rust": 0.1,
+      "rust_vs_opencv": 7.73,
+      "oxipix_vs_opencv": 0.75,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 1.438,
-      "opencv_mt_ms": 0.445,
+      "opencv_fresh_ms": 1.443,
+      "opencv_mt_ms": 0.457,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 10.325,
-        "p10": 10.285,
-        "p90": 10.402,
-        "mad": 0.018,
-        "iters": 18
+        "median": 10.31,
+        "p10": 10.281,
+        "p90": 10.607,
+        "mad": 0.024,
+        "iters": 19
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 1.003,
+        "p10": 0.999,
+        "p90": 1.023,
+        "mad": 0.003,
+        "iters": 152
+      },
       "opencv_digest": {
         "w": 640,
         "h": 480,
@@ -1969,25 +1544,14 @@
         "h": 480,
         "mean": 15.146435546875
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 1.022,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 1.022,
-        "p10": 1.01,
-        "p90": 1.093,
-        "mad": 0.009,
-        "iters": 156
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 640,
         "h": 480,
         "mean": 16.1865234375
       },
-      "oxipix_next_vs_opencv": 0.71,
-      "oxipix_next_mt_ms": 1.021,
-      "opencv_crate_ms": 1.323,
-      "opencv_crate_mt_ms": 0.467,
+      "oxipix_mt_ms": 0.981,
+      "opencv_crate_ms": 1.309,
+      "opencv_crate_mt_ms": 0.478,
       "parity": "ok"
     },
     {
@@ -1996,27 +1560,32 @@
       "section": "sweep",
       "operation": "Median 5x5 (RGB)",
       "input": "small (640x480)",
-      "opencv_ms": 0.926,
-      "rust_ms": 40.261,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 43.48,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 0.925,
+      "rust_ms": 41.262,
+      "oxipix_ms": 7.113,
+      "oxipix_vs_rust": 0.17,
+      "rust_vs_opencv": 44.61,
+      "oxipix_vs_opencv": 7.69,
       "oxipix_ticket": null,
       "warning_note": null,
       "opencv_fresh_ms": 0.925,
-      "opencv_mt_ms": 0.189,
+      "opencv_mt_ms": 0.218,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 40.261,
-        "p10": 40.159,
-        "p90": 40.405,
+        "median": 41.262,
+        "p10": 41.154,
+        "p90": 41.345,
         "mad": 0.058,
         "iters": 15
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 7.113,
+        "p10": 7.06,
+        "p90": 7.17,
+        "mad": 0.044,
+        "iters": 27
+      },
       "opencv_digest": {
         "w": 640,
         "h": 480,
@@ -2027,25 +1596,14 @@
         "h": 480,
         "mean": 115.33706597222222
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 7.077,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 7.077,
-        "p10": 7.059,
-        "p90": 7.12,
-        "mad": 0.017,
-        "iters": 27
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 640,
         "h": 480,
         "mean": 115.33706597222222
       },
-      "oxipix_next_vs_opencv": 7.64,
-      "oxipix_next_mt_ms": 2.391,
+      "oxipix_mt_ms": 2.431,
       "opencv_crate_ms": 0.952,
-      "opencv_crate_mt_ms": 0.235,
+      "opencv_crate_mt_ms": 0.231,
       "parity": "ok"
     },
     {
@@ -2054,27 +1612,32 @@
       "section": "sweep",
       "operation": "Erode 5x5 (grey)",
       "input": "small (640x480)",
-      "opencv_ms": 0.025,
-      "rust_ms": 0.167,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 6.68,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 0.026,
+      "rust_ms": 0.17,
+      "oxipix_ms": 0.076,
+      "oxipix_vs_rust": 0.45,
+      "rust_vs_opencv": 6.54,
+      "oxipix_vs_opencv": 2.92,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 0.025,
-      "opencv_mt_ms": 0.025,
+      "opencv_fresh_ms": 0.026,
+      "opencv_mt_ms": 0.026,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 0.167,
-        "p10": 0.166,
-        "p90": 0.168,
-        "mad": 0.0,
-        "iters": 1181
+        "median": 0.17,
+        "p10": 0.167,
+        "p90": 0.185,
+        "mad": 0.003,
+        "iters": 1171
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 0.076,
+        "p10": 0.076,
+        "p90": 0.078,
+        "mad": 0.0,
+        "iters": 2286
+      },
       "opencv_digest": {
         "w": 640,
         "h": 480,
@@ -2085,24 +1648,13 @@
         "h": 480,
         "mean": 118.20301432291667
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 0.077,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 0.077,
-        "p10": 0.077,
-        "p90": 0.079,
-        "mad": 0.0,
-        "iters": 2153
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 640,
         "h": 480,
         "mean": 118.20301432291667
       },
-      "oxipix_next_vs_opencv": 3.08,
-      "oxipix_next_mt_ms": 0.078,
-      "opencv_crate_ms": 0.033,
+      "oxipix_mt_ms": 0.078,
+      "opencv_crate_ms": 0.034,
       "opencv_crate_mt_ms": 0.035,
       "parity": "ok"
     },
@@ -2112,27 +1664,32 @@
       "section": "sweep",
       "operation": "Bilateral r=2 (RGB)",
       "input": "small (640x480)",
-      "opencv_ms": 1.819,
-      "rust_ms": 18.612,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 10.23,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 1.817,
+      "rust_ms": 20.797,
+      "oxipix_ms": 7.076,
+      "oxipix_vs_rust": 0.34,
+      "rust_vs_opencv": 11.45,
+      "oxipix_vs_opencv": 3.89,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 1.819,
-      "opencv_mt_ms": 0.668,
+      "opencv_fresh_ms": 1.817,
+      "opencv_mt_ms": 0.669,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 18.612,
-        "p10": 18.575,
-        "p90": 18.736,
-        "mad": 0.037,
+        "median": 20.797,
+        "p10": 20.771,
+        "p90": 20.844,
+        "mad": 0.025,
         "iters": 15
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 7.076,
+        "p10": 6.723,
+        "p90": 7.247,
+        "mad": 0.155,
+        "iters": 29
+      },
       "opencv_digest": {
         "w": 640,
         "h": 480,
@@ -2143,25 +1700,14 @@
         "h": 480,
         "mean": 114.812900390625
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 6.757,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 6.757,
-        "p10": 6.69,
-        "p90": 6.805,
-        "mad": 0.039,
-        "iters": 28
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 640,
         "h": 480,
         "mean": 115.31105034722222
       },
-      "oxipix_next_vs_opencv": 3.71,
-      "oxipix_next_mt_ms": 1.407,
-      "opencv_crate_ms": 1.851,
-      "opencv_crate_mt_ms": 0.694,
+      "oxipix_mt_ms": 1.593,
+      "opencv_crate_ms": 1.848,
+      "opencv_crate_mt_ms": 0.693,
       "parity": "ok"
     },
     {
@@ -2171,26 +1717,31 @@
       "operation": "Rotate 30 deg, scale 0.6 (RGB)",
       "input": "small (640x480)",
       "opencv_ms": 0.306,
-      "rust_ms": 3.204,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 10.47,
-      "oximedia_vs_opencv": null,
+      "rust_ms": 3.238,
+      "oxipix_ms": 0.736,
+      "oxipix_vs_rust": 0.23,
+      "rust_vs_opencv": 10.58,
+      "oxipix_vs_opencv": 2.41,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 0.306,
-      "opencv_mt_ms": 0.075,
+      "opencv_fresh_ms": 0.31,
+      "opencv_mt_ms": 0.086,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 3.204,
-        "p10": 3.197,
-        "p90": 3.26,
-        "mad": 0.006,
-        "iters": 61
+        "median": 3.238,
+        "p10": 3.202,
+        "p90": 3.336,
+        "mad": 0.031,
+        "iters": 62
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 0.736,
+        "p10": 0.734,
+        "p90": 0.745,
+        "mad": 0.001,
+        "iters": 266
+      },
       "opencv_digest": {
         "w": 640,
         "h": 480,
@@ -2201,24 +1752,13 @@
         "h": 480,
         "mean": 41.214544270833336
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 0.973,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 0.973,
-        "p10": 0.968,
-        "p90": 0.994,
-        "mad": 0.004,
-        "iters": 198
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 640,
         "h": 480,
-        "mean": 41.350397135416664
+        "mean": 41.350512152777775
       },
-      "oxipix_next_vs_opencv": 3.18,
-      "oxipix_next_mt_ms": 0.288,
-      "opencv_crate_ms": 0.332,
+      "oxipix_mt_ms": 0.229,
+      "opencv_crate_ms": 0.336,
       "opencv_crate_mt_ms": 0.136,
       "parity": "ok"
     },
@@ -2229,26 +1769,31 @@
       "operation": "pyrDown (RGB)",
       "input": "small (640x480)",
       "opencv_ms": 0.071,
-      "rust_ms": 3.124,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 44.0,
-      "oximedia_vs_opencv": null,
+      "rust_ms": 3.446,
+      "oxipix_ms": 0.217,
+      "oxipix_vs_rust": 0.06,
+      "rust_vs_opencv": 48.54,
+      "oxipix_vs_opencv": 3.06,
       "oxipix_ticket": null,
       "warning_note": null,
       "opencv_fresh_ms": 0.071,
-      "opencv_mt_ms": 0.03,
+      "opencv_mt_ms": 0.029,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 3.124,
-        "p10": 3.12,
-        "p90": 3.145,
-        "mad": 0.003,
-        "iters": 63
+        "median": 3.446,
+        "p10": 3.329,
+        "p90": 3.584,
+        "mad": 0.082,
+        "iters": 60
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 0.217,
+        "p10": 0.216,
+        "p90": 0.227,
+        "mad": 0.001,
+        "iters": 817
+      },
       "opencv_digest": {
         "w": 320,
         "h": 240,
@@ -2259,24 +1804,13 @@
         "h": 240,
         "mean": 114.361171875
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 0.219,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 0.219,
-        "p10": 0.218,
-        "p90": 0.223,
-        "mad": 0.001,
-        "iters": 859
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 320,
         "h": 240,
         "mean": 115.2734375
       },
-      "oxipix_next_vs_opencv": 3.08,
-      "oxipix_next_mt_ms": 0.22,
-      "opencv_crate_ms": 0.086,
+      "oxipix_mt_ms": 0.22,
+      "opencv_crate_ms": 0.087,
       "opencv_crate_mt_ms": 0.058,
       "parity": "ok"
     },
@@ -2286,27 +1820,32 @@
       "section": "sweep",
       "operation": "Gaussian blur (sigma=1.1, RGB)",
       "input": "medium (1920x1080)",
-      "opencv_ms": 2.901,
-      "rust_ms": 26.511,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 9.14,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 2.903,
+      "rust_ms": 28.972,
+      "oxipix_ms": 3.921,
+      "oxipix_vs_rust": 0.14,
+      "rust_vs_opencv": 9.98,
+      "oxipix_vs_opencv": 1.35,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 2.901,
-      "opencv_mt_ms": 0.847,
+      "opencv_fresh_ms": 2.908,
+      "opencv_mt_ms": 0.813,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 26.511,
-        "p10": 26.465,
-        "p90": 26.531,
-        "mad": 0.021,
-        "iters": 7
+        "median": 28.972,
+        "p10": 28.557,
+        "p90": 29.103,
+        "mad": 0.203,
+        "iters": 6
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 3.921,
+        "p10": 3.91,
+        "p90": 3.95,
+        "mad": 0.009,
+        "iters": 47
+      },
       "opencv_digest": {
         "w": 1920,
         "h": 1080,
@@ -2317,25 +1856,14 @@
         "h": 1080,
         "mean": 114.396796875
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 3.889,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 3.889,
-        "p10": 3.879,
-        "p90": 3.917,
-        "mad": 0.008,
-        "iters": 50
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 1920,
         "h": 1080,
         "mean": 115.30650077160495
       },
-      "oxipix_next_vs_opencv": 1.34,
-      "oxipix_next_mt_ms": 1.021,
-      "opencv_crate_ms": 6.241,
-      "opencv_crate_mt_ms": 1.959,
+      "oxipix_mt_ms": 1.098,
+      "opencv_crate_ms": 6.233,
+      "opencv_crate_mt_ms": 1.877,
       "parity": "ok"
     },
     {
@@ -2344,52 +1872,46 @@
       "section": "sweep",
       "operation": "Sobel x (grey)",
       "input": "medium (1920x1080)",
-      "opencv_ms": 0.541,
-      "rust_ms": 13.002,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 24.03,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 0.54,
+      "rust_ms": 13.96,
+      "oxipix_ms": 0.365,
+      "oxipix_vs_rust": 0.03,
+      "rust_vs_opencv": 25.85,
+      "oxipix_vs_opencv": 0.68,
       "oxipix_ticket": null,
       "warning_note": null,
       "opencv_fresh_ms": 0.541,
-      "opencv_mt_ms": 0.376,
+      "opencv_mt_ms": 0.389,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 13.002,
-        "p10": 12.966,
-        "p90": 13.022,
-        "mad": 0.02,
-        "iters": 15
+        "median": 13.96,
+        "p10": 13.612,
+        "p90": 14.498,
+        "mad": 0.177,
+        "iters": 13
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 0.365,
+        "p10": 0.363,
+        "p90": 0.381,
+        "mad": 0.002,
+        "iters": 294
+      },
       "opencv_digest": {
         "w": 1920,
         "h": 1080,
         "mean": 20.2361
       },
       "rust_digest": null,
-      "oximedia_digest": null,
-      "oxipix_next_ms": 0.365,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 0.365,
-        "p10": 0.362,
-        "p90": 0.369,
-        "mad": 0.002,
-        "iters": 340
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 1920,
         "h": 1080,
         "mean": 20.197154224537037
       },
-      "oxipix_next_vs_opencv": 0.67,
-      "oxipix_next_mt_ms": 0.377,
-      "opencv_crate_ms": 0.634,
-      "opencv_crate_mt_ms": 0.459,
+      "oxipix_mt_ms": 0.38,
+      "opencv_crate_ms": 0.646,
+      "opencv_crate_mt_ms": 0.457,
       "parity": "ok"
     },
     {
@@ -2398,27 +1920,32 @@
       "section": "sweep",
       "operation": "Canny 50/150 (grey)",
       "input": "medium (1920x1080)",
-      "opencv_ms": 6.693,
-      "rust_ms": 67.857,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 10.14,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 6.677,
+      "rust_ms": 68.174,
+      "oxipix_ms": 5.868,
+      "oxipix_vs_rust": 0.09,
+      "rust_vs_opencv": 10.21,
+      "oxipix_vs_opencv": 0.88,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 6.629,
-      "opencv_mt_ms": 1.731,
+      "opencv_fresh_ms": 6.622,
+      "opencv_mt_ms": 1.784,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 67.857,
-        "p10": 67.655,
-        "p90": 67.89,
-        "mad": 0.075,
+        "median": 68.174,
+        "p10": 67.528,
+        "p90": 68.248,
+        "mad": 0.324,
         "iters": 5
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 5.868,
+        "p10": 5.846,
+        "p90": 5.962,
+        "mad": 0.024,
+        "iters": 32
+      },
       "opencv_digest": {
         "w": 1920,
         "h": 1080,
@@ -2429,25 +1956,14 @@
         "h": 1080,
         "mean": 5.063107638888889
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 5.947,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 5.947,
-        "p10": 5.908,
-        "p90": 5.999,
-        "mad": 0.034,
-        "iters": 32
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 1920,
         "h": 1080,
         "mean": 5.9134765625
       },
-      "oxipix_next_vs_opencv": 0.89,
-      "oxipix_next_mt_ms": 5.128,
-      "opencv_crate_ms": 6.776,
-      "opencv_crate_mt_ms": 1.794,
+      "oxipix_mt_ms": 4.991,
+      "opencv_crate_ms": 6.76,
+      "opencv_crate_mt_ms": 1.811,
       "parity": "ok"
     },
     {
@@ -2456,27 +1972,32 @@
       "section": "sweep",
       "operation": "Median 5x5 (RGB)",
       "input": "medium (1920x1080)",
-      "opencv_ms": 5.548,
-      "rust_ms": 279.518,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 50.38,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 5.556,
+      "rust_ms": 287.172,
+      "oxipix_ms": 47.944,
+      "oxipix_vs_rust": 0.17,
+      "rust_vs_opencv": 51.69,
+      "oxipix_vs_opencv": 8.63,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 5.55,
-      "opencv_mt_ms": 1.093,
+      "opencv_fresh_ms": 5.56,
+      "opencv_mt_ms": 1.312,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 279.518,
-        "p10": 279.307,
-        "p90": 280.699,
-        "mad": 0.211,
+        "median": 287.172,
+        "p10": 282.926,
+        "p90": 288.009,
+        "mad": 2.09,
         "iters": 5
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 47.944,
+        "p10": 47.688,
+        "p90": 48.038,
+        "mad": 0.212,
+        "iters": 5
+      },
       "opencv_digest": {
         "w": 1920,
         "h": 1080,
@@ -2487,25 +2008,14 @@
         "h": 1080,
         "mean": 115.31374855324074
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 47.989,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 47.989,
-        "p10": 47.713,
-        "p90": 48.017,
-        "mad": 0.122,
-        "iters": 5
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 1920,
         "h": 1080,
         "mean": 115.31374855324074
       },
-      "oxipix_next_vs_opencv": 8.65,
-      "oxipix_next_mt_ms": 14.79,
-      "opencv_crate_ms": 5.817,
-      "opencv_crate_mt_ms": 1.372,
+      "oxipix_mt_ms": 14.792,
+      "opencv_crate_ms": 5.893,
+      "opencv_crate_mt_ms": 1.38,
       "parity": "ok"
     },
     {
@@ -2514,27 +2024,32 @@
       "section": "sweep",
       "operation": "Erode 5x5 (grey)",
       "input": "medium (1920x1080)",
-      "opencv_ms": 0.167,
-      "rust_ms": 0.957,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
+      "opencv_ms": 0.169,
+      "rust_ms": 0.969,
+      "oxipix_ms": 0.457,
+      "oxipix_vs_rust": 0.47,
       "rust_vs_opencv": 5.73,
-      "oximedia_vs_opencv": null,
+      "oxipix_vs_opencv": 2.7,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 0.167,
-      "opencv_mt_ms": 0.166,
+      "opencv_fresh_ms": 0.168,
+      "opencv_mt_ms": 0.168,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 0.957,
-        "p10": 0.955,
-        "p90": 0.97,
-        "mad": 0.002,
-        "iters": 208
+        "median": 0.969,
+        "p10": 0.954,
+        "p90": 0.991,
+        "mad": 0.007,
+        "iters": 205
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 0.457,
+        "p10": 0.455,
+        "p90": 0.461,
+        "mad": 0.001,
+        "iters": 384
+      },
       "opencv_digest": {
         "w": 1920,
         "h": 1080,
@@ -2545,25 +2060,14 @@
         "h": 1080,
         "mean": 130.93947964891976
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 0.458,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 0.458,
-        "p10": 0.456,
-        "p90": 0.464,
-        "mad": 0.002,
-        "iters": 372
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 1920,
         "h": 1080,
         "mean": 130.93947964891976
       },
-      "oxipix_next_vs_opencv": 2.74,
-      "oxipix_next_mt_ms": 0.46,
-      "opencv_crate_ms": 0.228,
-      "opencv_crate_mt_ms": 0.231,
+      "oxipix_mt_ms": 0.457,
+      "opencv_crate_ms": 0.234,
+      "opencv_crate_mt_ms": 0.233,
       "parity": "ok"
     },
     {
@@ -2572,27 +2076,32 @@
       "section": "sweep",
       "operation": "Bilateral r=2 (RGB)",
       "input": "medium (1920x1080)",
-      "opencv_ms": 12.318,
-      "rust_ms": 125.627,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 10.2,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 12.342,
+      "rust_ms": 140.546,
+      "oxipix_ms": 48.512,
+      "oxipix_vs_rust": 0.35,
+      "rust_vs_opencv": 11.39,
+      "oxipix_vs_opencv": 3.93,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 12.333,
-      "opencv_mt_ms": 2.957,
+      "opencv_fresh_ms": 12.405,
+      "opencv_mt_ms": 3.188,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 125.627,
-        "p10": 125.457,
-        "p90": 125.7,
-        "mad": 0.073,
+        "median": 140.546,
+        "p10": 140.477,
+        "p90": 143.781,
+        "mad": 0.069,
         "iters": 5
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 48.512,
+        "p10": 47.437,
+        "p90": 48.925,
+        "mad": 0.414,
+        "iters": 5
+      },
       "opencv_digest": {
         "w": 1920,
         "h": 1080,
@@ -2603,25 +2112,14 @@
         "h": 1080,
         "mean": 114.80869695216049
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 45.844,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 45.844,
-        "p10": 45.75,
-        "p90": 45.865,
-        "mad": 0.08,
-        "iters": 5
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 1920,
         "h": 1080,
         "mean": 115.30586291152264
       },
-      "oxipix_next_vs_opencv": 3.72,
-      "oxipix_next_mt_ms": 9.385,
-      "opencv_crate_ms": 12.587,
-      "opencv_crate_mt_ms": 2.959,
+      "oxipix_mt_ms": 11.968,
+      "opencv_crate_ms": 12.639,
+      "opencv_crate_mt_ms": 2.971,
       "parity": "ok"
     },
     {
@@ -2630,27 +2128,32 @@
       "section": "sweep",
       "operation": "Rotate 30 deg, scale 0.6 (RGB)",
       "input": "medium (1920x1080)",
-      "opencv_ms": 2.031,
-      "rust_ms": 21.748,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 10.71,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 2.055,
+      "rust_ms": 22.328,
+      "oxipix_ms": 4.926,
+      "oxipix_vs_rust": 0.22,
+      "rust_vs_opencv": 10.87,
+      "oxipix_vs_opencv": 2.4,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 2.002,
-      "opencv_mt_ms": 0.511,
+      "opencv_fresh_ms": 2.009,
+      "opencv_mt_ms": 0.469,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 21.748,
-        "p10": 21.703,
-        "p90": 21.837,
-        "mad": 0.014,
-        "iters": 9
+        "median": 22.328,
+        "p10": 22.073,
+        "p90": 22.561,
+        "mad": 0.167,
+        "iters": 8
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 4.926,
+        "p10": 4.899,
+        "p90": 4.961,
+        "mad": 0.018,
+        "iters": 40
+      },
       "opencv_digest": {
         "w": 1920,
         "h": 1080,
@@ -2661,24 +2164,13 @@
         "h": 1080,
         "mean": 41.14694460519547
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 6.524,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 6.524,
-        "p10": 6.478,
-        "p90": 6.531,
-        "mad": 0.008,
-        "iters": 29
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 1920,
         "h": 1080,
-        "mean": 41.31626912937243
+        "mean": 41.31635609567901
       },
-      "oxipix_next_vs_opencv": 3.21,
-      "oxipix_next_mt_ms": 1.501,
-      "opencv_crate_ms": 2.262,
+      "oxipix_mt_ms": 1.176,
+      "opencv_crate_ms": 2.295,
       "opencv_crate_mt_ms": 0.692,
       "parity": "ok"
     },
@@ -2688,27 +2180,32 @@
       "section": "sweep",
       "operation": "pyrDown (RGB)",
       "input": "medium (1920x1080)",
-      "opencv_ms": 0.468,
-      "rust_ms": 21.164,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 45.22,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 0.471,
+      "rust_ms": 23.376,
+      "oxipix_ms": 1.457,
+      "oxipix_vs_rust": 0.06,
+      "rust_vs_opencv": 49.63,
+      "oxipix_vs_opencv": 3.09,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 0.469,
-      "opencv_mt_ms": 0.134,
+      "opencv_fresh_ms": 0.471,
+      "opencv_mt_ms": 0.139,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 21.164,
-        "p10": 21.116,
-        "p90": 21.267,
-        "mad": 0.018,
-        "iters": 9
+        "median": 23.376,
+        "p10": 22.787,
+        "p90": 23.751,
+        "mad": 0.318,
+        "iters": 8
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 1.457,
+        "p10": 1.445,
+        "p90": 1.487,
+        "mad": 0.011,
+        "iters": 118
+      },
       "opencv_digest": {
         "w": 960,
         "h": 540,
@@ -2719,25 +2216,14 @@
         "h": 540,
         "mean": 114.49285300925926
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 1.453,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 1.453,
-        "p10": 1.446,
-        "p90": 1.466,
-        "mad": 0.004,
-        "iters": 133
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 960,
         "h": 540,
         "mean": 115.29164480452675
       },
-      "oxipix_next_vs_opencv": 3.1,
-      "oxipix_next_mt_ms": 0.447,
-      "opencv_crate_ms": 0.587,
-      "opencv_crate_mt_ms": 0.273,
+      "oxipix_mt_ms": 0.437,
+      "opencv_crate_ms": 0.603,
+      "opencv_crate_mt_ms": 0.265,
       "parity": "ok"
     },
     {
@@ -2746,27 +2232,32 @@
       "section": "sweep",
       "operation": "Gaussian blur (sigma=1.1, RGB)",
       "input": "big (3840x2160)",
-      "opencv_ms": 11.54,
-      "rust_ms": 106.463,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 9.23,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 11.637,
+      "rust_ms": 114.227,
+      "oxipix_ms": 16.527,
+      "oxipix_vs_rust": 0.14,
+      "rust_vs_opencv": 9.82,
+      "oxipix_vs_opencv": 1.42,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 11.541,
-      "opencv_mt_ms": 3.02,
+      "opencv_fresh_ms": 11.586,
+      "opencv_mt_ms": 3.054,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 106.463,
-        "p10": 106.463,
-        "p90": 106.463,
-        "mad": 0.001,
+        "median": 114.227,
+        "p10": 113.472,
+        "p90": 114.227,
+        "mad": 0.755,
         "iters": 3
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 16.527,
+        "p10": 16.428,
+        "p90": 16.912,
+        "mad": 0.119,
+        "iters": 12
+      },
       "opencv_digest": {
         "w": 3840,
         "h": 2160,
@@ -2777,25 +2268,14 @@
         "h": 2160,
         "mean": 114.51809156378602
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 16.451,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 16.451,
-        "p10": 16.397,
-        "p90": 16.939,
-        "mad": 0.111,
-        "iters": 11
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 3840,
         "h": 2160,
         "mean": 115.30545512635031
       },
-      "oxipix_next_vs_opencv": 1.43,
-      "oxipix_next_mt_ms": 4.616,
-      "opencv_crate_ms": 24.765,
-      "opencv_crate_mt_ms": 6.898,
+      "oxipix_mt_ms": 3.87,
+      "opencv_crate_ms": 24.804,
+      "opencv_crate_mt_ms": 7.166,
       "parity": "ok"
     },
     {
@@ -2804,52 +2284,46 @@
       "section": "sweep",
       "operation": "Sobel x (grey)",
       "input": "big (3840x2160)",
-      "opencv_ms": 2.264,
-      "rust_ms": 52.14,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 23.03,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 2.27,
+      "rust_ms": 55.396,
+      "oxipix_ms": 2.019,
+      "oxipix_vs_rust": 0.04,
+      "rust_vs_opencv": 24.4,
+      "oxipix_vs_opencv": 0.89,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 2.258,
-      "opencv_mt_ms": 1.641,
+      "opencv_fresh_ms": 2.266,
+      "opencv_mt_ms": 1.658,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 52.14,
-        "p10": 52.108,
-        "p90": 52.14,
-        "mad": 0.032,
+        "median": 55.396,
+        "p10": 55.288,
+        "p90": 55.396,
+        "mad": 0.109,
         "iters": 3
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 2.019,
+        "p10": 1.769,
+        "p90": 2.106,
+        "mad": 0.079,
+        "iters": 82
+      },
       "opencv_digest": {
         "w": 3840,
         "h": 2160,
         "mean": 10.6111
       },
       "rust_digest": null,
-      "oximedia_digest": null,
-      "oxipix_next_ms": 1.824,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 1.824,
-        "p10": 1.725,
-        "p90": 2.086,
-        "mad": 0.101,
-        "iters": 69
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 3840,
         "h": 2160,
         "mean": 10.565161795910495
       },
-      "oxipix_next_vs_opencv": 0.81,
-      "oxipix_next_mt_ms": 1.923,
-      "opencv_crate_ms": 2.589,
-      "opencv_crate_mt_ms": 2.113,
+      "oxipix_mt_ms": 2.069,
+      "opencv_crate_ms": 2.666,
+      "opencv_crate_mt_ms": 2.129,
       "parity": "ok"
     },
     {
@@ -2858,27 +2332,32 @@
       "section": "sweep",
       "operation": "Canny 50/150 (grey)",
       "input": "big (3840x2160)",
-      "opencv_ms": 18.388,
-      "rust_ms": 258.215,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
+      "opencv_ms": 18.86,
+      "rust_ms": 264.712,
+      "oxipix_ms": 21.297,
+      "oxipix_vs_rust": 0.08,
       "rust_vs_opencv": 14.04,
-      "oximedia_vs_opencv": null,
+      "oxipix_vs_opencv": 1.13,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 18.632,
-      "opencv_mt_ms": 4.917,
+      "opencv_fresh_ms": 19.122,
+      "opencv_mt_ms": 4.929,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 258.215,
-        "p10": 258.106,
-        "p90": 258.215,
-        "mad": 0.109,
+        "median": 264.712,
+        "p10": 264.229,
+        "p90": 264.712,
+        "mad": 0.483,
         "iters": 3
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 21.297,
+        "p10": 20.939,
+        "p90": 21.468,
+        "mad": 0.171,
+        "iters": 7
+      },
       "opencv_digest": {
         "w": 3840,
         "h": 2160,
@@ -2889,25 +2368,14 @@
         "h": 2160,
         "mean": 0.7703739872685185
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 20.605,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 20.605,
-        "p10": 20.319,
-        "p90": 20.806,
-        "mad": 0.143,
-        "iters": 9
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 3840,
         "h": 2160,
         "mean": 0.9343912760416667
       },
-      "oxipix_next_vs_opencv": 1.12,
-      "oxipix_next_mt_ms": 16.591,
-      "opencv_crate_ms": 18.724,
-      "opencv_crate_mt_ms": 5.594,
+      "oxipix_mt_ms": 17.455,
+      "opencv_crate_ms": 19.602,
+      "opencv_crate_mt_ms": 5.657,
       "parity": "ok"
     },
     {
@@ -2916,27 +2384,32 @@
       "section": "sweep",
       "operation": "Median 5x5 (RGB)",
       "input": "big (3840x2160)",
-      "opencv_ms": 21.654,
-      "rust_ms": 1158.417,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 53.5,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 21.677,
+      "rust_ms": 1197.635,
+      "oxipix_ms": 194.575,
+      "oxipix_vs_rust": 0.16,
+      "rust_vs_opencv": 55.25,
+      "oxipix_vs_opencv": 8.98,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 21.619,
-      "opencv_mt_ms": 4.45,
+      "opencv_fresh_ms": 21.635,
+      "opencv_mt_ms": 4.536,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 1158.417,
-        "p10": 1155.735,
-        "p90": 1158.417,
-        "mad": 2.682,
+        "median": 1197.635,
+        "p10": 1186.434,
+        "p90": 1197.635,
+        "mad": 11.201,
         "iters": 3
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 194.575,
+        "p10": 194.261,
+        "p90": 194.575,
+        "mad": 0.315,
+        "iters": 3
+      },
       "opencv_digest": {
         "w": 3840,
         "h": 2160,
@@ -2947,25 +2420,14 @@
         "h": 2160,
         "mean": 115.30674981513631
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 195.52,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 195.52,
-        "p10": 194.683,
-        "p90": 195.52,
-        "mad": 0.837,
-        "iters": 3
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 3840,
         "h": 2160,
         "mean": 115.30674981513631
       },
-      "oxipix_next_vs_opencv": 9.03,
-      "oxipix_next_mt_ms": 61.916,
-      "opencv_crate_ms": 22.816,
-      "opencv_crate_mt_ms": 5.484,
+      "oxipix_mt_ms": 61.534,
+      "opencv_crate_ms": 22.871,
+      "opencv_crate_mt_ms": 5.575,
       "parity": "ok"
     },
     {
@@ -2974,27 +2436,32 @@
       "section": "sweep",
       "operation": "Erode 5x5 (grey)",
       "input": "big (3840x2160)",
-      "opencv_ms": 0.652,
-      "rust_ms": 4.078,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 6.25,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 0.658,
+      "rust_ms": 3.862,
+      "oxipix_ms": 2.015,
+      "oxipix_vs_rust": 0.52,
+      "rust_vs_opencv": 5.87,
+      "oxipix_vs_opencv": 3.06,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 0.652,
-      "opencv_mt_ms": 0.652,
+      "opencv_fresh_ms": 0.657,
+      "opencv_mt_ms": 0.663,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 4.078,
-        "p10": 4.019,
-        "p90": 4.096,
-        "mad": 0.018,
-        "iters": 48
+        "median": 3.862,
+        "p10": 3.781,
+        "p90": 4.011,
+        "mad": 0.067,
+        "iters": 51
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 2.015,
+        "p10": 1.953,
+        "p90": 2.075,
+        "mad": 0.028,
+        "iters": 79
+      },
       "opencv_digest": {
         "w": 3840,
         "h": 2160,
@@ -3005,25 +2472,14 @@
         "h": 2160,
         "mean": 136.49569697627314
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 2.135,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 2.135,
-        "p10": 2.098,
-        "p90": 2.224,
-        "mad": 0.026,
-        "iters": 72
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 3840,
         "h": 2160,
         "mean": 136.49569697627314
       },
-      "oxipix_next_vs_opencv": 3.27,
-      "oxipix_next_mt_ms": 2.147,
+      "oxipix_mt_ms": 2.004,
       "opencv_crate_ms": 1.03,
-      "opencv_crate_mt_ms": 1.046,
+      "opencv_crate_mt_ms": 1.038,
       "parity": "ok"
     },
     {
@@ -3032,27 +2488,32 @@
       "section": "sweep",
       "operation": "Bilateral r=2 (RGB)",
       "input": "big (3840x2160)",
-      "opencv_ms": 49.795,
-      "rust_ms": 504.244,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 10.13,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 49.922,
+      "rust_ms": 562.529,
+      "oxipix_ms": 188.994,
+      "oxipix_vs_rust": 0.34,
+      "rust_vs_opencv": 11.27,
+      "oxipix_vs_opencv": 3.79,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 49.977,
-      "opencv_mt_ms": 10.801,
+      "opencv_fresh_ms": 50.008,
+      "opencv_mt_ms": 11.134,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 504.244,
-        "p10": 503.13,
-        "p90": 504.244,
-        "mad": 1.114,
+        "median": 562.529,
+        "p10": 562.418,
+        "p90": 562.529,
+        "mad": 0.111,
         "iters": 3
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 188.994,
+        "p10": 188.931,
+        "p90": 188.994,
+        "mad": 0.063,
+        "iters": 3
+      },
       "opencv_digest": {
         "w": 3840,
         "h": 2160,
@@ -3063,25 +2524,14 @@
         "h": 2160,
         "mean": 114.82070095486111
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 186.133,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 186.133,
-        "p10": 185.948,
-        "p90": 186.133,
-        "mad": 0.185,
-        "iters": 3
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 3840,
         "h": 2160,
         "mean": 115.30542080600566
       },
-      "oxipix_next_vs_opencv": 3.74,
-      "oxipix_next_mt_ms": 39.086,
-      "opencv_crate_ms": 51.742,
-      "opencv_crate_mt_ms": 12.087,
+      "oxipix_mt_ms": 42.716,
+      "opencv_crate_ms": 51.466,
+      "opencv_crate_mt_ms": 12.091,
       "parity": "ok"
     },
     {
@@ -3090,27 +2540,32 @@
       "section": "sweep",
       "operation": "Rotate 30 deg, scale 0.6 (RGB)",
       "input": "big (3840x2160)",
-      "opencv_ms": 8.78,
-      "rust_ms": 88.194,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 10.04,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 8.851,
+      "rust_ms": 88.81,
+      "oxipix_ms": 20.904,
+      "oxipix_vs_rust": 0.24,
+      "rust_vs_opencv": 10.03,
+      "oxipix_vs_opencv": 2.36,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 8.746,
-      "opencv_mt_ms": 1.94,
+      "opencv_fresh_ms": 8.879,
+      "opencv_mt_ms": 2.196,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 88.194,
-        "p10": 88.098,
-        "p90": 88.194,
-        "mad": 0.036,
+        "median": 88.81,
+        "p10": 88.673,
+        "p90": 88.81,
+        "mad": 0.132,
         "iters": 3
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 20.904,
+        "p10": 20.829,
+        "p90": 21.016,
+        "mad": 0.073,
+        "iters": 9
+      },
       "opencv_digest": {
         "w": 3840,
         "h": 2160,
@@ -3121,25 +2576,14 @@
         "h": 2160,
         "mean": 41.20928678787294
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 27.164,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 27.164,
-        "p10": 26.977,
-        "p90": 27.666,
-        "mad": 0.14,
-        "iters": 7
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 3840,
         "h": 2160,
-        "mean": 41.34619369695216
+        "mean": 41.34627230420525
       },
-      "oxipix_next_vs_opencv": 3.09,
-      "oxipix_next_mt_ms": 6.364,
-      "opencv_crate_ms": 10.045,
-      "opencv_crate_mt_ms": 3.179,
+      "oxipix_mt_ms": 4.783,
+      "opencv_crate_ms": 10.252,
+      "opencv_crate_mt_ms": 3.32,
       "parity": "ok"
     },
     {
@@ -3148,27 +2592,32 @@
       "section": "sweep",
       "operation": "pyrDown (RGB)",
       "input": "big (3840x2160)",
-      "opencv_ms": 2.239,
-      "rust_ms": 84.842,
-      "oximedia_ms": null,
-      "oximedia_crate": null,
-      "oximedia_vs_rust": null,
-      "rust_vs_opencv": 37.89,
-      "oximedia_vs_opencv": null,
+      "opencv_ms": 2.375,
+      "rust_ms": 96.262,
+      "oxipix_ms": 6.418,
+      "oxipix_vs_rust": 0.07,
+      "rust_vs_opencv": 40.53,
+      "oxipix_vs_opencv": 2.7,
       "oxipix_ticket": null,
       "warning_note": null,
-      "opencv_fresh_ms": 2.203,
-      "opencv_mt_ms": 0.495,
+      "opencv_fresh_ms": 2.402,
+      "opencv_mt_ms": 0.584,
       "rust_opt_ms": null,
-      "oximedia_opt_ms": null,
+      "oxipix_opt_ms": null,
       "rust_stats": {
-        "median": 84.842,
-        "p10": 84.818,
-        "p90": 84.842,
-        "mad": 0.024,
+        "median": 96.262,
+        "p10": 90.625,
+        "p90": 96.262,
+        "mad": 1.04,
         "iters": 3
       },
-      "oximedia_stats": null,
+      "oxipix_stats": {
+        "median": 6.418,
+        "p10": 6.307,
+        "p90": 6.605,
+        "mad": 0.077,
+        "iters": 29
+      },
       "opencv_digest": {
         "w": 1920,
         "h": 1080,
@@ -3179,25 +2628,14 @@
         "h": 1080,
         "mean": 114.62686631944445
       },
-      "oximedia_digest": null,
-      "oxipix_next_ms": 6.362,
-      "oxipix_next_opt_ms": null,
-      "oxipix_next_stats": {
-        "median": 6.362,
-        "p10": 6.286,
-        "p90": 6.425,
-        "mad": 0.032,
-        "iters": 30
-      },
-      "oxipix_next_digest": {
+      "oxipix_digest": {
         "w": 1920,
         "h": 1080,
         "mean": 115.29808272247942
       },
-      "oxipix_next_vs_opencv": 2.84,
-      "oxipix_next_mt_ms": 1.386,
-      "opencv_crate_ms": 3.092,
-      "opencv_crate_mt_ms": 1.253,
+      "oxipix_mt_ms": 1.472,
+      "opencv_crate_ms": 3.111,
+      "opencv_crate_mt_ms": 1.301,
       "parity": "ok"
     }
   ]

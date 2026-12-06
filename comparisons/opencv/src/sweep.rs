@@ -1,14 +1,14 @@
 //! Small, medium and big pictures: the photographs scaled to 640x480, 1920x1080 and 3840x2160, and the
 //! kernels where picture size and threads change which backend is fastest.
 
-use crate::next::{self, rotation_map};
 use crate::op_closures;
+use crate::oxi::{self, rotation_map};
 use crate::spec::{Assets, BenchSpec, Ops};
 use image::{GrayImage, RgbImage, imageops};
 use imageproc::filter::bilateral::{GaussianEuclideanColorDistance, bilateral_filter};
 use imageproc::filter::{gaussian_blur_f32, median_filter};
 use imageproc::morphology::{Mask, grayscale_erode};
-use oxipix_next::imgproc::{bilateral, blur, canny, gradient, median, morph, pyramid, warp};
+use oxipix::imgproc::{bilateral, blur, canny, gradient, median, morph, pyramid, warp};
 
 /// One size class and the photographs scaled to it.
 pub struct Picture {
@@ -101,13 +101,11 @@ pub fn collect(pictures: &[Picture]) -> Vec<BenchSpec<'_>> {
                     leak(format!("{} ({size})", p.name)),
                     p.iters,
                     None,
-                    None,
-                    (k.imageproc)(p),
-                    op_closures!()
+                    (k.imageproc)(p)
                 );
                 let (op, digest) = (k.oxipix)(p);
-                spec.with_next((next::on_threads(next::Threads::One, op), digest))
-                    .with_next_mt(next::on_threads(next::Threads::All, (k.oxipix)(p).0))
+                spec.with_oxipix((oxi::on_threads(oxi::Threads::One, op), digest))
+                    .with_oxipix_mt(oxi::on_threads(oxi::Threads::All, (k.oxipix)(p).0))
                     .with_ocv(
                         crate::ocv::on_threads(
                             Some(1),

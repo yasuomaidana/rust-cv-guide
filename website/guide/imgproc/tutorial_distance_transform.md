@@ -12,8 +12,8 @@ largest value inside a coin is about its radius (for L2).
 
 ## Code
 
-:::note oximedia / oxipix status
-Neither `oximedia-cv` 0.2.1 nor `oxipix` 0.1.0 currently implements morphological/Euclidean distance transforms. An **oxipix** feature ticket (`OXI-91`) has been opened to expose `distance_transform` for L1, L2, and L∞ norms.
+:::note oxipix status
+This page has no `oxipix` tab yet. The pinned `oxipix` revision has `imgproc::distance` (`euclidean`, `city_block`, `chessboard`), but the guide has no tested example of it so far (`OXI-91`).
 :::
 
 {{snippet}}

@@ -13,14 +13,14 @@ OpenCV tutorial: [source at 5.1.0](https://github.com/opencv/opencv/blob/5.1.0/d
 
 - [image](https://crates.io/crates/image)
 - [imageproc](https://crates.io/crates/imageproc)
-- [oximedia-cv](https://crates.io/crates/oximedia-cv)
+- [oxipix](https://crates.io/crates/oxipix)
 - [opencv](https://crates.io/crates/opencv)
 
 
 ## Goal
 
 Stretch the grey levels of a flat-looking photograph across the whole 0..=255 range with histogram equalisation, as
-`cv::equalizeHist` does. Both `imageproc` and `oximedia-cv` implement it side by side.
+`cv::equalizeHist` does. Both `imageproc` and `oxipix` implement it side by side.
 
 ## Theory
 
@@ -62,21 +62,19 @@ pub fn main() {
 ```
 
 </TabItem>
-<TabItem value="oximedia-cv" label="oximedia-cv">
+<TabItem value="oxipix" label="oxipix">
 
 ```rust
-//! OpenCV tutorial `tutorial_histogram_equalization` using `oximedia-cv::image::histogram_ext::equalize_histogram`.
-//! Run with `cargo run -p cvg-snippets --example oxi_equalize`.
+//! OpenCV tutorial `tutorial_histogram_equalization` with `oxipix`.
+//! Run with `cargo run -p cvg-snippets --example oxipix_equalize`.
 
 use cvg_snippets::common::{Figure, describe, luma_pair_figures};
 use image::GrayImage;
-use oximedia_cv::image::histogram_ext::equalize_histogram;
+use oxipix::imgproc::equalize::equalize_hist;
 
-/// `cv::equalizeHist` via `oximedia-cv`.
+/// `cv::equalizeHist`.
 pub fn equalize(input: &GrayImage) -> GrayImage {
-    let (w, h) = input.dimensions();
-    let bytes = equalize_histogram(input.as_raw());
-    GrayImage::from_raw(w, h, bytes).expect("same dimensions")
+    equalize_hist(input)
 }
 
 /// A hazy photo in grey levels and the same photo with its histogram equalised.
@@ -125,11 +123,11 @@ pub fn main() {
 ## Explanation
 
 1. The building photo is converted to grey, because equalisation works on a single channel. (For colour, equalise the luminance and keep the chroma.)
-2. Both `imageproc::contrast::equalize_histogram` and `oximedia_cv::image::histogram_ext::equalize_histogram` build the histogram, compute the cumulative distribution and remap every pixel through it (differing only slightly in rounding/minimum-CDF normalisation).
+2. Both `imageproc::contrast::equalize_histogram` and `oxipix::imgproc::equalize::equalize_hist` build the histogram, compute the cumulative distribution and remap every pixel through it. `oxipix` normalises by the lowest non-zero value of the distribution, so the two can differ slightly; a test keeps their mean difference under 2 grey levels.
 
 ## Result
 
-<LiveExample fn="equalize_histogram" label="image + imageproc" alt={{fn: "equalize_oxi", label: "oximedia-cv"}} sample="building.jpg" params={[]} />
+<LiveExample fn="equalize_histogram" label="image + imageproc" alt={{fn: "equalize_oxipix", label: "oxipix"}} sample="building.jpg" params={[]} />
 
 Move the controls, or use your own image: both implementations run in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the `imageproc` code prints the numbers below, and a test asserts this exact text:
@@ -145,11 +143,11 @@ The hazy sky and the dark facade now use more of the grey range, so the structur
 
 | OpenCV 5.1 | Rust |
 |---|---|
-| `cv::equalizeHist(src, dst)` | `imageproc::contrast::equalize_histogram(&gray)` or `oximedia_cv::image::histogram_ext::equalize_histogram` |
-| `cv::calcHist` | `imageproc::stats::histogram` or `oximedia_cv::image::Histogram::compute` |
+| `cv::equalizeHist(src, dst)` | `imageproc::contrast::equalize_histogram(&gray)` or `oxipix::imgproc::equalize::equalize_hist` |
+| `cv::calcHist` | `imageproc::stats::histogram` or `oxipix::imgproc::threshold::histogram` |
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oximedia / oxipix | oxi / Rust |
+| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
 |---|---|---|---|---|---|
-| Histogram equalisation | 640x480 grey | 0.253 ms | 0.351 ms | 0.304 ms | 0.87x |
+| Histogram equalisation | 640x480 grey | 0.253 ms | 0.353 ms | 0.319 ms | 0.90x |

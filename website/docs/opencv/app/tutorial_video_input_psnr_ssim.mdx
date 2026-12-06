@@ -7,20 +7,20 @@ import TabItem from '@theme/TabItem';
 
 **Status:** partial
 
-**Reason:** Still-image PSNR (by hand and by oximedia-cv) and SSIM (oximedia-cv); no video capture or frame-by-frame comparison
+**Reason:** Still-image PSNR (by hand and by oxipix) and SSIM (oxipix); no video capture or frame-by-frame comparison
 
 OpenCV tutorial: [source at 5.1.0](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/app/video_input_psnr_ssim.markdown).
 
 ## Rust crates
 
 - [image](https://crates.io/crates/image)
-- [oximedia-cv](https://crates.io/crates/oximedia-cv)
+- [oxipix](https://crates.io/crates/oxipix)
 
 ## Goal
 
 Measure how much worse one picture is than another with the two metrics of the OpenCV tutorial, PSNR and SSIM. The tutorial
 applies them frame by frame to two videos; this page measures a photograph against a blurred copy, which is the same
-computation for one frame. Both solutions — pure Rust (`image` only) and `oximedia-cv` — compute both PSNR and SSIM, and
+computation for one frame. Both solutions — pure Rust (`image` only) and `oxipix` — compute both PSNR and SSIM, and
 the live view reports each crate's numbers and timing side by side.
 
 ## Theory
@@ -158,26 +158,24 @@ pub fn main() {
 ```
 
 </TabItem>
-<TabItem value="oximedia-cv" label="oximedia-cv">
+<TabItem value="oxipix" label="oxipix">
 
 ```rust
-//! OpenCV tutorial `tutorial_video_input_psnr_ssim` with `oximedia-cv`'s quality metrics: PSNR and SSIM.
-//! Run with `cargo run -p cvg-snippets --example oxi_quality`.
+//! OpenCV tutorial `tutorial_video_input_psnr_ssim` with `oxipix`'s quality metrics: PSNR and SSIM.
+//! Run with `cargo run -p cvg-snippets --example oxipix_quality`.
 
-use cvg_snippets::{common::gray_sample, oxi};
+use cvg_snippets::common::gray_sample;
 use image::{GrayImage, imageops};
-use oximedia_cv::quality::{psnr::calculate_buffer_psnr, ssim::calculate_ssim};
+use oxipix::imgproc::quality;
 
 /// PSNR in dB between two 8-bit grey pictures of the same size.
 pub fn psnr(a: &GrayImage, b: &GrayImage) -> f64 {
-    calculate_buffer_psnr(a.as_raw(), b.as_raw(), 8).expect("pictures of the same size")
+    quality::psnr(a, b).expect("pictures of the same size")
 }
 
-/// Structural similarity of the brightness, from 0 to 1; it looks at local structure, which PSNR does not.
+/// Structural similarity, from 0 to 1; it looks at local structure, which PSNR does not.
 pub fn ssim(a: &GrayImage, b: &GrayImage) -> f64 {
-    let result =
-        calculate_ssim(&oxi::frame_of(a), &oxi::frame_of(b)).expect("frames of the same size");
-    result.per_plane[0]
+    quality::ssim(a, b).expect("pictures of the same size")
 }
 
 /// Sigma the page starts with.
@@ -206,12 +204,12 @@ pub fn main() {
 
 1. `degrade` blurs the photo with `imageops::blur`, a stand-in for "the same picture after lossy processing".
 2. Pure Rust computes `psnr` and a separable 11×11 Gaussian-window `ssim` directly on `GrayImage` bytes.
-3. `oximedia-cv` computes `calculate_buffer_psnr(a, b, 8)` and `calculate_ssim(&oxi::frame_of(a), &oxi::frame_of(b))` (luma plane).
+3. `oxipix` computes `imgproc::quality::psnr` and `imgproc::quality::ssim` on the same grey images; its SSIM uses the same 11×11 Gaussian windows (`σ = 1.5`).
 4. Tests verify that both crates agree to within 0.01 dB on PSNR and 0.005 on SSIM across blur levels, and that identical pictures give SSIM 1.0 while structural distortion drops SSIM.
 
 ## Result
 
-<LiveExample fn="degraded" label="Blurred copy" readout={{fn: "quality_pure_rust", label: "image (pure Rust)"}} altReadout={{fn: "quality_oximedia", label: "oximedia-cv"}} sample="building.jpg" params={[{name: "sigma", label: "Blur σ", min: 0.5, max: 8, step: 0.5, value: 2}]} />
+<LiveExample fn="degraded" label="Blurred copy" readout={{fn: "quality_pure_rust", label: "image (pure Rust)"}} altReadout={{fn: "quality_oxipix", label: "oxipix"}} sample="building.jpg" params={[{name: "sigma", label: "Blur σ", min: 0.5, max: 8, step: 0.5, value: 2}]} />
 
 Move the control, or use your own image: both implementations run and are timed separately in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, both crates print the numbers below, and a test asserts this exact text:
@@ -225,19 +223,19 @@ ssim = 0.8152
 
 | OpenCV 5.1 | Rust |
 |---|---|
-| `cv::PSNR(a, b)` (`getPSNR` in the tutorial) | `psnr` above (`image`), or `oximedia_cv::quality::psnr::calculate_buffer_psnr` |
-| the tutorial's `getMSSIM(a, b)` | `ssim` above (`image`), or `oximedia_cv::quality::ssim::calculate_ssim` (luma plane) |
+| `cv::PSNR(a, b)` (`getPSNR` in the tutorial) | `psnr` above (`image`), or `oxipix::imgproc::quality::psnr` |
+| the tutorial's `getMSSIM(a, b)` | `ssim` above (`image`), or `oxipix::imgproc::quality::ssim` |
 | `cv::GaussianBlur` (to degrade) | `image::imageops::blur` |
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oximedia / oxipix | oxi / Rust |
+| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
 |---|---|---|---|---|---|
-| PSNR | 640x480 grey | 0.147 ms | 0.389 ms | 0.400 ms | 1.03x |
-| SSIM (11x11 Gaussian) | 640x480 grey | 3.062 ms | 5.962 ms | 100.412 ms | 16.84x |
+| PSNR | 640x480 grey | 0.146 ms | 0.405 ms | 0.022 ms | 0.05x |
+| SSIM (11x11 Gaussian) | 640x480 grey | 3.121 ms | 8.806 ms | 5.763 ms | 0.65x |
 
 :::warning Performance difference
 
-- **SSIM (11x11 Gaussian):** oximedia-cv's SSIM (15.4x slower than pure Rust separable SSIM, 32.6x slower than OpenCV) runs a non-separable 2D 11x11 window loop with per-tap bounds checks per pixel instead of 5 separable 1D passes (cool-japan/oximedia#31).
+- **PSNR:** `oxipix::imgproc` is faster than the pure-Rust snippet here: it accumulates over two slices, while the snippet converts through `Pixel` iterators and accumulates in f64 with bounds checks.
 
 :::

@@ -18,7 +18,6 @@ mod features;
 mod filters;
 mod geom;
 mod morph;
-mod oximedia;
 mod oxipix;
 
 /// How different two levels may be and still mix in the bilateral filter, for both implementations.

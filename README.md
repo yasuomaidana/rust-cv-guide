@@ -1,7 +1,7 @@
 # rust-cv-guide
 
 A guide for developers who know [OpenCV](https://docs.opencv.org/5.1.0/) and want to do the same work in pure Rust.
-It maps OpenCV 5.1 modules and tutorials to Rust crates (oxipix, oximedia, image, imageproc and others), shows tested
+It maps OpenCV 5.1 modules and tutorials to Rust crates (oxipix, image, imageproc and others), shows tested
 code, and marks the gaps.
 
 Site: <https://yasuomaidana.github.io/rust-cv-guide/> (deployed from `main`).
@@ -16,7 +16,7 @@ Not affiliated with OpenCV. The content is original; links go to docs.opencv.org
 | `.github/dendrite/directives.toml` | Quality policy enforced by CI and agents |
 
 Planned: `catalog/` (OpenCV tree and coverage status), `tools/` (catalog checks), `snippets/` (compiled examples),
-`comparisons/opencv/` (benchmarks). See [PERF_QUEUE.md](PERF_QUEUE.md) for the ranked list of operations where Rust is slower than OpenCV, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
+`comparisons/opencv/` (benchmarks). [docs/oximedia-to-oxipix.md](docs/oximedia-to-oxipix.md) records the move of the second Rust solution to oxipix 0.2.0. See [PERF_QUEUE.md](PERF_QUEUE.md) for the ranked list of operations where Rust is slower than OpenCV, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
 
 ## Develop
 

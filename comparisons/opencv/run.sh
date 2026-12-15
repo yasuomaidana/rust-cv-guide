@@ -22,12 +22,18 @@ if [ "$mode" = gate ]; then
   cargo run --release -q -- gate "$work/gate_cpp" "$out"
   exit 0
 fi
+# Highest one-minute load average over the run, handed to the Rust runner (environment.max_load_average).
+load() { sysctl -n vm.loadavg 2>/dev/null | awk '{print $2}'; }
+peak() { awk -v a="${CVG_MAX_LOAD:-0}" -v b="$(load)" 'BEGIN { print (b > a ? b : a) }'; }
+export CVG_MAX_LOAD="$(peak)"
 clang++ -O3 -std=c++17 bench.cpp $(pkg-config --cflags --libs opencv5) -o "$work/bench_cpp"
 "$work/bench_cpp" ../../snippets/assets > "$work/opencv.json"
+CVG_MAX_LOAD="$(peak)"
 
 # Optimised build first: fat LTO, one codegen unit, host CPU.
 CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_PANIC=abort \
 RUSTFLAGS="-C target-cpu=native" \
   cargo run --release -q --target-dir "$work/target-opt" -- "$work/opencv.json" "$work/opt.json"
 
+CVG_MAX_LOAD="$(peak)"
 cargo run --release -q -- "$work/opencv.json" "$out" "$work/opt.json"

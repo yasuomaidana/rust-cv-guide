@@ -26,7 +26,7 @@ What this guide covers and what it could cover next. Only the tutorials marked `
 | Using Orbbec 3D cameras (UVC) ([OpenCV](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/app/orbbec_uvc.markdown)) | unreviewed |  |
 | Reading Geospatial Raster files with GDAL ([OpenCV](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/app/raster_io_gdal.markdown)) | unreviewed |  |
 | Adding a Trackbar to our applications! ([OpenCV](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/app/trackbar.markdown)) | unreviewed |  |
-| [Video Input with OpenCV and similarity measurement](opencv/app/tutorial_video_input_psnr_ssim.mdx) | partial | Still-image PSNR (by hand and by oximedia-cv) and SSIM (oximedia-cv); no video capture or frame-by-frame comparison |
+| [Video Input with OpenCV and similarity measurement](opencv/app/tutorial_video_input_psnr_ssim.mdx) | partial | Still-image PSNR (by hand and by oxipix) and SSIM (oxipix); no video capture or frame-by-frame comparison |
 | Creating a video with OpenCV ([OpenCV](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/app/video_write.markdown)) | unreviewed |  |
 
 ## calib3d
@@ -76,8 +76,8 @@ What this guide covers and what it could cover next. Only the tutorials marked `
 | AKAZE local features matching ([OpenCV](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/features/akaze_matching/akaze_matching.markdown)) | unreviewed |  |
 | AKAZE and ORB planar tracking ([OpenCV](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/features/akaze_tracking/akaze_tracking.markdown)) | unreviewed |  |
 | Detection of planar objects ([OpenCV](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/features/detection_of_planar_objects/detection_of_planar_objects.markdown)) | unreviewed |  |
-| [Feature Description](opencv/features/tutorial_feature_description.mdx) | partial | 256-bit BRIEF binary descriptors and brute-force Hamming matching without orientation or scale invariance |
-| [Feature Detection](opencv/features/tutorial_feature_detection.mdx) | partial | FAST-9 corners with non-max suppression and oriented FAST keypoints; no SIFT/SURF descriptors, no rotation-invariant matching |
+| [Feature Description](opencv/features/tutorial_feature_description.mdx) | partial | 256-bit BRIEF binary descriptors and brute-force Hamming matching without orientation or scale invariance; ORB (orientation and a scale pyramid) is not in oxipix 0.2.0 |
+| [Feature Detection](opencv/features/tutorial_feature_detection.mdx) | partial | FAST-9 corners with non-max suppression and oriented FAST keypoints; no SIFT/SURF descriptors, no rotation-invariant matching; ORB (orientation and a scale pyramid) is not in oxipix 0.2.0, which has FAST-9 only |
 | Feature Matching with FLANN ([OpenCV](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/features/feature_flann_matcher/feature_flann_matcher.markdown)) | unreviewed |  |
 | Features + Homography to find a known object ([OpenCV](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/features/feature_homography/feature_homography.markdown)) | unreviewed |  |
 | [Basic concepts of the homography explained with code](opencv/features/tutorial_homography.mdx) | partial | Perspective correction only; no pose recovery or homography decomposition |
@@ -118,7 +118,7 @@ What this guide covers and what it could cover next. Only the tutorials marked `
 | Adding borders to your images ([OpenCV](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/imgproc/imgtrans/copyMakeBorder/copyMakeBorder.markdown)) | unreviewed |  |
 | [Image Segmentation with Distance Transform and Watershed Algorithm](opencv/imgproc/tutorial_distance_transform.mdx) | covered |  |
 | [Making your own linear filters!](opencv/imgproc/tutorial_filter_2d.mdx) | covered |  |
-| [Hough Circle Transform](opencv/imgproc/tutorial_hough_circle.mdx) | partial | imageproc has no circle Hough transform, so only oximedia-cv is shown; it votes per radius with no gradient direction, so it is slower and less selective than OpenCV's HOUGH_GRADIENT |
+| [Hough Circle Transform](opencv/imgproc/tutorial_hough_circle.mdx) | partial | imageproc has no circle Hough transform, so only oxipix is shown; it follows the gradient method with one set of settings (no HOUGH_GRADIENT_ALT) |
 | [Hough Line Transform](opencv/imgproc/tutorial_hough_lines.mdx) | partial | Standard Hough transform only; no probabilistic HoughLinesP with segments |
 | [Laplace Operator](opencv/imgproc/tutorial_laplace_operator.mdx) | covered |  |
 | Remapping ([OpenCV](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/imgproc/imgtrans/remap/remap.markdown)) | unreviewed |  |

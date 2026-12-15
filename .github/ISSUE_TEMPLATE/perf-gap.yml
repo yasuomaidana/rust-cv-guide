@@ -13,7 +13,7 @@ body:
     id: crate
     attributes:
       label: Crate
-      options: [image/imageproc, oximedia-cv, oxipix, another crate]
+      options: [image/imageproc, oxipix, another crate]
     validations:
       required: true
   - type: input

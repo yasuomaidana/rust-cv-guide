@@ -18,8 +18,8 @@ A linear transform modifies each pixel independently with a gain factor `α` and
 
 Pure Rust uses `image::RgbImage::from_fn` to iterate over every coordinate and evaluate the transformation per channel.
 
-:::note oximedia / oxipix status
-Neither `oximedia-cv` 0.2.1 nor `oxipix` 0.1.0 currently provides a point-wise `α · p + β` contrast/brightness operator (`OXI-85` covers receipt CLAHE/unsharp enhancement only). An **oxipix** feature ticket (`OXI-88`) has been opened to expose `linear_transform(img, alpha, beta)` with CPU + optional `wgpu` acceleration.
+:::note oxipix status
+This page has no `oxipix` tab yet. The pinned `oxipix` revision has `imgproc::arith::convert_scale(image, alpha, beta)`, which is this operator, but the guide has no tested example of it so far (`OXI-88`).
 :::
 
 {{snippet}}
@@ -54,7 +54,7 @@ raising `α` and `β` together.
 
 | OpenCV 5.1 | Rust |
 |---|---|
-| `image.convertTo(dst, -1, α, β)` | `linear_transform(&image, α, β)` using `image::RgbImage::from_fn` (`oxipix` tracked in `OXI-88`) |
+| `image.convertTo(dst, -1, α, β)` | `linear_transform(&image, α, β)` using `image::RgbImage::from_fn` (`oxipix::imgproc::arith::convert_scale`, not yet shown here, `OXI-88`) |
 | `cv::saturate_cast<uchar>(α * p + β)` | `(alpha * f32::from(c) + beta).clamp(0.0, 255.0).round() as u8` |
 | `cv::imread` / `cv::imwrite` | `image::open` / `RgbImage::save` |
 | `cv::Mat` of 8-bit BGR | `image::RgbImage` (RGB order, not BGR) |

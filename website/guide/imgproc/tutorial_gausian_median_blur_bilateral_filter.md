@@ -2,7 +2,7 @@
 ## Goal
 
 Smooth a photograph four ways, as the OpenCV tutorial does with `blur`, `GaussianBlur`, `medianBlur` and `bilateralFilter`, and see how each
-treats noise and edges. Two crates do the job, `imageproc` and `oximedia-cv`, so the page shows both and runs both on the same image.
+treats noise and edges. Two crates do the job, `imageproc` and `oxipix`, so the page shows both and runs both on the same image.
 
 ## Theory
 
@@ -15,7 +15,7 @@ Smoothing replaces each pixel with a combination of its neighbours, which suppre
 
 ## Code
 
-`imageproc::filter` has the Gaussian, the median and the bilateral filter for any pixel type. `oximedia-cv` has all four (`BoxBlur`, `GaussianBlur`, `MedianFilter`, `BilateralFilter`) but only for grey bytes, so the example filters each colour plane on its own; the two crates are tested to agree within about one grey level. There is no ready-made colour box filter
+`imageproc::filter` has the Gaussian, the median and the bilateral filter for any pixel type. `oxipix` has all four for RGB pictures (`blur::box_blur`, `blur::gaussian_blur`, `median::median_blur`, `bilateral::bilateral_filter`); tests bound the mean difference between the two crates at 1.5 grey levels or less, and the medians are identical. There is no ready-made colour box filter
 (`filter::box_filter` takes grey images only), but a box is a separable kernel of equal weights, so
 `separable_filter_equal` does it.
 
@@ -31,7 +31,7 @@ Smoothing replaces each pixel with a combination of its neighbours, which suppre
 
 ## Result
 
-<LiveExample fn="smooth" label="image + imageproc" alt={{fn: "smooth_oxi", label: "oximedia-cv"}} sample="chelsea.png" params={[{name: "kind", label: "Filter", options: ["Box", "Gaussian", "Median", "Bilateral"], value: 1}, {name: "amount", label: "Radius (box, median) or σ (Gaussian)", min: 1, max: 10, step: 0.5, value: 2}]} />
+<LiveExample fn="smooth" label="image + imageproc" alt={{fn: "smooth_oxipix", label: "oxipix"}} sample="chelsea.png" params={[{name: "kind", label: "Filter", options: ["Box", "Gaussian", "Median", "Bilateral"], value: 1}, {name: "amount", label: "Radius (box, median) or σ (Gaussian)", min: 1, max: 10, step: 0.5, value: 2}]} />
 
 Move the controls, or use your own image: the code above runs in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the code prints the numbers below, and a test asserts this exact text:
@@ -48,7 +48,7 @@ bilateral(225,150) = [187, 145, 118]
 
 | OpenCV 5.1 | Rust |
 |---|---|
-| `cv::blur(src, dst, Size(5, 5))` | `separable_filter_equal(&img, &[0.2_f32; 5])` |
-| `cv::GaussianBlur(src, dst, Size(5, 5), σ)` | `imageproc::filter::gaussian_blur_f32(&img, σ)` |
-| `cv::medianBlur(src, dst, 5)` | `imageproc::filter::median_filter(&img, 2, 2)` (radius, not size), or `oximedia_cv::image::MedianFilter::new(5)` |
-| `cv::bilateralFilter(src, dst, 5, 30, 2)` | `bilateral_filter(&img, 2, 2.0, GaussianEuclideanColorDistance::new(30.0))`, or `oximedia_cv::image::BilateralFilter::new(2.0, 30.0, 5)` per colour plane |
+| `cv::blur(src, dst, Size(5, 5))` | `separable_filter_equal(&img, &[0.2_f32; 5])`, or `oxipix::imgproc::blur::box_blur(&img, 2)` |
+| `cv::GaussianBlur(src, dst, Size(5, 5), σ)` | `imageproc::filter::gaussian_blur_f32(&img, σ)`, or `oxipix::imgproc::blur::gaussian_blur(&img, σ)` |
+| `cv::medianBlur(src, dst, 5)` | `imageproc::filter::median_filter(&img, 2, 2)` (radius, not size), or `oxipix::imgproc::median::median_blur(&img, 2)` |
+| `cv::bilateralFilter(src, dst, 5, 30, 2)` | `bilateral_filter(&img, 2, 2.0, GaussianEuclideanColorDistance::new(30.0))`, or `oxipix::imgproc::bilateral::bilateral_filter(&img, 2, 30.0, 2.0)` |

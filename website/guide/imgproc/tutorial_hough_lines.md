@@ -1,7 +1,7 @@
 ## Goal
 
-Find the straight lines in a photograph, as OpenCV's `HoughLines` does. Two crates do it, `imageproc` and `oximedia-cv`, so the
-page shows both and runs both on the same image. Both start from the same Canny edges.
+Find the straight lines in a photograph, as OpenCV's `HoughLines` does. Two crates do it, `imageproc` and `oxipix`, so the
+page shows both and runs both on the same image. Each starts from its own crate's Canny edges with thresholds 50 and 150.
 
 ## Theory
 
@@ -16,20 +16,19 @@ lines. A threshold on the number of votes decides which peaks count, and a neigh
 
 ## Explanation
 
-1. `canny(input, 50.0, 150.0)` gives the edges (the same step in both versions).
+1. `canny(input, 50.0, 150.0)` gives the edges, from `imageproc` in one version and from `oxipix` in the other.
 2. `imageproc::hough::detect_lines` takes the edge image and `LineDetectionOptions`: the votes needed and a suppression radius (`8`, a `17×17` block), keeping only strict local maxima. Its angles are whole degrees `0°..=179°`.
-3. `oximedia_cv::hough_transform::HoughAccumulator` votes edge pixels into `(theta_idx, rho_idx)` bins. Calling the higher-level `hough_lines()` helper alone diverges from `imageproc` for three reasons: it includes a duplicate `θ = π` (`180°`) row without wrap-around, caps raw pre-suppression bins at `max_lines`, and returns un-suppressed vote shoulders.
-4. To align the two outputs, the example votes into `HoughAccumulator`, excludes the duplicate `t_idx = 180` row, applies `17×17` local-maximum suppression (`is_peak`, wrapping across `θ = π`), and runs `suppress_lines` with antipodal equivalence `(ρ, θ) ≡ (-ρ, θ ± π)`.
-5. Any remaining small count difference comes from sub-pixel `ρ` binning: `imageproc` truncates `r as i32` toward zero (creating a double-wide bin at `ρ = 0`), whereas `oximedia-cv` offsets by fractional `diag = sqrt(w² + h²)` and floors.
-6. Tests verify both find a synthetic vertical edge at `(ρ = 50, θ = 0)` with no `θ = π` duplicate, and match across vote thresholds `100`, `150`, and `200`.
+3. `oxipix::imgproc::hough::hough_lines(&edges, votes)` follows `cv::HoughLines`: one pixel and one degree of resolution, keeping the cells with more than `votes` votes that are local maxima of their four neighbours, strongest first.
+4. The suppression is much narrower than `imageproc`'s `17×17` block and the edge maps differ, so the counts differ: near-duplicates of a strong line can survive in `oxipix` (as they do in OpenCV).
+5. Tests check that both find a synthetic vertical edge at `(ρ = 50, θ = 0)`, that at vote thresholds `100`, `150` and `200` at least 60 % of the `imageproc` lines have an `oxipix` line within 10 pixels and 10 degrees, and that `oxipix` returns no line at `θ = π`.
 
 ## Result
 
-<LiveExample fn="lines" label="image + imageproc" alt={{fn: "lines_oxi", label: "oximedia-cv"}} sample="building.jpg" samples={[{file: "building.jpg", label: "Building"}, {file: "invoice.png", label: "Invoice"}, {file: "invoice_photo.png", label: "Invoice photo"}]} params={[{name: "votes", label: "Votes needed", min: 60, max: 400, step: 10, value: 150}]} />
+<LiveExample fn="lines" label="image + imageproc" alt={{fn: "lines_oxipix", label: "oxipix"}} sample="building.jpg" samples={[{file: "building.jpg", label: "Building"}, {file: "invoice.png", label: "Invoice"}, {file: "invoice_photo.png", label: "Invoice photo"}]} params={[{name: "votes", label: "Votes needed", min: 60, max: 400, step: 10, value: 150}]} />
 
 Move the control, switch samples, or use your own image: the code above runs in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the `imageproc` code prints the number below, and a test asserts this exact text
-(`oximedia-cv` finds 11 lines):
+(`oxipix` finds 21 lines):
 
 ```text
 lines = 13
@@ -39,6 +38,6 @@ lines = 13
 
 | OpenCV 5.1 | Rust |
 |---|---|
-| `cv::Canny(src, edges, 50, 150)` | `imageproc::edges::canny` |
-| `cv::HoughLines(edges, lines, 1, CV_PI/180, votes)` | `imageproc::hough::detect_lines`, or `oximedia_cv::hough_transform::HoughAccumulator` |
+| `cv::Canny(src, edges, 50, 150)` | `imageproc::edges::canny`, or `oxipix::imgproc::canny::canny` |
+| `cv::HoughLines(edges, lines, 1, CV_PI/180, votes)` | `imageproc::hough::detect_lines`, or `oxipix::imgproc::hough::hough_lines` |
 | `cv::line` over the polar lines | `common::draw_lines`, a few lines |

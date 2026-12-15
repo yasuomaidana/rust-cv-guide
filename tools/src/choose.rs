@@ -48,8 +48,8 @@ pub fn advise(rust_ms: f64, opencv_ms: f64) -> Advice {
 fn best_rust(row: &BenchRow) -> Option<(f64, &'static str)> {
     [
         (row.rust_ms, "imageproc"),
-        (row.oxipix_next_ms, "oxipix"),
-        (row.oxipix_next_mt_ms, "oxipix, threads"),
+        (row.oxipix_ms, "oxipix"),
+        (row.oxipix_mt_ms, "oxipix, threads"),
     ]
     .into_iter()
     .filter_map(|(ms, name)| ms.map(|v| (v, name)))
@@ -75,7 +75,7 @@ fn table_row(row: &BenchRow) -> Option<String> {
     ))
 }
 
-const INTRO: &str = "The guide shows each tutorial three ways: Rust only (`image` + `imageproc`, or `oxipix` / `oximedia-cv`) and the `opencv` crate, which calls a native OpenCV. This page says, from the benchmarks, where staying in Rust costs little and where OpenCV is worth the dependency. The `opencv` column is what a Rust program gets from the guide's `opencv` example on all threads, including the copies between `image` buffers and OpenCV matrices. The Rust column is the fastest Rust backend measured, including `oxipix` with its `parallel` feature.\n\nThe rule: within 1.5x of OpenCV, or less than 0.2 ms apart, stay in Rust; up to 4x, stay in Rust unless this step is your bottleneck; beyond that, call OpenCV for it.\n";
+const INTRO: &str = "The guide shows each tutorial three ways: Rust only (`image` + `imageproc`, or `oxipix`) and the `opencv` crate, which calls a native OpenCV. This page says, from the benchmarks, where staying in Rust costs little and where OpenCV is worth the dependency. The `opencv` column is what a Rust program gets from the guide's `opencv` example on all threads, including the copies between `image` buffers and OpenCV matrices. The Rust column is the fastest Rust backend measured, including `oxipix` with its `parallel` feature.\n\nThe rule: within 1.5x of OpenCV, or less than 0.2 ms apart, stay in Rust; up to 4x, stay in Rust unless this step is your bottleneck; beyond that, call OpenCV for it.\n";
 
 const TRADE_OFFS: &str = "## What each option costs\n\n| | Rust only | `oxipix` imgproc | `opencv` crate | Mixed |\n|---|---|---|---|---|\n| Native dependency | none | none | OpenCV 4.x or 5.x and clang at build time | OpenCV for the steps that use it |\n| WebAssembly | yes | yes | no | not for the OpenCV steps |\n| Threads | `imageproc` single-threaded | `parallel` feature, automatic size threshold | OpenCV's thread pool | both |\n| Build time and binary size | small | small | large | large |\n| Licence | MIT / Apache-2.0 | MIT / Apache-2.0 | crate MIT, OpenCV Apache-2.0 | both |\n\n## Mixing the two\n\nKeep the pipeline in Rust and call OpenCV only for the steps in the table that say so. Moving a picture between the worlds costs one copy each way (the guide's helpers in `snippets-opencv/src/lib.rs`; measured at under 30% of the call on the guide's photographs, and negligible next to a heavy step). In a hot loop, wrap the `image` buffer without copying with `Mat::new_rows_cols_with_data` for as long as the buffer lives.\n";
 
@@ -124,17 +124,12 @@ mod tests {
         assert_eq!(advise(rust, opencv), want);
     }
 
-    fn row(
-        rust: Option<f64>,
-        next_mt: Option<f64>,
-        ocv: Option<f64>,
-        ocv_mt: Option<f64>,
-    ) -> BenchRow {
+    fn row(rust: Option<f64>, mt: Option<f64>, ocv: Option<f64>, ocv_mt: Option<f64>) -> BenchRow {
         BenchRow {
             operation: "Blur | x".into(),
             input: "big (3840x2160)".into(),
             rust_ms: rust,
-            oxipix_next_mt_ms: next_mt,
+            oxipix_mt_ms: mt,
             opencv_crate_ms: ocv,
             opencv_crate_mt_ms: ocv_mt,
             ..BenchRow::default()
@@ -156,7 +151,7 @@ mod tests {
         let single = row(Some(3.0), None, None, Some(1.0));
         assert_eq!(best_rust(&single), Some((3.0, "imageproc")));
         let one_thread = BenchRow {
-            oxipix_next_ms: Some(2.0),
+            oxipix_ms: Some(2.0),
             ..row(None, None, None, None)
         };
         assert_eq!(best_rust(&one_thread), Some((2.0, "oxipix")));

@@ -39,7 +39,7 @@ fn gap(value: Option<f64>, reference: Option<f64>) -> String {
 
 /// The faster of the two Rust backends.
 fn best_rust(row: &BenchRow) -> Option<f64> {
-    [row.rust_ms, row.oxipix_next_ms]
+    [row.rust_ms, row.oxipix_ms]
         .into_iter()
         .flatten()
         .reduce(f64::min)
@@ -47,7 +47,7 @@ fn best_rust(row: &BenchRow) -> Option<f64> {
 
 /// The fastest Rust timing on any number of threads.
 fn best_rust_threaded(row: &BenchRow) -> Option<f64> {
-    [row.rust_ms, row.oxipix_next_ms, row.oxipix_next_mt_ms]
+    [row.rust_ms, row.oxipix_ms, row.oxipix_mt_ms]
         .into_iter()
         .flatten()
         .reduce(f64::min)
@@ -63,8 +63,8 @@ fn table_row(row: &BenchRow) -> String {
         ms(row.opencv_mt_ms),
         gap(one, row.opencv_mt_ms).replace('x', "x faster"),
         ms(row.rust_ms),
-        ms(row.oxipix_next_ms),
-        ms(row.oxipix_next_mt_ms),
+        ms(row.oxipix_ms),
+        ms(row.oxipix_mt_ms),
         gap(best_rust(row), one),
         gap(best_rust_threaded(row), row.opencv_mt_ms),
     )
@@ -118,7 +118,7 @@ mod tests {
     use super::*;
     use rstest::rstest;
 
-    fn row(id: &str, one: f64, mt: f64, rust: Option<f64>, next: Option<f64>) -> BenchRow {
+    fn row(id: &str, one: f64, mt: f64, rust: Option<f64>, oxipix: Option<f64>) -> BenchRow {
         BenchRow {
             id: id.into(),
             operation: "Blur | x".into(),
@@ -126,8 +126,8 @@ mod tests {
             opencv_ms: Some(one),
             opencv_mt_ms: Some(mt),
             rust_ms: rust,
-            oxipix_next_ms: next,
-            oxipix_next_mt_ms: next.map(|v| v / 4.0),
+            oxipix_ms: oxipix,
+            oxipix_mt_ms: oxipix.map(|v| v / 4.0),
             ..BenchRow::default()
         }
     }

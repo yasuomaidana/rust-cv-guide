@@ -14,7 +14,7 @@ mod probes;
 mod sample;
 
 use crate::measure::{Digest, parity};
-use crate::next::{Threads, pool};
+use crate::oxi::{Threads, pool};
 use pictures::{Pictures, pictures};
 use probes::{PROBES, Probe};
 use sample::{Clock, median, sample};
@@ -130,7 +130,7 @@ struct Environment {
     /// Highest one-minute load average seen at the start of a round.
     max_load_average: f64,
     rounds: usize,
-    oxipix_source: &'static str,
+    oxipix_source: String,
 }
 
 #[derive(Serialize)]
@@ -295,7 +295,7 @@ pub fn run(binary: &Path, out: &str) {
             rust_threads: std::thread::available_parallelism().map_or(1, usize::from),
             max_load_average: runner.max_load,
             rounds: runner.rounds,
-            oxipix_source: crate::source::oxipix_next(),
+            oxipix_source: crate::source::oxipix(),
         },
         cells,
     };

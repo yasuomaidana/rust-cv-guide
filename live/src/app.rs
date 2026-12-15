@@ -1,4 +1,4 @@
-//! App tutorials: image quality, with PSNR and SSIM computed separately by `image` (pure Rust) and `oximedia-cv`.
+//! App tutorials: image quality, with PSNR and SSIM computed separately by `image` (pure Rust) and `oxipix`.
 
 use crate::{gray, rgba};
 use image::{DynamicImage, GrayImage};
@@ -9,7 +9,7 @@ use wasm_bindgen::prelude::*;
 mod psnr;
 
 #[allow(dead_code)]
-#[path = "../../snippets/examples/oximedia/quality.rs"]
+#[path = "../../snippets/examples/oxipix/quality.rs"]
 mod quality;
 
 fn quality_summary(
@@ -44,9 +44,9 @@ pub fn quality_pure_rust(pixels: &[u8], width: u32, height: u32, sigma: f32) -> 
     quality_summary(pixels, width, height, sigma, psnr::psnr, psnr::ssim)
 }
 
-/// PSNR and SSIM computed by `oximedia-cv` against the blurred copy.
+/// PSNR and SSIM computed by `oxipix` against the blurred copy.
 #[wasm_bindgen]
-pub fn quality_oximedia(pixels: &[u8], width: u32, height: u32, sigma: f32) -> String {
+pub fn quality_oxipix(pixels: &[u8], width: u32, height: u32, sigma: f32) -> String {
     quality_summary(pixels, width, height, sigma, quality::psnr, quality::ssim)
 }
 
@@ -64,7 +64,7 @@ mod tests {
     fn both_readouts_print_psnr_and_ssim() {
         for text in [
             quality_pure_rust(&pixels(), SIDE, SIDE, 1.5),
-            quality_oximedia(&pixels(), SIDE, SIDE, 1.5),
+            quality_oxipix(&pixels(), SIDE, SIDE, 1.5),
         ] {
             assert!(
                 text.starts_with("PSNR ") && text.contains("SSIM "),

@@ -8,8 +8,8 @@ mod example;
 mod imageproc_version;
 
 use cvg_snippets::{
+    common::mean_abs_diff,
     common::{INVOICE_QUAD, sample},
-    oxi::mean_abs_diff,
 };
 use image::DynamicImage;
 
@@ -26,7 +26,9 @@ fn main_prints_the_report() {
     example::main();
 }
 
-/// Both crates compute the same homography; the straightened pictures differ by under one grey level on average.
+/// Both crates compute the same homography onto the same `w` x `h` page; on oxipix 0.2.0 the straightened pictures
+/// differ by 0.089 grey levels on average (bilinear rounding only). `oxipix::mosaic::unwarp_quad_rgba` maps the quad
+/// onto `(w - 1) x (h - 1)` instead, which scales the page by under one pixel and gives 3.52 levels on the invoice text.
 #[test]
 fn straightens_like_the_imageproc_version() {
     let photo = sample("invoice_photo.png");
@@ -34,5 +36,5 @@ fn straightens_like_the_imageproc_version() {
     let grey = |picture| DynamicImage::ImageRgb8(picture).to_luma8();
     let ours = grey(example::unwarp(&photo, &quad));
     let theirs = grey(imageproc_version::unwarp(&photo, &quad));
-    assert!(mean_abs_diff(&ours, &theirs) < 1.0);
+    assert!(mean_abs_diff(&ours, &theirs) < 0.1);
 }

@@ -2,13 +2,13 @@
 
 use super::pictures::{Pictures, page_and_quad};
 use crate::measure::{Digest, ImageDigest, Probe as Out};
-use crate::next::rotation_map;
+use crate::oxi::rotation_map;
 use image::GrayImage;
-use oxipix_next::imgproc::{
+use oxipix::imgproc::{
     bilateral, blur, canny, clahe, components, contours, distance, features, filter2d, hash,
     median, morph, phase, pyramid, sharpen, template, undistort, warp,
 };
-use oxipix_next::mosaic::unwarp_quad_rgba;
+use oxipix::mosaic::unwarp_quad_rgba;
 use std::hint::black_box;
 
 /// One call of a probe; `true` also returns the fingerprint of its output.
@@ -168,10 +168,10 @@ fn matched(p: &Pictures) -> Op<'_> {
     )
 }
 
+/// `cv::FAST(t = 30, nonmaxSuppression = true)`, which `features::fast` reproduces exactly since oxipix 0.2.0.
 fn fast(p: &Pictures) -> Op<'_> {
-    let (w, h) = p.gray.dimensions();
     op(
-        move || features::suppress_non_max(&features::fast9(&p.gray, 30), w, h),
+        move || features::fast(&p.gray, 30, true),
         |corners| count(corners.len()),
     )
 }

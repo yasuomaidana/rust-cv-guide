@@ -18,7 +18,6 @@ mod features;
 mod filters;
 mod geom;
 mod morph;
-mod oximedia;
 mod oxipix;
 
 /// How different two levels may be and still mix in the bilateral filter, for both implementations.
@@ -123,6 +122,19 @@ fn straightened(
 
 type Matcher = fn(&GrayImage, &GrayImage, u8, usize, u32) -> ConsensusResult;
 
+/// The grey picture and a cropped copy of it shifted by `(dx, dy)`.
+fn shifted_pair(
+    pixels: &[u8],
+    width: u32,
+    height: u32,
+    dx: u32,
+    dy: u32,
+) -> (GrayImage, GrayImage) {
+    let left = gray(pixels, width, height);
+    let right = shifted_view(&left, dx, dy, 0);
+    (left, right)
+}
+
 /// Side-by-side feature matches between `pixels` and a cropped copy shifted by `(dx, dy)`.
 fn matched_shifted(
     pixels: &[u8],
@@ -133,10 +145,27 @@ fn matched_shifted(
     max_dist: u32,
     matcher: Matcher,
 ) -> Vec<u8> {
-    let left = gray(pixels, width, height);
-    let right = shifted_view(&left, dx, dy, 0);
+    let (left, right) = shifted_pair(pixels, width, height, dx, dy);
     let (_, pairs) = matcher(&left, &right, 20, 250, max_dist);
     rgba(draw_matches(&left, &right, &pairs, (width, height)))
+}
+
+/// One line on the shift most matches agree on, prefixed by `label`.
+fn match_readout(
+    label: &str,
+    (left, right): (GrayImage, GrayImage),
+    max_dist: u32,
+    matcher: Matcher,
+) -> String {
+    match matcher(&left, &right, 20, 250, max_dist) {
+        (Some((shift, inliers)), pairs) => {
+            format!(
+                "{label}: shift {shift:?}, {inliers}/{} inliers",
+                pairs.len()
+            )
+        }
+        (None, _) => format!("{label}: no matches"),
+    }
 }
 
 /// Side-by-side feature matches between two distinct images of the same canvas size.

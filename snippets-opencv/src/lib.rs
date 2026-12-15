@@ -26,7 +26,11 @@ pub fn rgb_mat(image: &RgbImage) -> opencv::Result<Mat> {
 
 /// Width, height and a copy of the bytes of an 8-bit `Mat`.
 fn bytes(mat: &Mat) -> opencv::Result<(u32, u32, Vec<u8>)> {
-    Ok((mat.cols() as u32, mat.rows() as u32, mat.data_bytes()?.to_vec()))
+    Ok((
+        mat.cols() as u32,
+        mat.rows() as u32,
+        mat.data_bytes()?.to_vec(),
+    ))
 }
 
 /// The pixels of an 8-bit single-channel `Mat` as a grey image.

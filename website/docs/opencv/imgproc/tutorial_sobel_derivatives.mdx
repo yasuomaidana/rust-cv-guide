@@ -185,6 +185,16 @@ pub fn main() {
 
 <LiveExample fn="sobel_gradient" label="image + imageproc" alt={{fn: "sobel_oxipix", label: "oxipix"}} sample="building.jpg" params={[{name: "kind", label: "Output", options: ["x derivative", "y derivative", "Combined gradient"], value: 2}]} />
 
+:::note OpenCV is not run in the browser
+
+The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
+
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **Sobel X derivative:** `opencv` crate 0.164 ms, OpenCV (C++) 0.163 ms.
+
+:::
+
 Move the controls, or use your own image: both implementations run in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the `imageproc` code prints the numbers below, and a test asserts this exact text:
 

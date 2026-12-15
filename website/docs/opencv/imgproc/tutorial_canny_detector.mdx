@@ -157,6 +157,16 @@ pub fn main() {
 
 <LiveExample fn="edges" label="image + imageproc" alt={{fn: "edges_oxipix", label: "oxipix"}} sample="building.jpg" params={[{name: "low", label: "Low threshold", min: 0, max: 255, step: 1, value: 50}, {name: "high", label: "High threshold", min: 0, max: 255, step: 1, value: 150}]} />
 
+:::note OpenCV is not run in the browser
+
+The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
+
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **Gaussian blur + Canny (50/150):** `opencv` crate 2.329 ms, OpenCV (C++) 2.593 ms.
+
+:::
+
 Move the controls, or use your own image: the code above runs in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the code prints the numbers below, and a test asserts this exact text:
 

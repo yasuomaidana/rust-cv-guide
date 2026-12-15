@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [RUSTCVGUID-196] Every tutorial has an `opencv` crate tab, with parity tests in `snippets-opencv` and a benchmark row each.
 - [RUSTCVGUID-195] OpenCV is the main benchmark reference: coloured `oxipix / OpenCV` column and `opencv` crate timings on every table; `oxipix` is compared with the pure-Rust snippet only when the snippet is faster.
 - Scaffold: Docusaurus site, CI and GitHub Pages deploy.
 - [RUSTCVGUID-157] Public performance queue: `cvg-tools generate` writes `catalog/perf_queue.json`, `PERF_QUEUE.md` and `website/docs/perf-queue.md` from the benchmarks, ranked by the best Rust backend's gap to OpenCV with per-crate gaps; each item links to a `perf-gap` GitHub issue (hand-kept in `catalog/perf_queue.yaml`); `cvg-tools check` fails on a missing issue link or a stale queue file; per-crate summary table on the benchmarks page; issue template and `CONTRIBUTING.md`.

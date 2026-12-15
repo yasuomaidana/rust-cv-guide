@@ -247,17 +247,30 @@ bilateral(225,150) = [187, 145, 118]
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Box blur (5x5, r=2) | 451x300 RGB | 0.249 ms | 1.612 ms | 0.235 ms | 0.15x |
-| Gaussian blur (sigma=1.1) | 451x300 RGB | 0.204 ms | 1.872 ms | 0.277 ms | 0.15x |
-| Median filter (5x5, r=2) | 451x300 RGB | 0.440 ms | 18.942 ms | 3.281 ms | 0.17x |
-| Bilateral filter (d=5, r=2, sc=30) | 451x300 RGB | 0.820 ms | 8.494 ms | 3.230 ms | 0.38x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Box blur (5x5, r=2) | 451x300 RGB | 0.249 ms | 0.290 ms | 0.235 ms | <span className="perf-faster">0.94x</span> | 1.612 ms |
+| Gaussian blur (sigma=1.1) | 451x300 RGB | 0.204 ms | 0.465 ms | 0.277 ms | <span className="perf-slower">1.36x</span> | 1.872 ms |
+| Median filter (5x5, r=2) | 451x300 RGB | 0.440 ms | 0.463 ms | 3.281 ms | <span className="perf-gap">7.46x</span> | 18.942 ms |
+| Bilateral filter (d=5, r=2, sc=30) | 451x300 RGB | 0.820 ms | 0.982 ms | 3.230 ms | <span className="perf-gap">3.94x</span> | 8.494 ms |
 
-- **Box blur (5x5, r=2):** `oxipix::imgproc` is faster than the pure-Rust snippet here: it keeps running sums, while the snippet runs a box as f32 taps through `separable_filter_equal`, which costs O(window) per pixel.
-- **Gaussian blur (sigma=1.1):** `oxipix::imgproc` is faster than the pure-Rust snippet here: it runs a separable pass on u8 slices, while the snippet converts to f32 and runs two generic clamped passes.
-- **Median filter (5x5, r=2):** `oxipix::imgproc` is faster than the pure-Rust snippet here: it uses a selection network over lanes of pixels, while `imageproc::filter::median_filter` keeps a scalar histogram per channel (OXI-93).
+:::danger 3x or more slower than OpenCV
+
+- **Median filter (5x5, r=2)**: 7.46x of OpenCV's time. Both use a sorting-network median, but `oxipix` runs bubble passes (234 compare-exchanges for a 5x5 window on 16 lanes) where OpenCV uses a much shorter network (`median_blur.simd.hpp`).
+- **Bilateral filter (d=5, r=2, sc=30)**: 3.94x of OpenCV's time. `oxipix` uses OpenCV's lookup tables but evaluates the taps one pixel at a time in a scalar `f32` loop, while OpenCV vectorises it.
+
+:::
+
+:::warning Slower than OpenCV
+
+- **Gaussian blur (sigma=1.1)**: 1.36x of OpenCV's time.
+
+:::
+
+:::tip Faster than OpenCV
+
+- **Box blur (5x5, r=2)**: 0.94x of OpenCV's time.
 
 :::

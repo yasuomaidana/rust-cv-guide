@@ -146,12 +146,14 @@ The pixel at (60, 50) is desk in the photo and paper in the straightened page.
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Perspective unwarp (4-point quad) | 640x480 RGB | 0.596 ms | 4.223 ms | 0.899 ms | 0.21x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Perspective unwarp (4-point quad) | 640x480 RGB | 0.596 ms | — | 0.899 ms | <span className="perf-slower">1.51x</span> | 4.223 ms |
 
-- **Perspective unwarp (4-point quad):** `oxipix::imgproc` is faster than the pure-Rust snippet here: `warp_perspective` works on pixel slices, while `imageproc::warp_into` does a full projective division and an f32 bilinear sample per pixel through the `Pixel` API.
+:::warning Slower than OpenCV
+
+- **Perspective unwarp (4-point quad)**: 1.51x of OpenCV's time.
 
 :::

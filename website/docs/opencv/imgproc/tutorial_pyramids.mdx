@@ -190,12 +190,14 @@ sizes = 451x300, 226x150, 113x75, 57x38, 456x304
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| 3-level pyrDown | 451x300 RGB | 0.053 ms | 1.916 ms | 0.039 ms | 0.02x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| 3-level pyrDown | 451x300 RGB | 0.053 ms | 0.056 ms | 0.039 ms | <span className="perf-faster">0.74x</span> | 1.916 ms |
 
-- **3-level pyrDown:** `oxipix::imgproc` is faster than the pure-Rust snippet here: it only computes the kept rows and columns of a 5-tap blur, while the snippet blurs every pixel in f32 and discards three quarters.
+:::tip Faster than OpenCV
+
+- **3-level pyrDown**: 0.74x of OpenCV's time.
 
 :::

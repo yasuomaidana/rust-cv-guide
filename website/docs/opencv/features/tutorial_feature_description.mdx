@@ -245,12 +245,14 @@ Because `box.png` is rotated and scaled inside `box_in_scene.png`, non-invariant
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| FAST + BRIEF matching (t=20, 250 kp, up to 32 bits) | 868x600 vs 856x593 grey | 2.465 ms | 24.795 ms | 3.195 ms | 0.13x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| FAST + BRIEF matching (t=20, 250 kp, up to 32 bits) | 868x600 vs 856x593 grey | 2.465 ms | — | 3.195 ms | <span className="perf-slower">1.30x</span> | 24.795 ms |
 
-- **FAST + BRIEF matching (t=20, 250 kp, up to 32 bits):** `oxipix::imgproc` is faster than the pure-Rust snippet here: its FAST detection is `cv::FAST` with the compass early-out (0.2.0) and its BRIEF and matcher work on packed words with `count_ones`, while the snippet runs `imageproc` FAST twice and matches through a scalar double loop.
+:::warning Slower than OpenCV
+
+- **FAST + BRIEF matching (t=20, 250 kp, up to 32 bits)**: 1.30x of OpenCV's time.
 
 :::

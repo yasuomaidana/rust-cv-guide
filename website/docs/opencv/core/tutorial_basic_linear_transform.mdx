@@ -147,12 +147,14 @@ raising `α` and `β` together.
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Contrast + brightness (a=1.3, b=40) | 600x400 RGB | 0.065 ms | 0.456 ms | 0.137 ms | 0.30x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Contrast + brightness (a=1.3, b=40) | 600x400 RGB | 0.065 ms | 0.085 ms | 0.137 ms | <span className="perf-slower">2.11x</span> | 0.456 ms |
 
-- **Contrast + brightness (a=1.3, b=40):** `oxipix::imgproc` is faster than the pure-Rust snippet here: it scales the raw buffer in one pass, while the snippet maps every `Pixel` with an f32 multiply, add and clamp.
+:::warning Slower than OpenCV
+
+- **Contrast + brightness (a=1.3, b=40)**: 2.11x of OpenCV's time.
 
 :::

@@ -103,6 +103,14 @@ circles = 24
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Canny + circle Hough (r=15..40) | 384x303 grey | 4.034 ms | — | 0.943 ms | — |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
+
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Canny + circle Hough (r=15..40) | 384x303 grey | 4.034 ms | — | 0.943 ms | <span className="perf-faster">0.23x</span> | — |
+
+:::tip Faster than OpenCV
+
+- **Canny + circle Hough (r=15..40)**: 0.23x of OpenCV's time.
+
+:::

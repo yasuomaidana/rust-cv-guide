@@ -1,16 +1,22 @@
 //! Benchmark catalog verification and Markdown rendering for `website/docs/benchmarks.md` and tutorial pages.
 
+pub mod tier;
+
 use crate::generate::Page;
 use crate::model::{Catalog, Coverage, Entry, Status};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
-fn default_warn() -> f64 {
-    3.0
+fn default_faster() -> f64 {
+    0.95
 }
 
-fn default_opencv_warn() -> f64 {
-    20.0
+fn default_slower() -> f64 {
+    1.05
+}
+
+fn default_gap() -> f64 {
+    3.0
 }
 
 /// Environment metadata recorded alongside `catalog/benchmarks.json`.
@@ -128,10 +134,15 @@ pub struct BenchRow {
 /// Deserialized `catalog/benchmarks.json`.
 #[derive(Debug, Deserialize)]
 pub struct Benchmarks {
-    #[serde(default = "default_warn")]
-    pub warn_ratio_threshold: f64,
-    #[serde(default = "default_opencv_warn")]
-    pub opencv_warn_ratio_threshold: f64,
+    /// Ratio against OpenCV up to which a backend counts as faster.
+    #[serde(default = "default_faster")]
+    pub faster_tier: f64,
+    /// Ratio above which it counts as slower.
+    #[serde(default = "default_slower")]
+    pub slower_tier: f64,
+    /// Ratio from which the gap needs an explanation.
+    #[serde(default = "default_gap")]
+    pub gap_tier: f64,
     #[serde(default)]
     pub environment: Environment,
     #[serde(default)]
@@ -144,8 +155,9 @@ pub struct Benchmarks {
 impl Default for Benchmarks {
     fn default() -> Self {
         Self {
-            warn_ratio_threshold: default_warn(),
-            opencv_warn_ratio_threshold: default_opencv_warn(),
+            faster_tier: default_faster(),
+            slower_tier: default_slower(),
+            gap_tier: default_gap(),
             environment: Environment::default(),
             benchmarks: Vec::new(),
             size_sweep: Vec::new(),
@@ -159,24 +171,6 @@ pub fn valid_ticket(ticket: &str) -> bool {
         return false;
     };
     !num.is_empty() && num.chars().all(|c| c.is_ascii_digit())
-}
-
-/// True when `row` exhibits a significant performance divergence between backends.
-pub fn row_diverges(row: &BenchRow, bench: &Benchmarks) -> bool {
-    let vs_rust = row
-        .oxipix_vs_rust
-        .is_some_and(|r| r >= bench.warn_ratio_threshold);
-    let rust_slower = match (row.rust_ms, row.oxipix_ms) {
-        (Some(r), Some(o)) if o > 0.0 => r / o >= bench.warn_ratio_threshold,
-        _ => false,
-    };
-    let vs_ocv = row
-        .oxipix_vs_opencv
-        .is_some_and(|r| r >= bench.opencv_warn_ratio_threshold)
-        || row
-            .rust_vs_opencv
-            .is_some_and(|r| r >= bench.opencv_warn_ratio_threshold);
-    vs_rust || rust_slower || vs_ocv
 }
 
 fn has_oxipix(entry: &Entry) -> bool {
@@ -197,13 +191,9 @@ fn row_problems<'a>(
                 row.id, row.tutorial
             ));
         }
-        let missing_note = row
-            .warning_note
-            .as_deref()
-            .is_none_or(|n| n.trim().is_empty());
-        if row_diverges(row, bench) && missing_note {
+        if tier::needs_note(row, bench) && tier::note(row).is_none() {
             out.push(format!(
-                "benchmark row {} exceeds divergence threshold without a warning_note",
+                "benchmark row {} is far behind without a warning_note",
                 row.id
             ));
         }
@@ -247,15 +237,11 @@ pub fn problems(catalog: &Catalog, coverage: &Coverage, bench: &Benchmarks) -> V
     out
 }
 
-fn fmt_ms(ms: Option<f64>) -> String {
+pub(crate) fn fmt_ms(ms: Option<f64>) -> String {
     ms.map_or_else(|| "—".into(), |v| format!("{v:.3} ms"))
 }
 
-fn fmt_ratio(r: Option<f64>) -> String {
-    r.map_or_else(|| "—".into(), |v| format!("{v:.2}x"))
-}
-
-fn oxi_cell(r: &BenchRow) -> String {
+pub(crate) fn oxi_cell(r: &BenchRow) -> String {
     match (r.oxipix_ms, r.oxipix_ticket.as_deref()) {
         (Some(_), _) => fmt_ms(r.oxipix_ms),
         (None, Some(t)) => format!("— ({t})"),
@@ -289,32 +275,15 @@ pub fn tutorial_section(tutorial_id: &str, bench: &Benchmarks) -> String {
     }
     let mut lines = vec![
         "\n## Performance comparison\n".to_string(),
-        "| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |".to_string(),
-        "|---|---|---|---|---|---|".to_string(),
+        format!("{}\n", tier::LEGEND),
+        format!("| {} |", tier::HEADER),
+        "|---|---|---|---|---|---|---|".to_string(),
     ];
-    let mut notes = Vec::new();
-    for r in rows {
-        lines.push(format!(
-            "| {} | {} | {} | {} | {} | {} |",
-            clean(&r.operation),
-            clean(&r.input),
-            fmt_ms(r.opencv_ms),
-            fmt_ms(r.rust_ms),
-            oxi_cell(r),
-            fmt_ratio(r.oxipix_vs_rust)
-        ));
-        if let Some(note) = r.warning_note.as_deref().filter(|n| !n.trim().is_empty()) {
-            notes.push(format!("- **{}:** {note}", r.operation));
-        }
-    }
-    if !notes.is_empty() {
-        lines.push(String::new());
-        lines.push(":::warning Performance difference".into());
-        lines.push(String::new());
-        lines.extend(notes);
-        lines.push(String::new());
-        lines.push(":::".into());
-    }
+    lines.extend(
+        rows.iter()
+            .map(|r| format!("| {} |", tier::cells(r, bench, "className"))),
+    );
+    lines.extend(tier::notes(&rows, bench));
     lines.push(String::new());
     lines.join("\n")
 }
@@ -329,13 +298,14 @@ pub fn page(catalog: &Catalog, bench: &Benchmarks) -> Page {
     let e = &bench.environment;
     let mut lines = vec![
         "---\ntitle: Performance benchmarks\n---\n".into(),
-        "Incremental performance reference comparing native **OpenCV**, pure Rust (`image` + `imageproc`), and **`oxipix`** across every implemented tutorial.\n".into(),
+        "Every implemented tutorial measured with native **OpenCV** (C++), the Rust **`opencv`** crate, **`oxipix`** and the pure-Rust snippet (`image` + `imageproc`).\n".into(),
+        format!("{}\n", tier::LEGEND),
         format!(
-            "- **Host / profile:** {} {} (`cargo run --{}`)\n- **OpenCV:** {}\n- **Crates:** `imageproc` {}\n{}{}- **Divergence thresholds:** >= {:.1}x (`oxipix` vs pure Rust) or >= {:.1}x vs OpenCV triggers an automated warning callout.\n",
-            e.os, e.arch, e.rust_profile, e.opencv_version, e.imageproc_version, source_line(&e.oxipix_source), load_line(e), bench.warn_ratio_threshold, bench.opencv_warn_ratio_threshold
+            "- **Host / profile:** {} {} (`cargo run --{}`)\n- **OpenCV:** {}\n- **Crates:** `imageproc` {}\n{}{}",
+            e.os, e.arch, e.rust_profile, e.opencv_version, e.imageproc_version, source_line(&e.oxipix_source), load_line(e)
         ),
-        "| Tutorial | Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust | Notes |".into(),
-        "|---|---|---|---|---|---|---|---|".into(),
+        format!("| Tutorial | {} | Notes |", tier::HEADER),
+        "|---|---|---|---|---|---|---|---|---|".into(),
     ];
     for r in &bench.benchmarks {
         let title = titles
@@ -348,16 +318,10 @@ pub fn page(catalog: &Catalog, bench: &Benchmarks) -> Page {
             r.section,
             r.tutorial
         );
-        let note = r.warning_note.as_deref().unwrap_or("—");
         lines.push(format!(
-            "| {link} | {} | {} | {} | {} | {} | {} | {} |",
-            clean(&r.operation),
-            clean(&r.input),
-            fmt_ms(r.opencv_ms),
-            fmt_ms(r.rust_ms),
-            oxi_cell(r),
-            fmt_ratio(r.oxipix_vs_rust),
-            clean(note)
+            "| {link} | {} | {} |",
+            tier::cells(r, bench, "class"),
+            clean(tier::note(r).unwrap_or("—"))
         ));
     }
     let summary = crate::perf_queue::summary(&crate::perf_queue::build(bench, &Default::default()));
@@ -477,17 +441,6 @@ mod tests {
     }
 
     #[test]
-    fn rust_slower_also_triggers_divergence() {
-        let bench = Benchmarks::default();
-        let r = sample_row("sobel", "tutorial_mat", Some(4.0), Some(1.0), None);
-        assert!(row_diverges(&r, &bench));
-        assert!(!row_diverges(
-            &sample_row("ok", "tutorial_mat", Some(1.0), Some(0.0), None),
-            &bench
-        ));
-    }
-
-    #[test]
     fn valid_oxipix_entry_has_no_problems() {
         let cov = coverage(Status::Covered, &["oxipix"]);
         let row = BenchRow {
@@ -510,6 +463,17 @@ mod tests {
     #[test]
     fn renders_page_and_tutorial_section_with_warning() {
         let row = sample_row("s", "tutorial_mat", Some(1.0), Some(5.0), Some("too slow"));
+        assert!(
+            page(
+                &catalog(),
+                &Benchmarks {
+                    benchmarks: vec![sample_row("g", "tutorial_mat", None, Some(0.5), None)],
+                    ..Benchmarks::default()
+                }
+            )
+            .content
+            .contains("<span class=\"perf-gap\">5.00x</span>")
+        );
         let plain = BenchRow {
             oxipix_ms: None,
             rust_ms: None,
@@ -531,11 +495,12 @@ mod tests {
             ..Benchmarks::default()
         };
         assert_eq!(tutorial_section("absent", &bench), "");
-        assert!(!tutorial_section("plain", &bench).contains(":::warning"));
+        assert!(!tutorial_section("plain", &bench).contains(":::"));
         let sec = tutorial_section("tutorial_mat", &bench);
         assert!(
             sec.contains("## Performance comparison")
-                && sec.contains(":::warning Performance difference")
+                && sec.contains(":::danger 3x or more slower than OpenCV")
+                && sec.contains("`opencv` crate")
                 && sec.contains("too slow")
         );
         let p = page(&catalog(), &bench);

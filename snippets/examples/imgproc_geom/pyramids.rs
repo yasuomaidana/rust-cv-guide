@@ -1,7 +1,7 @@
 //! OpenCV tutorial `tutorial_pyramids` in pure Rust: `pyrDown` and `pyrUp`.
 //! Run with `cargo run -p cvg-snippets --example pyramids`.
 
-use cvg_snippets::common::{Figure, pyramid_report, rgb_figures, sample};
+use cvg_snippets::common::{Figure, pyramid_figures, pyramid_report, pyramid_steps};
 use image::{RgbImage, imageops};
 use imageproc::filter::separable_filter_equal;
 
@@ -30,24 +30,12 @@ pub fn pyr_up(input: &RgbImage) -> RgbImage {
 
 /// Goes down `levels` times, then, if `back` is set, up the same number of times: a blurred copy of the original size.
 pub fn pyramid(input: &RgbImage, levels: u32, back: bool) -> RgbImage {
-    let down = (0..levels).fold(input.clone(), |picture, _| pyr_down(&picture));
-    if back {
-        (0..levels).fold(down, |picture, _| pyr_up(&picture))
-    } else {
-        down
-    }
+    pyramid_steps(input, levels, back, (pyr_down, pyr_up))
 }
 
 /// The photo and three levels down, and the third level brought back up.
 pub fn figures() -> Vec<Figure> {
-    let input = sample("chelsea.png");
-    let results = [
-        ("down1", pyramid(&input, 1, false)),
-        ("down2", pyramid(&input, 2, false)),
-        ("down3", pyramid(&input, 3, false)),
-        ("up3", pyramid(&input, 3, true)),
-    ];
-    rgb_figures(input.clone(), results)
+    pyramid_figures(pyramid)
 }
 
 /// Describes one pixel of each figure, then lists their sizes.

@@ -1,19 +1,19 @@
-//! OpenCV tutorial `tutorial_pyramids` with `oxipix`: `pyrDown` only.
+//! OpenCV tutorial `tutorial_pyramids` with `oxipix`: `pyrDown` and `pyrUp`, both bit-exact with OpenCV.
 //! Run with `cargo run -p cvg-snippets --example oxipix_pyramids`.
-//! `oxipix` has no `pyrUp` yet (OXI-142), so this example only goes down.
 
-use cvg_snippets::common::{Figure, chelsea_variants, pyramid_report};
+use cvg_snippets::common::{Figure, pyramid_figures, pyramid_report, pyramid_steps};
 use image::RgbImage;
-use oxipix::imgproc::pyramid::pyr_down;
+use oxipix::imgproc::pyramid::{pyr_down, pyr_up};
 
-/// Goes down `levels` times: each `pyrDown` blurs and halves both sides (rounded up).
-pub fn pyramid(input: &RgbImage, levels: u32) -> RgbImage {
-    (0..levels).fold(input.clone(), |picture, _| pyr_down(&picture))
+/// Goes down `levels` times (each `pyrDown` blurs and halves both sides, rounded up), then, if `back` is set,
+/// up the same number of times (each `pyrUp` doubles both sides and blurs): a blurred copy of about the input size.
+pub fn pyramid(input: &RgbImage, levels: u32, back: bool) -> RgbImage {
+    pyramid_steps(input, levels, back, (pyr_down, pyr_up))
 }
 
-/// The photo and three pyramid levels down.
+/// The photo, three pyramid levels down, and the third level brought back up.
 pub fn figures() -> Vec<Figure> {
-    chelsea_variants([("down1", 1), ("down2", 2), ("down3", 3)], pyramid)
+    pyramid_figures(pyramid)
 }
 
 /// Describes one pixel of each figure and lists their sizes.

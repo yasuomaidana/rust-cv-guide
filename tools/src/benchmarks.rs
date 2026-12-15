@@ -35,6 +35,23 @@ pub struct Environment {
     /// Whether OpenCV found an OpenCL device.
     #[serde(default)]
     pub opencv_opencl: bool,
+    /// Highest one-minute load average seen during the run (absent in older catalogs).
+    #[serde(default)]
+    pub max_load_average: Option<f64>,
+}
+
+/// From this load average on, a run is indicative only (the adoption gate uses the same limit).
+pub const MAX_LOAD: f64 = 10.0;
+
+/// The machine-load line for the benchmark and queue pages, or nothing when the catalog has no load.
+pub fn load_line(e: &Environment) -> String {
+    match e.max_load_average {
+        Some(l) if l >= MAX_LOAD => format!(
+            "- **Machine load:** highest load average {l:.0} during the run. A load of {MAX_LOAD:.0} or more makes these numbers indicative only: confirm a gap or a fix on an idle machine before acting on it.\n"
+        ),
+        Some(l) => format!("- **Machine load:** highest load average {l:.1} during the run.\n"),
+        None => String::new(),
+    }
 }
 
 /// Spread of one timing series (milliseconds), as written by the benchmark harness.
@@ -314,8 +331,8 @@ pub fn page(catalog: &Catalog, bench: &Benchmarks) -> Page {
         "---\ntitle: Performance benchmarks\n---\n".into(),
         "Incremental performance reference comparing native **OpenCV**, pure Rust (`image` + `imageproc`), and **`oxipix`** across every implemented tutorial.\n".into(),
         format!(
-            "- **Host / profile:** {} {} (`cargo run --{}`)\n- **OpenCV:** {}\n- **Crates:** `imageproc` {}\n{}- **Divergence thresholds:** >= {:.1}x (`oxipix` vs pure Rust) or >= {:.1}x vs OpenCV triggers an automated warning callout.\n",
-            e.os, e.arch, e.rust_profile, e.opencv_version, e.imageproc_version, source_line(&e.oxipix_source), bench.warn_ratio_threshold, bench.opencv_warn_ratio_threshold
+            "- **Host / profile:** {} {} (`cargo run --{}`)\n- **OpenCV:** {}\n- **Crates:** `imageproc` {}\n{}{}- **Divergence thresholds:** >= {:.1}x (`oxipix` vs pure Rust) or >= {:.1}x vs OpenCV triggers an automated warning callout.\n",
+            e.os, e.arch, e.rust_profile, e.opencv_version, e.imageproc_version, source_line(&e.oxipix_source), load_line(e), bench.warn_ratio_threshold, bench.opencv_warn_ratio_threshold
         ),
         "| Tutorial | Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust | Notes |".into(),
         "|---|---|---|---|---|---|---|---|".into(),
@@ -361,6 +378,21 @@ mod tests {
     #[case("git branch x", "- **oxipix source:** git branch x\n")]
     fn the_oxipix_source_line_is_optional(#[case] source: &str, #[case] want: &str) {
         assert_eq!(source_line(source), want);
+    }
+
+    #[rstest]
+    #[case(None, None)]
+    #[case(Some(3.2), Some("highest load average 3.2 during the run."))]
+    #[case(Some(88.0), Some("indicative only"))]
+    fn the_load_line_flags_a_busy_machine(#[case] load: Option<f64>, #[case] want: Option<&str>) {
+        let line = load_line(&Environment {
+            max_load_average: load,
+            ..Environment::default()
+        });
+        match want {
+            Some(w) => assert!(line.contains(w), "{line}"),
+            None => assert!(line.is_empty()),
+        }
     }
 
     #[rstest]

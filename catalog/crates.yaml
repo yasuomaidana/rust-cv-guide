@@ -3,14 +3,14 @@
 checked: 2026-11-24
 crates:
   - name: oxipix
-    version: "0.1.0"
+    version: "0.2.0"
     license: "MIT OR Apache-2.0"
     rust_version: "1.89"
     repository: https://github.com/yasuomaidana/oxipix
-    last_release: 2026-11-24
+    last_release: 2026-12-15
     pure_rust: yes
     areas: "image processing"
-    notes: "Document capture on top of image: perspective unwarp, mosaic stitching, contour tracing to SVG; optional wgpu kernels. On git main, not yet released: imgproc::contours (hierarchy, approx_poly_dp) and imgproc::clahe."
+    notes: "OpenCV-style kernels on image buffers (oxipix-imgproc: filters, morphology, gradients, Canny, Hough, pyramids, warps, thresholds, contours, quality metrics, FAST, BRIEF and matching), plus perspective unwarp, mosaic stitching and contour tracing to SVG; optional rayon and wgpu kernels. The guide uses 0.2.0 from crates.io with default features off. Missing: ORB (https://github.com/yasuomaidana/oxipix/issues/47, OXI-143)."
   - name: image
     version: "0.25.10"
     license: "MIT OR Apache-2.0"

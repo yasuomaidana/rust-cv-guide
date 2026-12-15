@@ -6,6 +6,8 @@ mod gate;
 mod measure;
 mod ocv;
 mod oxi;
+#[cfg(test)]
+mod parity;
 mod source;
 mod spec;
 mod sweep;
@@ -114,6 +116,9 @@ pub mod ocv_threshold;
 #[allow(dead_code)]
 #[path = "../../../snippets/examples/opencv_geom/warp_affine.rs"]
 pub mod ocv_warp;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/oxipix/homography.rs"]
+pub mod oxi_homography;
 
 use serde::Deserialize;
 use spec::{Assets, BenchRow, BenchmarkCatalog, Environment, OpenCvData, evaluate};
@@ -239,7 +244,7 @@ fn measure_sweep(data: &OpenCvData<'_>, pictures: &[sweep::Picture]) -> Vec<Benc
 }
 
 /// Environment block: host, crate versions, builds measured and the OpenCV HAL/SIMD lines.
-fn environment(ocv: OpenCvOutput, optimised: bool) -> Environment {
+fn environment(ocv: OpenCvOutput, optimised: bool, max_load_average: f64) -> Environment {
     let mut builds = vec!["release".to_string()];
     if optimised {
         builds.push("release+fat-lto+cgu1+native".into());
@@ -255,7 +260,30 @@ fn environment(ocv: OpenCvOutput, optimised: bool) -> Environment {
         opencv_build: ocv.build_info,
         opencv_threads: ocv.threads,
         opencv_opencl: ocv.opencl,
+        max_load_average,
     }
+}
+
+/// One-minute load average from `sysctl -n vm.loadavg` (`{ 1.23 4.56 7.89 }`), 0 when unavailable.
+fn load_average() -> f64 {
+    std::process::Command::new("sysctl")
+        .args(["-n", "vm.loadavg"])
+        .output()
+        .ok()
+        .and_then(|o| parse_load(&String::from_utf8_lossy(&o.stdout)))
+        .unwrap_or(0.0)
+}
+
+fn parse_load(text: &str) -> Option<f64> {
+    text.split_whitespace().find_map(|w| w.parse().ok())
+}
+
+/// Highest load seen: now, and by `run.sh` before this process started (`CVG_MAX_LOAD`).
+fn max_load(seen: f64) -> f64 {
+    let earlier: Option<f64> = std::env::var("CVG_MAX_LOAD")
+        .ok()
+        .and_then(|v| v.parse().ok());
+    earlier.unwrap_or(0.0).max(seen).max(load_average())
 }
 
 /// The n-th command-line argument, or `default`.
@@ -274,6 +302,7 @@ fn main() {
         return;
     }
     let out_path = arg_or(&args, 2, "../../catalog/benchmarks.json");
+    let load_at_start = load_average();
     let opt = load_opt(args.get(3));
     let ocv = load_opencv(Path::new(&arg_or(&args, 1, "/tmp/opencv_bench.json")));
     let data = OpenCvData {
@@ -288,7 +317,7 @@ fn main() {
     let catalog = BenchmarkCatalog {
         warn_ratio_threshold: 3.0,
         opencv_warn_ratio_threshold: 20.0,
-        environment: environment(ocv, !opt.is_empty()),
+        environment: environment(ocv, !opt.is_empty(), max_load(load_at_start)),
         calibration: calibration(),
         benchmarks,
         size_sweep,
@@ -305,6 +334,14 @@ mod tests {
     };
     use crate::spec::ratio;
     use rstest::rstest;
+
+    #[rstest]
+    #[case("{ 66.14 109.96 119.42 }", Some(66.14))]
+    #[case("0.52 0.40 0.31", Some(0.52))]
+    #[case("", None)]
+    fn the_one_minute_load_is_read(#[case] text: &str, #[case] want: Option<f64>) {
+        assert_eq!(super::parse_load(text), want);
+    }
 
     #[rstest]
     #[case(Some(10.0), Some(2.0), Some(5.0))]

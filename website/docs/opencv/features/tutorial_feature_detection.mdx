@@ -2,9 +2,12 @@
 title: "Feature Detection"
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 **Status:** partial
 
-**Reason:** FAST-9 corners with non-max suppression and oriented FAST keypoints; no SIFT/SURF descriptors, no rotation-invariant matching
+**Reason:** FAST-9 corners with non-max suppression and oriented FAST keypoints; no SIFT/SURF descriptors, no rotation-invariant matching; ORB (orientation and a scale pyramid) is not in oxipix 0.2.0, which has FAST-9 only
 
 OpenCV tutorial: [source at 5.1.0](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/features/feature_detection/feature_detection.markdown).
 
@@ -12,15 +15,16 @@ OpenCV tutorial: [source at 5.1.0](https://github.com/opencv/opencv/blob/5.1.0/d
 
 - [image](https://crates.io/crates/image)
 - [imageproc](https://crates.io/crates/imageproc)
+- [oxipix](https://crates.io/crates/oxipix)
 
 ## Goal
 
 Find keypoints in a photograph: places that can be found again in another picture of the same scene. `imageproc`
 detects **FAST-9** corners, keeping only the strongest corner of each 3×3 neighbourhood (non-max suppression), as
-OpenCV does, and can add an orientation to each corner.
+OpenCV does, and can add an orientation to each corner. `oxipix` detects the same FAST-9 corners as OpenCV's `cv::FAST`.
 
-:::note oxipix is still working on it
-This page has no `oxipix` tab yet: `oxipix` is still working on ORB feature detection (`OXI-143`).
+:::note oxipix has no ORB yet
+`oxipix` 0.2.0 has FAST-9 but no ORB: no keypoint orientation and no scale pyramid (`OXI-143`). Its **Descriptor-ready** keypoints are FAST-9 corners kept far enough from the border for BRIEF, without an orientation.
 :::
 
 ## Theory
@@ -35,6 +39,10 @@ orientation to each corner (`oriented_fast`).
 
 - **FAST-9**: `imageproc::corners::corners_fast9`, thinned by the guide's `suppress_non_max`.
 - **Descriptor-ready**: `imageproc::corners::oriented_fast`, kept far enough from the border for the BRIEF patch.
+- **oxipix**: `oxipix::imgproc::features::fast(image, threshold, true)` (non-max suppression included) and `strongest(corners, max)`; `fast9` and `suppress_non_max` do the same in two steps.
+
+<Tabs groupId="implementation">
+<TabItem value="image + imageproc" label="image + imageproc" default>
 
 ```rust
 //! OpenCV tutorial `tutorial_feature_detection` in pure Rust (`imageproc`):
@@ -96,15 +104,82 @@ pub fn main() {
 }
 ```
 
+</TabItem>
+<TabItem value="oxipix" label="oxipix">
+
+```rust
+//! OpenCV tutorial `tutorial_feature_detection` with `oxipix`: FAST-9 corners, the same as `cv::FAST` with
+//! non-max suppression, and the strongest `max` of them. `oxipix` 0.2.0 has no ORB (no orientation, no scale
+//! pyramid, OXI-143), so its "descriptor-ready" keypoints are FAST-9 corners far enough from the border for BRIEF.
+//! Run with `cargo run -p cvg-snippets --example oxipix_fast`.
+
+use cvg_snippets::brief::fits;
+use cvg_snippets::common::{FeatureAlgorithm, gray_sample};
+use image::GrayImage;
+use oxipix::imgproc::features::{Corner, fast, fast9, strongest, suppress_non_max};
+
+pub type Algorithm = FeatureAlgorithm;
+
+fn points(corners: &[Corner]) -> Vec<(f32, f32)> {
+    corners.iter().map(|c| (c.x as f32, c.y as f32)).collect()
+}
+
+/// The `max` strongest FAST-9 corners whose ring differs from the centre by more than `threshold` levels,
+/// after OpenCV's 3x3 non-max suppression.
+pub fn keypoints(input: &GrayImage, threshold: u8, max: usize) -> Vec<(f32, f32)> {
+    points(&strongest(fast(input, threshold, true), max))
+}
+
+/// As [`keypoints`], keeping only corners at least 17 pixels inside, where a 31x31 BRIEF patch fits.
+pub fn descriptor_ready(input: &GrayImage, threshold: u8, max: usize) -> Vec<(f32, f32)> {
+    let (w, h) = input.dimensions();
+    let mut corners = fast(input, threshold, true);
+    corners.retain(|c| fits(c.x, c.y, w, h));
+    points(&strongest(corners, max))
+}
+
+/// Dispatches FAST-9 or descriptor-ready detection with the shared `(threshold, max)` controls.
+pub fn detect(input: &GrayImage, algo: Algorithm, threshold: u8, max: usize) -> Vec<(f32, f32)> {
+    algo.run(input, threshold, max, keypoints, descriptor_ready)
+}
+
+/// Settings the page starts with.
+pub const THRESHOLD: u8 = 20;
+pub const MAX: usize = 300;
+
+/// Counts FAST-9 corners before and after non-max suppression (done in two steps here to show both), then the
+/// kept and descriptor-ready keypoints, on the building photo.
+pub fn report() -> String {
+    let photo = gray_sample("building.jpg");
+    let (w, h) = photo.dimensions();
+    let all = fast9(&photo, THRESHOLD);
+    let suppressed = suppress_non_max(&all, w, h).len();
+    let kept = keypoints(&photo, THRESHOLD, MAX).len();
+    let ready = descriptor_ready(&photo, THRESHOLD, MAX).len();
+    format!(
+        "raw = {}\ncorners = {suppressed}\nkept = {kept}\ndescriptor_ready = {ready}",
+        all.len()
+    )
+}
+
+pub fn main() {
+    println!("{}", report());
+}
+```
+
+</TabItem>
+</Tabs>
+
 ## Explanation
 
 1. Selecting **FAST-9** runs `corners_fast9` with non-max suppression and keeps the `max` strongest corners.
 2. Selecting **Descriptor-ready** runs `oriented_fast` (FAST-9 with intensity-centroid orientation).
-3. Describing these keypoints with a 256-bit BRIEF and matching them between two views is the [Feature Description](./tutorial_feature_description) tutorial.
+3. In `oxipix`, `fast` returns what `cv::FAST(TYPE_9_16)` returns: the same corners, OpenCV's response as the score, and the same non-max suppression (a corner is kept when its score is strictly above all eight neighbours). The `imageproc` score is a different measure, so `oxipix` keeps a slightly different set: 3928 corners after suppression on the building photo against 4190.
+4. Describing these keypoints with a 256-bit BRIEF and matching them between two views is the [Feature Description](./tutorial_feature_description) tutorial.
 
 ## Result
 
-<LiveExample fn="features_detect" label="image + imageproc" sample="building.jpg" samples={[{file: "building.jpg", label: "Building"}, {file: "astronaut.png", label: "Astronaut"}, {file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coffee.png", label: "Coffee"}, {file: "coins.png", label: "Coins"}, {file: "invoice.png", label: "Invoice"}, {file: "box_in_scene.png", label: "Box in scene"}]} params={[{name: "algo", label: "Algorithm", options: ["FAST-9", "Descriptor-ready (oriented FAST)"], value: 0}, {name: "threshold", label: "Threshold", min: 5, max: 80, step: 1, value: 20}, {name: "max", label: "Keypoints kept", min: 20, max: 1000, step: 10, value: 300}]} />
+<LiveExample fn="features_detect" label="image + imageproc" alt={{fn: "features_detect_oxipix", label: "oxipix (FAST-9, no orientation)"}} sample="building.jpg" samples={[{file: "building.jpg", label: "Building"}, {file: "astronaut.png", label: "Astronaut"}, {file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coffee.png", label: "Coffee"}, {file: "coins.png", label: "Coins"}, {file: "invoice.png", label: "Invoice"}, {file: "box_in_scene.png", label: "Box in scene"}]} params={[{name: "algo", label: "Algorithm", options: ["FAST-9", "Descriptor-ready (oriented FAST)"], value: 0}, {name: "threshold", label: "Threshold", min: 5, max: 80, step: 1, value: 20}, {name: "max", label: "Keypoints kept", min: 20, max: 1000, step: 10, value: 300}]} />
 
 Switch between **Sample image** choices to compare how FAST-9 corners and descriptor-ready keypoints behave across architectural, portrait, fur, coin, and text scenes. To see descriptor matching between two views across these images, see [Feature Description](./tutorial_feature_description). Move the controls, or use your own image: the code runs in your browser as WebAssembly. For the sample photo and the settings this page starts with, the code prints the numbers below, and a test asserts this exact text:
 
@@ -114,12 +189,22 @@ kept = 300
 orb_kept = 300
 ```
 
+The `oxipix` version prints:
+
+```text
+raw = 19164
+corners = 3928
+kept = 300
+descriptor_ready = 300
+```
+
 ## OpenCV to Rust
 
 | OpenCV 5.1 | Rust |
 |---|---|
-| `cv::FAST(img, keypoints, threshold, true)` | `imageproc::corners::corners_fast9` + non-max suppression |
-| `cv::ORB::create(n)->detect(..)` | `imageproc::corners::oriented_fast` |
+| `cv::FAST(img, keypoints, threshold, true)` | `imageproc::corners::corners_fast9` + non-max suppression, or `oxipix::imgproc::features::fast(img, threshold, true)` |
+| `cv::KeyPointsFilter::retainBest(kp, n)` | sort by score and truncate, or `oxipix::imgproc::features::strongest` |
+| `cv::ORB::create(n)->detect(..)` | `imageproc::corners::oriented_fast`; not in `oxipix` 0.2.0 (`OXI-143`) |
 | `cv::BFMatcher(NORM_HAMMING).match(..)` | `imageproc::binary_descriptors::match_binary_descriptors` |
 | `cv::drawKeypoints` | `common::draw_points`, a few lines |
 
@@ -127,5 +212,11 @@ orb_kept = 300
 
 | Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
 |---|---|---|---|---|---|
-| FAST-9 corners (t=30, 3x3 non-max suppression, uncapped) | 868x600 grey | 0.575 ms | 3.433 ms | 2.691 ms | 0.78x |
-| Oriented keypoints (t=30, max=250) | 868x600 grey | 6.629 ms | 2.376 ms | — (OXI-143) | — |
+| FAST-9 corners (t=30, 3x3 non-max suppression, uncapped) | 868x600 grey | 0.981 ms | 3.347 ms | 0.165 ms | 0.05x |
+| Oriented keypoints (t=30, max=250) | 868x600 grey | 6.907 ms | 2.278 ms | — (OXI-143) | — |
+
+:::warning Performance difference
+
+- **FAST-9 corners (t=30, 3x3 non-max suppression, uncapped):** `oxipix::imgproc::features::fast` is faster than the pure-Rust snippet here: since 0.2.0 it is `cv::FAST` (`TYPE_9_16`) with the compass early-out on SIMD lanes, while `imageproc::corners::corners_fast9` evaluates the full ring and a score for every pixel before the non-max suppression.
+
+:::

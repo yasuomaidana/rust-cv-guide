@@ -3,7 +3,7 @@
 //! The queue ranks every operation where the best Rust backend is still slower than OpenCV, links each
 //! item to its tracking GitHub issue, and is rendered to `PERF_QUEUE.md` and the website.
 
-use crate::benchmarks::{BenchRow, Benchmarks, Stats, clean, valid_ticket};
+use crate::benchmarks::{BenchRow, Benchmarks, Stats, clean, load_line, valid_ticket};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -81,6 +81,9 @@ pub struct Item {
 pub struct Queue {
     pub queue: Vec<Item>,
     pub at_parity: Vec<Item>,
+    /// Machine-load line of the run the queue comes from (empty when the catalog records no load).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub load_note: String,
 }
 
 fn round(v: f64, places: i32) -> f64 {
@@ -194,7 +197,11 @@ pub fn build(bench: &Benchmarks, meta: &QueueMeta) -> Queue {
     for (i, it) in queue.iter_mut().enumerate() {
         it.rank = i + 1;
     }
-    Queue { queue, at_parity }
+    Queue {
+        queue,
+        at_parity,
+        load_note: load_line(&bench.environment),
+    }
 }
 
 fn linked(issue: &Option<String>) -> bool {
@@ -356,6 +363,9 @@ pub fn summary(queue: &Queue) -> String {
 /// Markdown body shared by `PERF_QUEUE.md` and the website page.
 pub fn markdown(queue: &Queue) -> String {
     let mut lines = vec![INTRO.to_string()];
+    if !queue.load_note.is_empty() {
+        lines.push(queue.load_note.clone());
+    }
     lines.push("| Rank | Operation | Best gap | Per-crate gap vs OpenCV | Parity | Status | Issue | Owner |".into());
     lines.push("|---|---|---|---|---|---|---|---|".into());
     lines.extend(queue.queue.iter().map(queue_row));
@@ -567,6 +577,22 @@ mod tests {
             table.contains("image/imageproc")
                 && table.contains("2.0 ms, 2.0x")
                 && table.contains("—")
+        );
+    }
+
+    #[rstest]
+    #[case(None, false)]
+    #[case(Some(36.0), true)]
+    fn the_machine_load_is_stated_when_recorded(
+        mut bench: Benchmarks,
+        #[case] load: Option<f64>,
+        #[case] shown: bool,
+    ) {
+        bench.environment.max_load_average = load;
+        let md = markdown(&build(&bench, &QueueMeta::default()));
+        assert_eq!(
+            md.contains("**Machine load:** highest load average 36"),
+            shown
         );
     }
 

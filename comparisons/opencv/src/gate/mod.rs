@@ -130,7 +130,7 @@ struct Environment {
     /// Highest one-minute load average seen at the start of a round.
     max_load_average: f64,
     rounds: usize,
-    oxipix_source: &'static str,
+    oxipix_source: String,
 }
 
 #[derive(Serialize)]

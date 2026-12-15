@@ -18,6 +18,9 @@ pub type MorphOps = (GrayOp, MorphOp, MorphOp);
 /// The x, y, and magnitude Sobel functions bundled for `cvg-live`.
 pub type SobelOps = (GrayOp, GrayOp, GrayOp);
 
+/// A colour-image operation such as one `pyrDown` or `pyrUp` step.
+pub type RgbOp = fn(&RgbImage) -> RgbImage;
+
 /// Loads one of the photographs in `snippets/assets/` (see `ATTRIBUTION.md` there for sources and licences).
 pub fn sample(name: &str) -> RgbImage {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -108,6 +111,29 @@ pub fn luma_pair_figures(photo: &str, name: &'static str, op: GrayOp) -> Vec<Fig
         ("input", DynamicImage::ImageLuma8(input)),
         (name, DynamicImage::ImageLuma8(output)),
     ]
+}
+
+/// Goes `down` `levels` times, then, if `back` is set, `up` the same number of times.
+pub fn pyramid_steps(
+    input: &RgbImage,
+    levels: u32,
+    back: bool,
+    (down, up): (RgbOp, RgbOp),
+) -> RgbImage {
+    let small = (0..levels).fold(input.clone(), |picture, _| down(&picture));
+    let steps = if back { levels } else { 0 };
+    (0..steps).fold(small, |picture, _| up(&picture))
+}
+
+/// The cat photo, three pyramid levels down, and the third level brought back up.
+pub fn pyramid_figures(pyramid: fn(&RgbImage, u32, bool) -> RgbImage) -> Vec<Figure> {
+    let cases = [
+        ("down1", (1, false)),
+        ("down2", (2, false)),
+        ("down3", (3, false)),
+        ("up3", (3, true)),
+    ];
+    chelsea_variants(cases, |input, (levels, back)| pyramid(input, levels, back))
 }
 
 /// Describes one pixel of each figure at `(50, 30)`, then lists every figure's size.

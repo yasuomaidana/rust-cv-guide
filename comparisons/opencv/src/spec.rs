@@ -24,6 +24,8 @@ pub struct Environment {
     pub opencv_threads: usize,
     /// Whether OpenCV found an OpenCL device it could use.
     pub opencv_opencl: bool,
+    /// Highest one-minute load average seen during the run; 10 or more makes the run indicative only.
+    pub max_load_average: f64,
 }
 
 /// One measured comparison row across OpenCV, pure Rust, and `oxipix`.

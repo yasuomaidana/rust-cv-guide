@@ -1,6 +1,9 @@
 //! The same live examples computed by `oxipix`, shown beside the `image` + `imageproc` result.
 
-use crate::{BILATERAL_SIGMA_COLOR, gray, morph_op, outlined, rgb, rgba, sobel_op, straightened};
+use crate::{
+    BILATERAL_SIGMA_COLOR, gray, marked, match_readout, matched_pair, matched_shifted, morph_op,
+    outlined, rgb, rgba, shifted_pair, sobel_op, straightened,
+};
 use cvg_snippets::common::{draw_circles, draw_lines, hat, on_canvas};
 use wasm_bindgen::prelude::*;
 
@@ -71,6 +74,14 @@ mod homography;
 #[allow(dead_code)]
 #[path = "../../snippets/examples/oxipix_imgproc/threshold.rs"]
 mod threshold;
+
+#[allow(dead_code)]
+#[path = "../../snippets/examples/oxipix_features/fast.rs"]
+mod fast;
+
+#[allow(dead_code)]
+#[path = "../../snippets/examples/oxipix_features/brief_match.rs"]
+mod brief_match;
 
 /// `cv::addWeighted` with `beta = 1 - alpha`, by `oxipix`.
 #[wasm_bindgen]
@@ -144,10 +155,10 @@ pub fn filter_2d_oxipix(pixels: &[u8], width: u32, height: u32, kind: u32, size:
     rgba(filter2d::filter_2d(&rgb(pixels, width, height), kind, size))
 }
 
-/// As `pyramid`, by `oxipix`, which has no `pyrUp` yet (OXI-142): only the way down is shown.
+/// As `pyramid`, by `oxipix` (`pyr_down`, and `pyr_up` when `back` is non-zero).
 #[wasm_bindgen]
-pub fn pyramid_oxipix(pixels: &[u8], width: u32, height: u32, levels: u32) -> Vec<u8> {
-    let result = pyramids::pyramid(&rgb(pixels, width, height), levels);
+pub fn pyramid_oxipix(pixels: &[u8], width: u32, height: u32, levels: u32, back: u32) -> Vec<u8> {
+    let result = pyramids::pyramid(&rgb(pixels, width, height), levels, back != 0);
     rgba(on_canvas(width, height, &result))
 }
 
@@ -217,6 +228,31 @@ pub fn binarize_oxipix(pixels: &[u8], width: u32, height: u32, kind: u32, level:
     rgba(threshold::binarize(&grey, chosen, mode))
 }
 
+/// As `features_detect`, by `oxipix`: `algo` 0 = FAST-9, 1 = FAST-9 kept clear of the border for BRIEF (no orientation).
+#[wasm_bindgen]
+pub fn features_detect_oxipix(px: &[u8], w: u32, h: u32, algo: u32, t: u32, max: u32) -> Vec<u8> {
+    marked(px, w, h, algo, t, max, fast::detect)
+}
+
+/// As `match_features`, by `oxipix` (`fast`, `brief`, `match_nearest`).
+#[wasm_bindgen]
+pub fn match_features_oxipix(p: &[u8], w: u32, h: u32, dx: u32, dy: u32, d: u32) -> Vec<u8> {
+    matched_shifted(p, w, h, dx, dy, d, brief_match::match_two)
+}
+
+/// As `match_pair`, by `oxipix`.
+#[wasm_bindgen]
+pub fn match_pair_oxipix(a: &[u8], b: &[u8], w: u32, h: u32, d: u32) -> Vec<u8> {
+    matched_pair(a, b, w, h, d, brief_match::match_two)
+}
+
+/// As `match_features_readout`, by `oxipix`.
+#[wasm_bindgen]
+pub fn match_features_readout_oxipix(p: &[u8], w: u32, h: u32, dx: u32, dy: u32, d: u32) -> String {
+    let views = shifted_pair(p, w, h, dx, dy);
+    match_readout("oxipix FAST+BRIEF", views, d, brief_match::match_two)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -278,6 +314,18 @@ mod tests {
         assert_picture(&morphology_oxipix(&pixels(), SIDE, SIDE, kind, 2));
         assert_picture(&sobel_oxipix(&pixels(), SIDE, SIDE, kind));
         assert_picture(&filter_2d_oxipix(&pixels(), SIDE, SIDE, kind, 4));
-        assert_picture(&pyramid_oxipix(&pixels(), SIDE, SIDE, kind));
+        assert_picture(&pyramid_oxipix(&pixels(), SIDE, SIDE, kind, 0));
+        assert_picture(&pyramid_oxipix(&pixels(), SIDE, SIDE, kind, 1));
+    }
+
+    #[rstest]
+    #[case(0)]
+    #[case(1)]
+    fn feature_alternatives_keep_the_size(#[case] algo: u32) {
+        assert_picture(&features_detect_oxipix(&pixels(), SIDE, SIDE, algo, 20, 50));
+        assert_picture(&match_features_oxipix(&pixels(), SIDE, SIDE, 2, 2, 32));
+        assert_picture(&match_pair_oxipix(&pixels(), &pixels(), SIDE, SIDE, 32));
+        let readout = match_features_readout_oxipix(&pixels(), SIDE, SIDE, 2, 2, 32);
+        assert_eq!(readout, "oxipix FAST+BRIEF: no matches");
     }
 }

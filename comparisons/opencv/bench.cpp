@@ -239,12 +239,19 @@ static void run_morphology_and_edges(Bench& b, const Assets& a) {
         cv::Sobel(a.building, gx, CV_16S, 1, 0, 3);
         cv::convertScaleAbs(gx, dst);
     });
+    // Outlines that keep at least three vertices after approxPolyDP: the count every Rust backend reports.
+    size_t outlines = 0;
     b.push("find_contours", 20, [&] {
         std::vector<std::vector<cv::Point>> contours;
         cv::findContours(a.invoice_mask.clone(), contours, cv::RETR_LIST, cv::CHAIN_APPROX_SIMPLE);
         std::vector<cv::Point> poly;
-        for (const auto& c : contours) cv::approxPolyDP(c, poly, 2.0, true);
+        outlines = 0;
+        for (const auto& c : contours) {
+            cv::approxPolyDP(c, poly, 2.0, true);
+            outlines += poly.size() >= 3;
+        }
     });
+    b.set_count_digest("find_contours", outlines);
     std::vector<cv::Vec3f> circles;
     b.push("hough_circle", 15, [&] { cv::HoughCircles(a.coins, circles, cv::HOUGH_GRADIENT, 1.0, 20.0, 150.0, 25.0, 15, 40); });
     std::vector<cv::Vec2f> lines;

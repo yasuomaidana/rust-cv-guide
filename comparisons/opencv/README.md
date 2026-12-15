@@ -21,11 +21,14 @@ It writes measured median wall-clock timings (excluding image decode and fixture
 - `rust_opt_ms` / `oxipix_opt_ms` come from the optimised build. A gap that survives it is not a build-profile effect.
 - `calibration` is the probe-overhead floor: an empty closure and one allocate-and-drop per input size.
 - `rust_stats` / `oxipix_stats` hold median, p10, p90, MAD and iteration count. A ratio only counts as a difference when it exceeds 5 % and twice the relative MAD.
+- `environment.max_load_average` is the highest one-minute load average seen during the run. From 10 on the catalog is indicative only (the benchmark and queue pages say so): confirm a gap or a fix on an idle machine.
 - `parity` is `mismatch` when the backends produce outputs that differ in size or mean (images) or by more than 25 % in count (keypoints, lines). A mismatching row compares different work and must be fixed before its ratio is trusted.
 
 ## The oxipix backend
 
-`src/oxi.rs` runs the `oxipix` `imgproc` kernels (OXI-94, OXI-95, OXI-96; not released yet, so `Cargo.toml` pins a git commit) on the same input and with the same parameters as each tutorial snippet. Rows carry `oxipix_ms` and friends, and the parity check covers this backend like the others. ORB (OXI-143) is missing, so `feature_detection_orb` has no `oxipix` time. After oxipix publishes the kernels, replace the git dependency with the released version.
+`src/oxi.rs` runs the `oxipix` 0.2.0 (crates.io) `imgproc` kernels on the same input and with the same parameters as each tutorial snippet. Rows carry `oxipix_ms` and friends, and the parity check covers this backend like the others. ORB (OXI-143) is missing, so `feature_detection_orb` has no `oxipix` time; `environment.oxipix_source` records the resolved version from `Cargo.lock`.
+
+The row digests compare each side with its own decoded input, and `bench.cpp` decodes the JPEG photos with OpenCV's `imread` while the Rust side uses `image`, so counts can differ by a few (FAST on `building.jpg`: 2091 for OpenCV, 2095 for `oxipix`). `src/parity.rs` (run by `cargo test`) removes that variable: it gives OpenCV, through the `opencv` crate, the very same pixels and requires `pyramid::pyr_down` and `pyramid::pyr_up` to be bit-exact (grey and colour), `features::fast` to return the same corners and responses as `cv::FAST(TYPE_9_16, nonmax)`, and `contours::find_contours` to find as many borders as `findContours(RETR_LIST)` and keep as many outlines after `approxPolyDP`.
 
 ## The adoption gate (`./run.sh gate`)
 

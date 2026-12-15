@@ -22,15 +22,6 @@ macro_rules! backends {
     };
 }
 
-/// Source positions of the quadrilateral and the page rectangle it is unwarped to.
-fn page(a: &Assets) -> [(f32, f32); 4] {
-    let (w, h) = (
-        a.invoice_photo.width() as f32 - 1.0,
-        a.invoice_photo.height() as f32 - 1.0,
-    );
-    [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]
-}
-
 /// Destination-to-source map of "turn clockwise by `degrees` about the centre of a `size` picture and scale".
 pub(crate) fn rotation_map(size: (u32, u32), degrees: f32, scale: f32) -> [f32; 6] {
     let (cx, cy) = (size.0 as f32 / 2.0, size.1 as f32 / 2.0);
@@ -46,13 +37,10 @@ pub(crate) fn rotation_map(size: (u32, u32), degrees: f32, scale: f32) -> [f32; 
     ]
 }
 
-/// Non-max-suppressed FAST-9 corners.
+/// Non-max-suppressed FAST-9 corners: `cv::FAST(image, threshold, true)` exactly (oxipix 0.2.0), with OpenCV's
+/// response as `score`.
 fn fast_corners(image: &image::GrayImage, threshold: u8) -> Vec<features::Corner> {
-    features::suppress_non_max(
-        &features::fast9(image, threshold),
-        image.width(),
-        image.height(),
-    )
+    features::fast(image, threshold, true)
 }
 
 /// Descriptors of the `max` strongest corners that leave room for the BRIEF patch, with their positions.
@@ -88,11 +76,13 @@ fn match_shifted(a: &Assets) -> ConsensusResult {
     consensus_matches(&pairs, 2.0)
 }
 
-/// Every boundary of `mask`, each simplified with approxPolyDP (epsilon 2, closed).
-fn outlines(mask: &image::GrayImage) -> Vec<usize> {
+/// Every boundary of `mask` (outer borders and holes, as `RETR_LIST`), each simplified with approxPolyDP
+/// (epsilon 2, closed); fragments that shrink below three vertices are dropped, as the tutorial and `bench.cpp` do.
+pub(crate) fn outlines(mask: &image::GrayImage) -> Vec<usize> {
     contours::find_contours(mask, contours::Retrieval::Tree)
         .iter()
         .map(|c| contours::approx_poly_dp(&c.points, 2.0, true).len())
+        .filter(|&vertices| vertices >= 3)
         .collect()
 }
 
@@ -132,11 +122,7 @@ backends! {
     psnr, "psnr", |a| quality::psnr(&a.building, &a.building_blur);
     ssim, "ssim", |a| quality::ssim(&a.building, &a.building_blur);
     warp_affine, "warp_affine", |a| warp::warp_affine(&a.astronaut, &rotation_map(a.astronaut.dimensions(), 30.0, 0.6), a.astronaut.dimensions());
-    unwarp, "homography", |a| warp::warp_perspective(
-        &a.invoice_photo,
-        &warp::homography(&page(a), &a.quad).expect("four corners in general position"),
-        a.invoice_photo.dimensions(),
-    );
+    unwarp, "homography", |a| crate::oxi_homography::unwarp(&a.invoice_photo, &a.quad);
     fast, "feature_detection_fast", |a| fast_corners(&a.building, 30);
     description, "feature_description", |a| match_shifted(a);
     outline, "find_contours", |a| outlines(&a.invoice_mask);

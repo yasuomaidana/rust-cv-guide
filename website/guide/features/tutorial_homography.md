@@ -22,7 +22,8 @@ bilinear interpolation.
 
 1. `Projection::from_control_points(quad, page)` solves the homography from the four corner pairs, like `getPerspectiveTransform`. It returns `None` for corners in a degenerate position.
 2. `warp(input, to_page, Interpolation::Bilinear, ..)` is `warpPerspective`; pixels that fall outside the photo take the border value.
-3. `oxipix::mosaic::unwarp_quad_rgba(&photo, &quad, width, height)` does both steps in one call on an RGBA image (it also takes a GPU path when oxipix is built with its `gpu` feature, which this page does not use). It maps the four corners to the centres of the output's corner pixels, `(0, 0)` to `(width - 1, height - 1)`, while the `imageproc` version maps them to `(width, height)`, so the two pages differ slightly: a test keeps the mean difference under 4 grey levels.
+3. In `oxipix`, `warp::homography(&page, &quad)` solves the same four corner pairs, but from the page to the photo: `warp::warp_perspective(&input, &matrix, size)` takes the matrix that maps each output pixel to its place in the photo, as `cv::warpPerspective` with `WARP_INVERSE_MAP` does. Both versions map the corners to `(width, height)`, and a test keeps the mean difference under 0.1 grey levels (0.089 on the invoice).
+4. `oxipix::mosaic::unwarp_quad_rgba(&photo, &quad, width, height)` does both steps in one call on an RGBA image, but maps the corners to `(width - 1, height - 1)`; on the invoice that page differs from the `imageproc` one by 3.5 grey levels on average, so this page uses the two `imgproc` calls.
 
 ## Result
 
@@ -43,6 +44,6 @@ The pixel at (60, 50) is desk in the photo and paper in the straightened page.
 
 | OpenCV 5.1 | Rust |
 |---|---|
-| `cv::getPerspectiveTransform(src, dst)` | `imageproc::geometric_transformations::Projection::from_control_points` |
-| `cv::warpPerspective(img, out, H, size)` | `imageproc::geometric_transformations::warp` |
-| both steps for a quadrilateral | `oxipix::mosaic::unwarp_quad_rgba` |
+| `cv::getPerspectiveTransform(src, dst)` | `imageproc::geometric_transformations::Projection::from_control_points`, or `oxipix::imgproc::warp::homography` (from `dst` to `src`) |
+| `cv::warpPerspective(img, out, H, size)` | `imageproc::geometric_transformations::warp`, or `oxipix::imgproc::warp::warp_perspective` (inverse map) |
+| both steps for a quadrilateral | `oxipix::mosaic::unwarp_quad_rgba` (corners at `width - 1`, `height - 1`) |

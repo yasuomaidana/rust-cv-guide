@@ -1,7 +1,6 @@
 //! Features module: perspective transform, selectable FAST-9 / ORB feature detection, and BRIEF matching.
 
-use crate::{gray, marked, matched_pair, matched_shifted, straightened};
-use cvg_snippets::vis::shifted_view;
+use crate::{marked, match_readout, matched_pair, matched_shifted, shifted_pair, straightened};
 use wasm_bindgen::prelude::*;
 
 #[allow(dead_code)]
@@ -42,26 +41,9 @@ pub fn match_pair(a: &[u8], b: &[u8], w: u32, h: u32, d: u32) -> Vec<u8> {
 
 /// Text summary of FAST + BRIEF matching on the shifted view.
 #[wasm_bindgen]
-pub fn match_features_readout(
-    pixels: &[u8],
-    width: u32,
-    height: u32,
-    dx: u32,
-    dy: u32,
-    max_dist: u32,
-) -> String {
-    let left = gray(pixels, width, height);
-    let right = shifted_view(&left, dx, dy, 0);
-    let (best, pairs) = brief_match::match_two(&left, &right, 20, 250, max_dist);
-    match best {
-        Some((shift, inliers)) => {
-            format!(
-                "imageproc FAST+BRIEF: shift {shift:?}, {inliers}/{} inliers",
-                pairs.len()
-            )
-        }
-        None => "imageproc FAST+BRIEF: no matches".to_string(),
-    }
+pub fn match_features_readout(p: &[u8], w: u32, h: u32, dx: u32, dy: u32, d: u32) -> String {
+    let views = shifted_pair(p, w, h, dx, dy);
+    match_readout("imageproc FAST+BRIEF", views, d, brief_match::match_two)
 }
 
 #[cfg(test)]

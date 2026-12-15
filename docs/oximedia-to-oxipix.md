@@ -1,0 +1,123 @@
+# From oximedia to oxipix 0.2.0
+
+Ticket RUSTCVGUID-191 (pull request #76). Until this change the guide showed `oximedia-cv` 0.2.1 as the second Rust
+solution beside `image`/`imageproc`. Now `oxipix` 0.2.0 from crates.io is the second solution everywhere: the
+snippets, the live WebAssembly demos and the benchmark harness (`comparisons/opencv`). No git dependency is left
+(the branch had pinned oxipix main `95f1727` until 0.2.0 was published). `snippets` and `live` use
+`default-features = false, features = ["imgproc", "vectorize"]` (no `mosaic` any more); the harness adds `mosaic`
+and `parallel`.
+
+Timing ratios below are `oxipix_ms / opencv_ms` (or `oximedia_ms / opencv_ms`), one thread, default release build,
+320x240 or the tutorial's own picture; below 1.0 is faster than OpenCV 5.1.0. The old figures come from the catalog
+on `main` before this change (2026-12-05 run, oximedia-cv 0.2.1; three rows that oximedia did not cover were
+measured on oxipix 0.1.0). Contrast + brightness, distance transform and template matching had no second solution
+before; on 0.2.0 they measure 2.11x, 3.89x and 0.53x in the harness, without a snippet yet. The new figures come from the 2026-12-14 run on
+oxipix 0.2.0 and are **indicative**: the machine was busy (highest load average 36 during the benchmark run, 89
+during the adoption gate run). They must be confirmed on an idle machine before any perf-gap issue is closed.
+
+## Per tutorial
+
+| Tutorial | oximedia API (old) | oxipix 0.2.0 API (new) | Behaviour change | Old ratio | New ratio |
+|---|---|---|---|---|---|
+| `tutorial_gausian_median_blur_bilateral_filter` (box) | `image::BoxBlur` | `imgproc::blur::box_blur` | none | 6.64x | 0.94x |
+| same (Gaussian) | `image::GaussianBlur` | `imgproc::blur::gaussian_blur` (any sigma, window from sigma) | none | 23.68x | 1.36x |
+| same (median) | `image::MedianFilter` | `imgproc::median::median_blur` | none | 88.54x | 7.46x |
+| same (bilateral) | `image::BilateralFilter` | `imgproc::bilateral::bilateral_filter` | none | 42.27x | 3.94x |
+| `tutorial_laplace_operator` | `image::{GaussianBlur, LaplacianEdge}` | `imgproc::blur::gaussian_blur` + `imgproc::gradient::{laplacian, normalize_abs}` | none | 8.88x | 0.93x |
+| `tutorial_canny_detector` | `image::CannyEdge` | `imgproc::canny::canny` | none | 9.91x | 0.69x |
+| `tutorial_hough_lines` | `hough_transform::HoughAccumulator` + own peak suppression | `imgproc::canny::canny` + `imgproc::hough::hough_lines` | 21 lines on the sample (was 11): a different accumulator and peak rule | 6.40x | 0.59x |
+| `tutorial_hough_circle` | `hough_transform::hough_circles` | `imgproc::hough::{CircleParams, hough_circles}` (does its own edge detection) | 24 circles (was 23) | 15.91x | 0.23x |
+| `tutorial_erosion_dilatation` | `image::morph::{erode, dilate}` | `imgproc::morph::{erode, dilate}` + `imgproc::threshold::{otsu_level, threshold_binary}` | none | 327.40x | 3.45x |
+| `tutorial_opening_closing_hats` | `image::morph::{open, close, gradient, top_hat, black_hat}` | `imgproc::morph::{open, close, gradient, top_hat, black_hat}` | none | 483.79x | 2.30x |
+| `tutorial_histogram_equalization` | `image::histogram_ext::equalize_histogram` | `imgproc::equalize::equalize_hist` | none | 1.21x | 1.23x |
+| `tutorial_filter_2d` | `image::filter::ConvolutionKernel` | `imgproc::filter2d::filter2d` | none | 13.18x | 1.24x |
+| `tutorial_sobel_derivatives` | `image::SobelEdge` (with normalisation) | `imgproc::gradient::{sobel_x, sobel_y, scale_abs}` + `imgproc::arith::add_weighted` | the third picture is `addWeighted(\|gx\|, \|gy\|)` as in the OpenCV tutorial, not the gradient magnitude | 6.24x | 0.74x |
+| `tutorial_threshold_inRange` | `image::convert::rgb_to_hsv` + own range test | `imgproc::threshold::{HsvRange, in_range_hsv}` (fused) | hue is 0..255 (full range), not OpenCV's 0..180 | 3.59x | 1.96x |
+| `tutorial_pyramids` | `image::resize::{ImagePyramid, resize_image}` | `imgproc::pyramid::{pyr_down, pyr_up}` | goes down and back up (the "still working on it" note for OXI-142 is gone); `pyr_down` uses `BORDER_REFLECT_101` and is bit-exact with OpenCV | 19.27x | 0.74x |
+| `tutorial_warp_affine` | `transform::affine::{AffineTransform, warp_affine_image}` | `imgproc::warp::warp_affine` | none | 7.00x | 2.07x |
+| `tutorial_adding_images` | `interpolate` blender | `imgproc::arith::add_weighted` (with `gamma`) | none | 13.63x | 1.68x |
+| `tutorial_video_input_psnr_ssim` (PSNR) | `quality::psnr::calculate_buffer_psnr` | `imgproc::quality::psnr` | none | 2.96x | 0.12x |
+| same (SSIM) | `quality::ssim::calculate_ssim` | `imgproc::quality::ssim` | none | 35.80x | 1.58x |
+| `tutorial_feature_detection` (FAST) | `detect::corner::FastDetector` | `imgproc::features::{fast, fast9, suppress_non_max, strongest}` | `fast(image, t, true)` is exact `cv::FAST` (score and 3x3 suppression) | 13.10x | 0.17x |
+| `tutorial_feature_detection` (ORB) | `feature_extract::OrbExtractor` | missing (see below); the ORB alternative is removed | the page keeps the FAST alternative only | 1.11x | none |
+| `tutorial_feature_description` | `FastDetector` + `feature_extract::{BriefDescriptor, match_descriptors}` | `imgproc::features::{fast, brief, match_nearest, strongest}` with the shared `brief::pairs` | plain BRIEF, no orientation | 6.96x | 1.30x |
+| `tutorial_homography` | none (old figure: oxipix 0.1.0 `mosaic::unwarp_quad_rgba`) | `imgproc::warp::{homography, warp_perspective}` | the page is `w` x `h` (was `(w-1)` x `(h-1)`); mean difference to imageproc 0.0895 grey levels (was 3.5175), test bound tightened from 4.0 to 0.1 | 11.46x | 1.51x |
+| `tutorial_threshold` | none (old figure: oxipix 0.1.0) | `vectorize::otsu_threshold` | none | 5.53x | 1.09x |
+| `tutorial_find_contours` | none (old figure: oxipix 0.1.0 vectorize) | `vectorize::{trace_moore_neighbor_contours, simplify_rdp}`; the harness times `imgproc` contours with a parity digest | parity `ok` (was `n/a`) | 1.66x | 2.99x |
+
+The new snippets are `snippets/examples/oxipix_features/fast.rs` and `snippets/examples/oxipix_features/brief_match.rs`,
+with rstest tests in `snippets/tests/oxipix_features/`. The live demos have the matching `features_detect_oxipix`,
+`match_features_oxipix` and `match_pair_oxipix` exports.
+
+## Missing in oxipix 0.2.0
+
+| Feature | Needed by | Tracking |
+|---|---|---|
+| ORB (oriented FAST, rotated BRIEF, scale pyramid, Harris ranking) | `tutorial_feature_detection`, `tutorial_feature_description` | [yasuomaidana/oxipix#47](https://github.com/yasuomaidana/oxipix/issues/47), Plane OXI-143 (`oxipix_ticket` in `catalog/coverage/features.yaml`) |
+
+Checked and present, so not filed: `add_weighted` with a `gamma` term (Plane OXI-87 can be closed), a Gaussian with
+any sigma and window, Hough circles, top-hat and black-hat, histogram equalisation.
+
+Differences of convention or scope, not filed as missing features:
+
+- No whole-picture `RGB2HSV`: oxipix has a per-pixel `rgb_to_hsv_full` and the fused `in_range_hsv`; hue runs 0..255.
+- `laplacian` has no `ksize > 1`.
+- Morphology takes rectangular windows only (no cross or ellipse structuring elements).
+- PSNR and SSIM work on grey pictures (no colour variant).
+
+## Performance gaps
+
+Status in `catalog/perf_queue.yaml` after the indicative 0.2.0 run (ratios of the best build, one thread / all threads).
+The adoption rule is oxipix at most 1.05x OpenCV. **No perf-gap issue has been closed or commented on**: every
+`fixed` entry waits for an idle-machine re-run.
+
+Solved candidates (status `fixed`, pending confirmation):
+
+| Item | Issue | One thread | All threads |
+|---|---|---|---|
+| FAST detection | [#56](https://github.com/yasuomaidana/rust-cv-guide/issues/56) | 0.26x | 0.08x |
+| Pyramids | [#42](https://github.com/yasuomaidana/rust-cv-guide/issues/42) | 0.73x | 0.67x |
+| Feature description | [#66](https://github.com/yasuomaidana/rust-cv-guide/issues/66) | 0.61x | 0.73x (noisy series, default build 1.31x) |
+| PSNR | [#58](https://github.com/yasuomaidana/rust-cv-guide/issues/58) | 0.12x | 0.19x |
+| Box blur | [#51](https://github.com/yasuomaidana/rust-cv-guide/issues/51) | 0.93x | 0.51x |
+| Sobel | [#52](https://github.com/yasuomaidana/rust-cv-guide/issues/52) | 0.63x | 0.67x |
+| Hough lines | [#60](https://github.com/yasuomaidana/rust-cv-guide/issues/60) | 0.58x | 0.99x |
+
+At parity on one thread, still open because of the all-threads gap: Canny
+([#47](https://github.com/yasuomaidana/rust-cv-guide/issues/47), 0.72x / 2.15x), Laplacian
+([#54](https://github.com/yasuomaidana/rust-cv-guide/issues/54), 0.98x / 1.30x), template matching
+([#39](https://github.com/yasuomaidana/rust-cv-guide/issues/39), 0.58x / 1.15x).
+
+Undecided: find contours ([#61](https://github.com/yasuomaidana/rust-cv-guide/issues/61), 1.05x optimised build, but the
+default build is 2.98x with a relative MAD above 50 %; 2.59x on all threads).
+
+Still above 1.05x (open):
+
+| Item | Issue | One thread | All threads |
+|---|---|---|---|
+| Median filter | [#40](https://github.com/yasuomaidana/rust-cv-guide/issues/40) | 7.42x | 34.66x |
+| Distance transform | [#57](https://github.com/yasuomaidana/rust-cv-guide/issues/57) | 3.91x | 3.76x |
+| Bilateral filter | [#45](https://github.com/yasuomaidana/rust-cv-guide/issues/45) | 3.89x | 1.93x |
+| Erode | [#41](https://github.com/yasuomaidana/rust-cv-guide/issues/41) | 3.36x | 3.45x |
+| Top-hat | [#44](https://github.com/yasuomaidana/rust-cv-guide/issues/44) | 2.23x | 2.15x |
+| Rotate + scale | [#49](https://github.com/yasuomaidana/rust-cv-guide/issues/49) | 2.07x | 1.25x |
+| Contrast + brightness | [#53](https://github.com/yasuomaidana/rust-cv-guide/issues/53) | 1.77x | 5.75x |
+| addWeighted | [#50](https://github.com/yasuomaidana/rust-cv-guide/issues/50) | 1.68x | 3.05x |
+| SSIM | [#59](https://github.com/yasuomaidana/rust-cv-guide/issues/59) | 1.55x | 1.67x |
+| Perspective unwarp | [#48](https://github.com/yasuomaidana/rust-cv-guide/issues/48) | 1.48x | 2.03x |
+| Gaussian blur | [#46](https://github.com/yasuomaidana/rust-cv-guide/issues/46) | 1.34x | 1.62x |
+| HSV range mask | [#63](https://github.com/yasuomaidana/rust-cv-guide/issues/63) | 1.29x | 2.04x |
+| 2D convolution | [#55](https://github.com/yasuomaidana/rust-cv-guide/issues/55) | 1.23x | 0.42x |
+| Histogram equalisation | [#64](https://github.com/yasuomaidana/rust-cv-guide/issues/64) | 1.16x | 0.57x |
+| Otsu threshold | [#62](https://github.com/yasuomaidana/rust-cv-guide/issues/62) | 1.06x | 1.12x |
+
+`catalog/perf_gate.json` holds the indicative adoption gate run; `cvg-tools perf-gate` fails on it because of the
+open gaps above. CI does not run `perf-gate`, so this does not block the pull request; it is the measurement to
+repeat on an idle machine.
+
+## Next
+
+1. Re-run `comparisons/opencv/run.sh` and `run.sh gate` on an idle machine (load below 10).
+2. Close each perf-gap issue whose item stays at or below 1.05x, with the commit, the command and the three times.
+3. Close Plane OXI-87 (`add_weighted` with `gamma` exists).
+4. Add ORB alternatives when oxipix#47 is released.

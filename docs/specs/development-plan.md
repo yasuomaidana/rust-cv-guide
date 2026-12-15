@@ -5,7 +5,7 @@
 - The guide preserves OpenCV's **functionality**, not its API. Rust crates do not have to mirror OpenCV names or signatures.
 - **oxipix** (our own library) is the alternative crate beside `image`/`imageproc` (decided 2026-12, RUSTCVGUID-191; it replaces the earlier choice).
 - Where both implement a feature, the page shows **both solutions side by side**: code tabs and a live toggle on the same sliders. A test checks that the two agree within a stated tolerance.
-- The snippets pin a git revision of `oxipix`, with default features off (no wgpu).
+- The snippets, the live demos and the benchmark harness use the `oxipix` release from crates.io (0.2.0), with default features off (no wgpu); no git dependency. The switch from oximedia is recorded in [docs/oximedia-to-oxipix.md](../oximedia-to-oxipix.md).
 - **RustCV** is catalogued only (native camera/GUI facade, no wasm, no processing of its own).
 - Every example has a live WebAssembly demo on its page.
 

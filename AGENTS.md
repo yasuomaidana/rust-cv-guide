@@ -55,10 +55,11 @@ dendrite session checkpoint [--worktree dir] [--decision "..."]... [--next "DEN-
 ```
 
 ## Guide Parity & Incremental Benchmarks Rule
-- **Dual-solution policy**: Every new tutorial or feature must attempt both a pure-Rust (`image`/`imageproc`) solution and an `oxipix` solution side by side (sharing input parameters where comparable).
+- **Three-solution policy**: Every new tutorial or feature must attempt a pure-Rust (`image`/`imageproc`) solution and an `oxipix` solution side by side (sharing input parameters where comparable), and has an `opencv` crate tab (`snippets/examples/opencv_*`, proven by `snippets-opencv`; enforced by `cvg-tools check`).
 - **Missing feature tickets**: When `oxipix` (our own library) lacks a feature, file a request on `oxipix` via `dendrite chronos request oxipix --synapse cv-guide-oxipix` and record `oxipix_ticket: OXI-<id>` in `catalog/coverage/*.yaml` (enforced by `cvg-tools check`).
 - **Incremental performance reference**: Every new feature must run `comparisons/opencv` (`bench_cpp` + `cargo run --release`) and update `catalog/benchmarks.json` with OpenCV vs pure Rust vs `oxipix` timings (enforced by `cvg-tools check`).
-- **Divergence warnings & upstream reporting**: Any benchmark row diverging by `>= 3.0x` between Rust and `oxipix` (or `>= 20.0x` vs OpenCV) must include a root-cause `warning_note` in `catalog/benchmarks.json` (rendered automatically as a `:::warning Performance difference` admonition on the tutorial page), and a reproduction + solution issue must be filed on `oxipix`.
+- **OpenCV is the reference**: every table shows `oxipix / OpenCV` and the `opencv` crate time, coloured from the ratio: green up to 0.95x, neutral up to 1.05x, amber (warning) above that, red (danger) from 3.0x. `oxipix` is compared with the pure-Rust snippet only when the snippet is faster.
+- **Divergence warnings & upstream reporting**: A row at `>= 3.0x` of OpenCV, or whose pure-Rust snippet is `>= 3.0x` faster than `oxipix`, must include a root-cause `warning_note` in `catalog/benchmarks.json` (rendered in the tutorial page's admonitions), and a reproduction + solution issue must be filed on `oxipix`.
 
 ## Benchmark and performance audit rules
 These apply every time a tutorial, feature or function is added or changed (`comparisons/opencv/`, `PERF_QUEUE.md`, `CONTRIBUTING.md`).

@@ -3,7 +3,7 @@
 //! The queue ranks every operation where the best Rust backend is still slower than OpenCV, links each
 //! item to its tracking GitHub issue, and is rendered to `PERF_QUEUE.md` and the website.
 
-use crate::benchmarks::{BenchRow, Benchmarks, Stats, clean, load_line, valid_ticket};
+use crate::benchmarks::{BenchRow, Benchmarks, Stats, clean, fmt_ms, load_line, valid_ticket};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -62,6 +62,8 @@ pub struct Item {
     pub tutorial: String,
     pub operation: String,
     pub opencv_ms: f64,
+    /// The same call through the `opencv` crate, when the guide has an example for the row.
+    pub opencv_crate_ms: Option<f64>,
     pub best_crate: String,
     pub best_gap: f64,
     pub ms_lost: f64,
@@ -153,6 +155,7 @@ fn item(row: &BenchRow, meta: &Meta) -> Option<Item> {
         tutorial: row.tutorial.clone(),
         operation: row.operation.clone(),
         opencv_ms: fair,
+        opencv_crate_ms: row.opencv_crate_ms,
         best_crate,
         best_gap,
         ms_lost,
@@ -344,14 +347,15 @@ pub fn summary(queue: &Queue) -> String {
     let mut lines = vec![
         "## Summary by crate\n".to_string(),
         "Every operation with each crate's median time and gap to OpenCV (fresh output buffer). `opt` is the fat-LTO, native-CPU build. The ranked work list is the [performance queue](perf-queue.md).\n".into(),
-        "| Operation | OpenCV | image/imageproc | oxipix | Best gap |".into(),
-        "|---|---|---|---|---|".into(),
+        "| Operation | OpenCV (C++) | `opencv` crate | image/imageproc | oxipix | Best gap |".into(),
+        "|---|---|---|---|---|---|".into(),
     ];
     for it in queue.queue.iter().chain(&queue.at_parity) {
         lines.push(format!(
-            "| {} | {:.3} ms | {} | {} | {:.1}x |",
+            "| {} | {:.3} ms | {} | {} | {} | {:.1}x |",
             clean(&it.operation),
             it.opencv_ms,
+            fmt_ms(it.opencv_crate_ms),
             crate_cell(it, |n| n.starts_with("image")),
             crate_cell(it, |n| n == OXIPIX),
             it.best_gap

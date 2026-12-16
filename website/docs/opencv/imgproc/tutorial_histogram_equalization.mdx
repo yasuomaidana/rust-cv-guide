@@ -129,6 +129,16 @@ pub fn main() {
 
 <LiveExample fn="equalize_histogram" label="image + imageproc" alt={{fn: "equalize_oxipix", label: "oxipix"}} sample="building.jpg" params={[]} />
 
+:::note OpenCV is not run in the browser
+
+The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
+
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **Histogram equalisation:** `opencv` crate 0.268 ms, OpenCV (C++) 0.255 ms.
+
+:::
+
 Move the controls, or use your own image: both implementations run in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the `imageproc` code prints the numbers below, and a test asserts this exact text:
 
@@ -148,6 +158,14 @@ The hazy sky and the dark facade now use more of the grey range, so the structur
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Histogram equalisation | 640x480 grey | 0.266 ms | 0.359 ms | 0.327 ms | 0.91x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
+
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Histogram equalisation | 640x480 grey | 0.255 ms | 0.268 ms | 0.321 ms | <span className="perf-slower">1.26x</span> | 0.352 ms |
+
+:::warning Slower than OpenCV
+
+- **Histogram equalisation**: 1.26x of OpenCV's time. `oxipix` builds the histogram and applies the lookup table in scalar loops. The gap to `equalizeHist` has not been profiled.
+
+:::

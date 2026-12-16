@@ -180,6 +180,16 @@ pub fn main() {
 
 <LiveExample fn="morphology" label="image + imageproc" alt={{fn: "morphology_oxipix", label: "oxipix"}} sample="coins.png" params={[{name: "kind", label: "Operation", options: ["Erode", "Dilate"], value: 0}, {name: "radius", label: "Radius (window = 2r + 1)", min: 0, max: 10, step: 1, value: 2}]} />
 
+:::note OpenCV is not run in the browser
+
+The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
+
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **Erode (5x5 square, r=2):** `opencv` crate 0.014 ms, OpenCV (C++) 0.010 ms.
+
+:::
+
 Move the controls, or use your own image: both implementations run in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the code prints the numbers below, and a test asserts this exact text:
 
@@ -202,12 +212,14 @@ dilation adds about a quarter.
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Erode (5x5 square, r=2) | 384x303 grey | 0.011 ms | 0.282 ms | 0.038 ms | 0.13x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Erode (5x5 square, r=2) | 384x303 grey | 0.010 ms | 0.014 ms | 0.037 ms | <span className="perf-gap">3.70x</span> | 0.294 ms |
 
-- **Erode (5x5 square, r=2):** `oxipix::imgproc` is faster than the pure-Rust snippet here: it uses separable row and column minima, while `imageproc::morphology::erode` computes a distance transform of the mask and thresholds it.
+:::danger 3x or more slower than OpenCV
+
+- **Erode (5x5 square, r=2)**: 3.70x of OpenCV's time. `oxipix` builds each window minimum or maximum from a doubling table of whole-row passes left to the auto-vectoriser, with its own work buffers; OpenCV uses hand-written SIMD running minima and maxima (`MorphRowVec` / `MorphColumnVec`).
 
 :::

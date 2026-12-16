@@ -14,6 +14,7 @@ OpenCV tutorial: [source at 5.1.0](https://github.com/opencv/opencv/blob/5.1.0/d
 - [image](https://crates.io/crates/image)
 - [imageproc](https://crates.io/crates/imageproc)
 - [oxipix](https://crates.io/crates/oxipix)
+- [opencv](https://crates.io/crates/opencv)
 
 ## Goal
 
@@ -167,6 +168,68 @@ pub fn main() {
 ```
 
 </TabItem>
+<TabItem value="opencv" label="opencv">
+
+```rust
+//! OpenCV tutorial `tutorial_opening_closing_hats` with the `opencv` crate (calls native OpenCV).
+//! Run with `cargo run --example hats` inside `snippets-opencv`.
+
+use cvg_opencv::{gray_mat, mat_gray};
+use cvg_snippets::common::{Figure, Hats, describe, hat_figures};
+use image::GrayImage;
+use opencv::core::{Mat, Size};
+use opencv::imgproc;
+
+/// `cv::morphologyEx` with a square window of side `2 * radius + 1`.
+fn morphology(grey: &GrayImage, op: i32, radius: u8) -> GrayImage {
+    let side = 2 * i32::from(radius) + 1;
+    let kernel = imgproc::get_structuring_element_def(imgproc::MORPH_RECT, Size::new(side, side))
+        .expect("kernel");
+    let (src, mut dst) = (gray_mat(grey).expect("mat"), Mat::default());
+    imgproc::morphology_ex_def(&src, &mut dst, op, &kernel).expect("morphologyEx");
+    mat_gray(&dst).expect("image")
+}
+
+pub fn opening(grey: &GrayImage, radius: u8) -> GrayImage {
+    morphology(grey, imgproc::MORPH_OPEN, radius)
+}
+
+pub fn closing(grey: &GrayImage, radius: u8) -> GrayImage {
+    morphology(grey, imgproc::MORPH_CLOSE, radius)
+}
+
+pub fn top_hat(grey: &GrayImage, radius: u8) -> GrayImage {
+    morphology(grey, imgproc::MORPH_TOPHAT, radius)
+}
+
+pub fn black_hat(grey: &GrayImage, radius: u8) -> GrayImage {
+    morphology(grey, imgproc::MORPH_BLACKHAT, radius)
+}
+
+pub fn gradient(grey: &GrayImage, radius: u8) -> GrayImage {
+    morphology(grey, imgproc::MORPH_GRADIENT, radius)
+}
+
+/// The five operations as the shared figures code takes them.
+pub const OPS: Hats = Hats {
+    open: opening,
+    close: closing,
+    top_hat,
+    black_hat,
+    gradient,
+};
+
+/// The coin photo and the five operations on it with a 7x7 window.
+pub fn figures() -> Vec<Figure> {
+    hat_figures(&OPS)
+}
+
+pub fn main() {
+    println!("{}", describe(&figures(), 190, 150));
+}
+```
+
+</TabItem>
 </Tabs>
 
 ## Explanation
@@ -179,6 +242,16 @@ pub fn main() {
 ## Result
 
 <LiveExample fn="morph_hats" label="image + imageproc" alt={{fn: "hats_oxipix", label: "oxipix"}} sample="coins.png" params={[{name: "kind", label: "Operation", options: ["Opening", "Closing", "Top hat", "Black hat", "Gradient"], value: 2}, {name: "radius", label: "Window radius", min: 1, max: 10, step: 1, value: 3}]} />
+
+:::note OpenCV is not run in the browser
+
+The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
+
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **Top-hat morphology (7x7, r=3):** `opencv` crate 0.033 ms, OpenCV (C++) 0.028 ms.
+
+:::
 
 Move the controls, or use your own image: the code above runs in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the code prints the numbers below, and a test asserts this exact text (`oxipix` prints
@@ -205,12 +278,14 @@ gradient(190,150) = 19
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Top-hat morphology (7x7, r=3) | 384x303 grey | 0.030 ms | 0.426 ms | 0.069 ms | 0.16x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Top-hat morphology (7x7, r=3) | 384x303 grey | 0.028 ms | 0.033 ms | 0.070 ms | <span className="perf-slower">2.50x</span> | 0.412 ms |
 
-- **Top-hat morphology (7x7, r=3):** `oxipix::imgproc` is faster than the pure-Rust snippet here: its grey morphology is separable, while the `imageproc` path visits every mask offset for every pixel and subtracts through a per-pixel closure.
+:::warning Slower than OpenCV
+
+- **Top-hat morphology (7x7, r=3)**: 2.50x of OpenCV's time. `oxipix` builds each window minimum or maximum from a doubling table of whole-row passes left to the auto-vectoriser, with its own work buffers; OpenCV uses hand-written SIMD running minima and maxima (`MorphRowVec` / `MorphColumnVec`).
 
 :::

@@ -117,6 +117,39 @@ pub mod ocv_threshold;
 #[path = "../../../snippets/examples/opencv_geom/warp_affine.rs"]
 pub mod ocv_warp;
 #[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_features/brief_match.rs"]
+pub mod ocv_brief;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_edges/contours.rs"]
+pub mod ocv_contours;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_morph/distance.rs"]
+pub mod ocv_distance;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_features/fast.rs"]
+pub mod ocv_fast;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_filters/filter2d.rs"]
+pub mod ocv_filter2d;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_morph/hats.rs"]
+pub mod ocv_hats;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_geom/homography.rs"]
+pub mod ocv_homography;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_edges/hough_circle.rs"]
+pub mod ocv_hough_circle;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_edges/hough_lines.rs"]
+pub mod ocv_hough_lines;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_color/in_range.rs"]
+pub mod ocv_in_range;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_app/quality.rs"]
+pub mod ocv_quality;
+#[allow(dead_code)]
 #[path = "../../../snippets/examples/oxipix/homography.rs"]
 pub mod oxi_homography;
 
@@ -315,8 +348,9 @@ fn main() {
     let size_sweep = measure_sweep(&data, &pictures);
     let rows = benchmarks.len();
     let catalog = BenchmarkCatalog {
-        warn_ratio_threshold: 3.0,
-        opencv_warn_ratio_threshold: 20.0,
+        faster_tier: 0.95,
+        slower_tier: 1.05,
+        gap_tier: 3.0,
         environment: environment(ocv, !opt.is_empty(), max_load(load_at_start)),
         calibration: calibration(),
         benchmarks,

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [RUSTCVGUID-196] `check` fails on an implemented tutorial without an `opencv` alternative; pages with an `opencv` tab say under the live example why OpenCV does not run in the browser.
+- [RUSTCVGUID-195] OpenCV is the reference: new `tier` module; benchmark tables show the `opencv` crate and a coloured `oxipix / OpenCV` column; the `faster_tier`, `slower_tier` and `gap_tier` fields replace the old thresholds; a `warning_note` is required from 3x of OpenCV (or a pure-Rust snippet 3x faster than `oxipix`); the queue summary has an `opencv` crate column.
 - Per-section coverage files, guide bodies and `{{snippet}}` embedding, evidence rules in `check`.
 - Catalog check and page generator.
 - [RUSTCVGUID-184] `known_difference` in `catalog/perf_queue.yaml`; `cvg-tools check` fails on a benchmark row with `parity: mismatch` that has none (or no issue link); known differences are listed in `PERF_QUEUE.md`.

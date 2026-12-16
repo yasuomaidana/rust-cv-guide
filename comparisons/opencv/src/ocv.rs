@@ -35,6 +35,19 @@ rows! {
     laplace, "laplace", |a| crate::ocv_laplace::laplacian(&a.building, 1.0);
     warp, "warp_affine", |a| crate::ocv_warp::rotate_scale(&a.astronaut, 30.0, 0.6);
     pyramids, "pyramids", |a| crate::ocv_pyramids::pyramid(&a.chelsea, 3, false);
+    psnr, "psnr", |a| crate::ocv_quality::psnr(&a.building, &a.building_blur);
+    ssim, "ssim", |a| crate::ocv_quality::ssim(&a.building, &a.building_blur);
+    in_range, "threshold_inRange", |a| crate::ocv_in_range::in_range(&a.win_logo, crate::ocv_in_range::RED);
+    hats, "opening_closing_hats", |a| crate::ocv_hats::top_hat(&a.coins, 3);
+    distance, "distance_transform", |a| crate::ocv_distance::distances(&a.coins_mask, 1);
+    contours, "find_contours", |a| crate::ocv_contours::outlines(&a.invoice_mask, 2.0);
+    filter2d, "filter_2d", |a| crate::ocv_filter2d::box_filter(&a.chelsea, 5);
+    hough_lines, "hough_lines", |a| crate::ocv_hough_lines::lines(&a.building, 150);
+    hough_circle, "hough_circle", |a| crate::ocv_hough_circle::circles(&a.coins, 15.0, 40.0, 25);
+    fast, "feature_detection_fast", |a| crate::ocv_fast::keypoints(&a.building, 30, usize::MAX);
+    orb, "feature_detection_orb", |a| crate::ocv_fast::orb_keypoints(&a.building, 20, 250);
+    brief, "feature_description", |a| crate::ocv_brief::match_two(&a.building, &a.building_shift, 20, 250, 32);
+    homography, "homography", |a| crate::ocv_homography::unwarp(&a.invoice_photo, &a.quad);
 }
 
 /// The number of threads OpenCV uses unless told otherwise.

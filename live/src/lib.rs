@@ -7,7 +7,8 @@
 use cvg_snippets::common::{
     FeatureAlgorithm, Outlines, draw_outlines, draw_points, ink_mask, invoice_quad,
 };
-use cvg_snippets::vis::{ConsensusResult, draw_matches, shifted_view};
+use cvg_snippets::rotate::{match_turned, rotated_view};
+use cvg_snippets::vis::{Matcher, draw_matches, shifted_view};
 use image::{DynamicImage, GrayImage, RgbImage};
 
 mod app;
@@ -120,8 +121,6 @@ fn straightened(
     rgba(unwarp(&photo, &invoice_quad(width, height, shrink)))
 }
 
-type Matcher = fn(&GrayImage, &GrayImage, u8, usize, u32) -> ConsensusResult;
-
 /// The grey picture and a cropped copy of it shifted by `(dx, dy)`.
 fn shifted_pair(
     pixels: &[u8],
@@ -183,6 +182,37 @@ fn matched_pair(
     rgba(draw_matches(&left, &right, &pairs, (width, height)))
 }
 
+/// The picture and its copy turned by `degrees` side by side, with the matches `matcher` finds: green where the
+/// turn sends their first point, red elsewhere.
+fn matched_turned(
+    pixels: &[u8],
+    width: u32,
+    height: u32,
+    degrees: f32,
+    max_dist: u32,
+    matcher: Matcher,
+) -> Vec<u8> {
+    let left = gray(pixels, width, height);
+    let (_, pairs) = match_turned(&left, degrees, matcher, (20, 250, max_dist));
+    let right = rotated_view(&left, degrees);
+    rgba(draw_matches(&left, &right, &pairs, (width, height)))
+}
+
+/// One line on how many matches against the copy turned by `degrees` land where the turn puts them.
+fn turn_readout(
+    label: &str,
+    grey: &GrayImage,
+    degrees: f32,
+    max_dist: u32,
+    matcher: Matcher,
+) -> String {
+    let (correct, pairs) = match_turned(grey, degrees, matcher, (20, 250, max_dist));
+    format!(
+        "{label}: {correct}/{} matches where the turn puts them",
+        pairs.len()
+    )
+}
+
 #[cfg(test)]
 mod testing {
     use super::rgba;
@@ -197,5 +227,19 @@ mod testing {
     pub fn assert_picture(output: &[u8]) {
         assert_eq!(output.len(), (SIDE * SIDE * 4) as usize);
         assert!(output.as_chunks::<4>().0.iter().all(|p| p[3] == 255));
+    }
+
+    /// A turned-view export and its readout run on the flat test picture, where nothing matches.
+    pub fn assert_turned(
+        picture: fn(&[u8], u32, u32, f32, u32) -> Vec<u8>,
+        readout: fn(&[u8], u32, u32, f32, u32) -> String,
+        label: &str,
+    ) {
+        assert_picture(&picture(&pixels(), SIDE, SIDE, 30.0, 32));
+        let text = readout(&pixels(), SIDE, SIDE, 30.0, 32);
+        assert_eq!(
+            text,
+            format!("{label}: 0/0 matches where the turn puts them")
+        );
     }
 }

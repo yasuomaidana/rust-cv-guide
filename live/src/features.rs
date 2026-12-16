@@ -1,6 +1,9 @@
 //! Features module: perspective transform, selectable FAST-9 / ORB feature detection, and BRIEF matching.
 
-use crate::{marked, match_readout, matched_pair, matched_shifted, shifted_pair, straightened};
+use crate::{
+    gray, marked, match_readout, matched_pair, matched_shifted, matched_turned, shifted_pair,
+    straightened, turn_readout,
+};
 use wasm_bindgen::prelude::*;
 
 #[allow(dead_code)]
@@ -46,6 +49,25 @@ pub fn match_features_readout(p: &[u8], w: u32, h: u32, dx: u32, dy: u32, d: u32
     match_readout("imageproc FAST+BRIEF", views, d, brief_match::match_two)
 }
 
+/// FAST-9 + BRIEF matches against a copy turned by `degrees` (green = where the turn puts them, red = wrong).
+#[wasm_bindgen]
+pub fn match_turned(p: &[u8], w: u32, h: u32, degrees: f32, d: u32) -> Vec<u8> {
+    matched_turned(p, w, h, degrees, d, brief_match::match_two)
+}
+
+/// Text summary of FAST + BRIEF matching on the turned view.
+#[wasm_bindgen]
+pub fn match_turned_readout(p: &[u8], w: u32, h: u32, degrees: f32, d: u32) -> String {
+    let grey = gray(p, w, h);
+    turn_readout(
+        "imageproc FAST+BRIEF",
+        &grey,
+        degrees,
+        d,
+        brief_match::match_two,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,5 +101,10 @@ mod tests {
         }
         let textured = crate::rgba(img);
         assert!(match_features_readout(&textured, 64, 64, 2, 2, 32).contains("inliers"));
+    }
+
+    #[test]
+    fn matching_runs_on_a_turned_view() {
+        crate::testing::assert_turned(match_turned, match_turned_readout, "imageproc FAST+BRIEF");
     }
 }

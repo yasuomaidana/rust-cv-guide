@@ -13,7 +13,7 @@ The rule: within 1.5x of OpenCV, or less than 0.2 ms apart, stay in Rust; up to 
 | PSNR | 640x480 grey | 0.02 ms (oxipix) | 0.03 ms | 0.7x | Rust only |
 | SSIM (11x11 Gaussian) | 640x480 grey | 5.56 ms (oxipix, threads) | 3.36 ms | 1.7x | Rust first; call OpenCV for this step if it is your bottleneck |
 | FAST-9 corners (t=30, 3x3 non-max suppression, uncapped) | 868x600 grey | 0.08 ms (oxipix, threads) | 0.63 ms | 0.1x | Rust only |
-| Oriented keypoints (t=30, max=250) | 868x600 grey | 2.24 ms (imageproc) | 4.78 ms | 0.5x | Rust only |
+| ORB detect, no descriptors (250 features, 8 levels, scale 1.2, FAST t=20, 31x31 patch) | 868x600 grey | 2.24 ms (imageproc) | 4.78 ms | 0.5x | Rust only |
 | FAST + BRIEF matching (t=20, 250 kp, up to 32 bits) | 868x600 vs 856x593 grey | 1.10 ms (oxipix, threads) | 2.38 ms | 0.5x | Rust only |
 | Perspective unwarp (4-point quad) | 640x480 RGB | 0.25 ms (oxipix, threads) | 0.20 ms | 1.3x | Rust only |
 | Otsu binary threshold | 384x303 grey | 0.04 ms (oxipix) | 0.04 ms | 0.9x | Rust only |

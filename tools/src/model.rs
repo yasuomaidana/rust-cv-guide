@@ -66,6 +66,16 @@ pub struct Alternative {
     pub crate_name: String,
     /// Name of `snippets/examples/<snippet>.rs` (`<group>/<name>`) that uses it.
     pub snippet: String,
+    /// Title of its code tab when one crate has several alternatives; the crate name otherwise.
+    #[serde(default)]
+    pub label: Option<String>,
+}
+
+impl Alternative {
+    /// Title (and value) of the alternative's code tab.
+    pub fn tab(&self) -> &str {
+        self.label.as_deref().unwrap_or(&self.crate_name)
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -183,6 +193,7 @@ pub(crate) mod fixtures {
             alternatives: vec![Alternative {
                 crate_name: alt_crate.into(),
                 snippet: snippet.into(),
+                label: None,
             }],
             ..full_entry(Status::Covered)
         }

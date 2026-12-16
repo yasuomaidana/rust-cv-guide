@@ -15,3 +15,4 @@
 - [RUSTCVGUID-189] `choose` module (recommendation page); native `opencv_*` examples are proven by `snippets-opencv` (manifest plus tests) instead of the live crate.
 - [RUSTCVGUID-191] Row fields `oxipix_next_*` are now `oxipix_*`, the environment field is `oxipix_source`, and the queue, summary table and benchmark pages have one `oxipix` backend.
 - [RUSTCVGUID-191] `environment.max_load_average` is rendered as a "Machine load" line on the benchmarks page and in `PERF_QUEUE.md`; at 10 or more it says the numbers are indicative only.
+- [RUSTCVGUID-198] Coverage alternatives take an optional `label`, the title of their code tab; `check` fails when two alternatives of one tutorial would share a tab title.

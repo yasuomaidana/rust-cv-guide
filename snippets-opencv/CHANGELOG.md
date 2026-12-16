@@ -4,6 +4,10 @@ All notable changes to this crate are documented here, in the [Keep a Changelog]
 
 ## [Unreleased]
 
+### Changed
+
+- [RUSTCVGUID-198] `oxipix` 0.2.1 (was 0.2.0), the version the rest of the guide uses.
+
 ### Added
 
 - [RUSTCVGUID-189] The guide's tutorials with the `opencv` crate (0.102, against OpenCV 5.1): smoothing, Canny, Sobel,

@@ -1,8 +1,8 @@
 //! Where the `oxipix` dependency comes from, read from the lock file so that `Cargo.toml` stays the only
 //! place that names it.
 
-/// The resolved `oxipix` package as `<version> (<source>)`, for example `0.2.0 (crates.io)` or
-/// `0.2.0 (git+<url>?rev=..#<commit>)`, or `unknown`.
+/// The resolved `oxipix` package as `<version> (<source>)`, for example `0.2.1 (crates.io)` or
+/// `0.2.1 (git+<url>?rev=..#<commit>)`, or `unknown`.
 pub fn oxipix() -> String {
     describe(include_str!("../Cargo.lock"))
 }
@@ -36,15 +36,15 @@ mod tests {
 
     #[rstest]
     #[case(
-        "[[package]]\nname = \"oxipix\"\nversion = \"0.2.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
-        "0.2.0 (crates.io)"
+        "[[package]]\nname = \"oxipix\"\nversion = \"0.2.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+        "0.2.1 (crates.io)"
     )]
     #[case(
         "[[package]]\nname = \"oxipix\"\nversion = \"0.1.0\"\nsource = \"git+https://x/oxipix?rev=a#abc\"\n",
         "0.1.0 (git+https://x/oxipix?rev=a#abc)"
     )]
     #[case(
-        "[[package]]\nname = \"oxipix-core\"\nversion = \"0.2.0\"\n",
+        "[[package]]\nname = \"oxipix-core\"\nversion = \"0.2.1\"\n",
         "unknown"
     )]
     fn describes_the_oxipix_entry(#[case] lock: &str, #[case] expected: &str) {

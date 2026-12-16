@@ -16,7 +16,7 @@ Not affiliated with OpenCV. The content is original; links go to docs.opencv.org
 | `.github/dendrite/directives.toml` | Quality policy enforced by CI and agents |
 
 Planned: `catalog/` (OpenCV tree and coverage status), `tools/` (catalog checks), `snippets/` (compiled examples),
-`comparisons/opencv/` (benchmarks). [docs/oximedia-to-oxipix.md](docs/oximedia-to-oxipix.md) records the move of the second Rust solution to oxipix 0.2.0. See [PERF_QUEUE.md](PERF_QUEUE.md) for the ranked list of operations where Rust is slower than OpenCV, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
+`comparisons/opencv/` (benchmarks). [docs/oximedia-to-oxipix.md](docs/oximedia-to-oxipix.md) records the move of the second Rust solution to oxipix (0.2.0, now 0.2.1 with ORB). See [PERF_QUEUE.md](PERF_QUEUE.md) for the ranked list of operations where Rust is slower than OpenCV, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
 
 ## Develop
 

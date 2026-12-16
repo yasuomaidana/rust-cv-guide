@@ -1,6 +1,6 @@
 //! OpenCV tutorial `tutorial_feature_description` with `oxipix`: FAST-9 keypoints, 256-bit BRIEF descriptors and
-//! brute-force Hamming matching (`fast`, `brief`, `match_nearest`). `oxipix` 0.2.0 has no ORB (no orientation, no
-//! scale pyramid, OXI-143), so like the `imageproc` version this matches translated views, not rotated or scaled ones.
+//! brute-force Hamming matching (`fast`, `brief`, `match_nearest`). There is no orientation and no scale pyramid, so
+//! like the `imageproc` version this matches translated views, not turned or scaled ones (`orb_match` does).
 //! Run with `cargo run -p cvg-snippets --example oxipix_brief_match`.
 
 use cvg_snippets::brief::{fits, pairs};

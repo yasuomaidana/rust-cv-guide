@@ -1,6 +1,6 @@
 //! OpenCV tutorial `tutorial_feature_detection` with `oxipix`: FAST-9 corners, the same as `cv::FAST` with
-//! non-max suppression, and the strongest `max` of them. `oxipix` 0.2.0 has no ORB (no orientation, no scale
-//! pyramid, OXI-143), so its "descriptor-ready" keypoints are FAST-9 corners far enough from the border for BRIEF.
+//! non-max suppression, and the strongest `max` of them. Its "descriptor-ready" keypoints are FAST-9 corners far
+//! enough from the border for BRIEF, without an orientation; `orb` gives oriented keypoints over a scale pyramid.
 //! Run with `cargo run -p cvg-snippets --example oxipix_fast`.
 
 use cvg_snippets::brief::fits;

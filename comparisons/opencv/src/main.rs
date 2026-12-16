@@ -2,6 +2,7 @@
 
 mod cases_basic;
 mod cases_imgproc;
+mod chain;
 mod gate;
 mod measure;
 mod ocv;
@@ -332,6 +333,10 @@ fn main() {
             Path::new(&arg_or(&args, 2, "./gate_cpp")),
             &arg_or(&args, 3, "../../catalog/perf_gate.json"),
         );
+        return;
+    }
+    if args.get(1).map(String::as_str) == Some("chain") {
+        chain::run();
         return;
     }
     let out_path = arg_or(&args, 2, "../../catalog/benchmarks.json");

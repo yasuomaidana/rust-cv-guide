@@ -30,6 +30,10 @@ It writes measured median wall-clock timings (excluding image decode and fixture
 
 The row digests compare each side with its own decoded input, and `bench.cpp` decodes the JPEG photos with OpenCV's `imread` while the Rust side uses `image`, so counts can differ by a few (FAST on `building.jpg`: 2091 for OpenCV, 2095 for `oxipix`). `src/parity.rs` (run by `cargo test`) removes that variable: it gives OpenCV, through the `opencv` crate, the very same pixels and requires `pyramid::pyr_down` and `pyramid::pyr_up` to be bit-exact (grey and colour), `features::fast` to return the same corners and responses as `cv::FAST(TYPE_9_16, nonmax)`, and `contours::find_contours` to find as many borders as `findContours(RETR_LIST)` and keep as many outlines after `approxPolyDP`.
 
+## GPU chains (`./run.sh chain`)
+
+`src/chain/` runs 1 to 16 3x3 filters or perspective warps on RGBA pictures four ways (`oxipix` on all threads, OpenCV on all threads, one GPU call per step, a resident `GpuChain`) and prints the tables of the website's "When the GPU wins" page. `cargo test chain::` checks that the four compute the same picture. It needs a GPU and a load average under 10.
+
 ## The adoption gate (`./run.sh gate`)
 
 oxipix [ADR-0006](https://github.com/yasuomaidana/oxipix/blob/main/docs/adr/0006-adoption-gate.md) ships an operation only if `r = oxipix / OpenCV <= 1.05` at small (256x256), medium (1920x1080) and large (3840x2160) pictures, in two modes: one thread against `cv::setNumThreads(1)` (process CPU time), and all threads (`parallel`) against OpenCV's default threads (wall clock).

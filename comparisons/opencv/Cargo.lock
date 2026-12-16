@@ -1123,6 +1123,7 @@ checksum = "42d6ecffce8a74055bf762cc2e8a78f9bfc7958b0003503a2afb8c3af9a529e6"
 dependencies = [
  "image",
  "oxipix-core",
+ "oxipix-gpu",
  "oxipix-imgproc",
  "thiserror",
 ]

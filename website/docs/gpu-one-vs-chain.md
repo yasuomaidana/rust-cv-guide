@@ -70,47 +70,44 @@ pub fn gpu_chain(ctx: &GpuContext, input: &RgbaImage, ops: &[Op]) -> Result<Rgba
     chain.run(&ctx.upload(input)?)?.download::<Rgba<u8>>()
 }
 
-/// `cv::filter2D` and `cv::warpPerspective` with the same borders and interpolation, on OpenCV's default threads.
+/// A row-major 3x3 matrix as a `Mat`.
+fn matrix(values: &[f32; 9]) -> CvResult<Mat> {
+    Mat::from_slice_2d(&values.chunks(3).collect::<Vec<_>>())
+}
+
+/// `cv::filter2D` or `cv::warpPerspective` with the same borders and interpolation as the other arms.
+fn opencv_step(image: &Mat, op: &Op) -> CvResult<Mat> {
+    let mut next = Mat::default();
+    match op {
+        Op::Filter(kernel) => {
+            let (kernel, anchor) = (matrix(kernel)?, Point::new(-1, -1));
+            imgproc::filter_2d(image, &mut next, -1, &kernel, anchor, 0.0, BORDER_REPLICATE)?;
+        }
+        Op::Warp(inv_h) => {
+            let flags = imgproc::INTER_LINEAR | imgproc::WARP_INVERSE_MAP;
+            let (size, white) = (image.size()?, Scalar::all(255.0));
+            imgproc::warp_perspective(
+                image,
+                &mut next,
+                &matrix(inv_h)?,
+                size,
+                flags,
+                BORDER_CONSTANT,
+                white,
+                AlgorithmHint::ALGO_HINT_DEFAULT,
+            )?;
+        }
+    }
+    Ok(next)
+}
+
+/// The same operations in OpenCV, on its default threads.
 pub fn opencv(input: &RgbaImage, ops: &[Op]) -> CvResult<Mat> {
     let (width, height) = (input.width() as i32, input.height() as i32);
     let flat = Mat::new_rows_cols_with_data(height, width * 4, input.as_raw())?;
-    let mut image = flat.reshape(4, height)?.try_clone()?;
-    for op in ops {
-        let mut next = Mat::default();
-        match op {
-            Op::Filter(kernel) => {
-                let kernel = Mat::from_slice_2d(&kernel.chunks(3).collect::<Vec<_>>())?;
-                let anchor = Point::new(-1, -1);
-                imgproc::filter_2d(
-                    &image,
-                    &mut next,
-                    -1,
-                    &kernel,
-                    anchor,
-                    0.0,
-                    BORDER_REPLICATE,
-                )?;
-            }
-            Op::Warp(matrix) => {
-                let matrix = Mat::from_slice_2d(&matrix.chunks(3).collect::<Vec<_>>())?;
-                let flags = imgproc::INTER_LINEAR | imgproc::WARP_INVERSE_MAP;
-                let (size, white) = (image.size()?, Scalar::all(255.0));
-                let hint = AlgorithmHint::ALGO_HINT_DEFAULT;
-                imgproc::warp_perspective(
-                    &image,
-                    &mut next,
-                    &matrix,
-                    size,
-                    flags,
-                    BORDER_CONSTANT,
-                    white,
-                    hint,
-                )?;
-            }
-        }
-        image = next;
-    }
-    Ok(image)
+    let image = flat.reshape(4, height)?.try_clone()?;
+    ops.iter()
+        .try_fold(image, |image, op| opencv_step(&image, op))
 }
 ```
 

@@ -2,7 +2,7 @@
 //! kernels where picture size and threads change which backend is fastest.
 
 use crate::op_closures;
-use crate::oxi::{self, rotation_map};
+use crate::oxi::rotation_map;
 use crate::spec::{Assets, BenchSpec, Ops};
 use image::{GrayImage, RgbImage, imageops};
 use imageproc::filter::bilateral::{GaussianEuclideanColorDistance, bilateral_filter};
@@ -103,9 +103,8 @@ pub fn collect(pictures: &[Picture]) -> Vec<BenchSpec<'_>> {
                     None,
                     (k.imageproc)(p)
                 );
-                let (op, digest) = (k.oxipix)(p);
-                spec.with_oxipix((oxi::on_threads(oxi::Threads::One, op), digest))
-                    .with_oxipix_mt(oxi::on_threads(oxi::Threads::All, (k.oxipix)(p).0))
+                spec.with_oxipix((k.oxipix)(p))
+                    .with_oxipix_mt((k.oxipix)(p).0)
                     .with_ocv(
                         crate::ocv::on_threads(
                             Some(1),

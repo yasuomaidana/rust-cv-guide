@@ -7,7 +7,7 @@ import TabItem from '@theme/TabItem';
 
 **Status:** partial
 
-**Reason:** Still-image PSNR (by hand and by oxipix) and SSIM (oxipix); no video capture or frame-by-frame comparison
+**Reason:** Still-image PSNR (by hand and by oxipix) and SSIM (oxipix); the live view scores camera or video frames against a blurred copy; no video reading or writing in Rust and no comparison of two videos
 
 OpenCV tutorial: [source at 5.1.0](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/app/video_input_psnr_ssim.markdown).
 
@@ -303,7 +303,7 @@ pub fn main() {
 
 ## Result
 
-<LiveExample fn="degraded" label="Blurred copy" readout={{fn: "quality_pure_rust", label: "image (pure Rust)"}} altReadout={{fn: "quality_oxipix", label: "oxipix"}} sample="building.jpg" params={[{name: "sigma", label: "Blur σ", min: 0.5, max: 8, step: 0.5, value: 2}]} />
+<LiveExample fn="degraded" label="Blurred copy" readout={{fn: "quality_pure_rust", label: "image (pure Rust)"}} altReadout={{fn: "quality_oxipix", label: "oxipix"}} sample="building.jpg" video params={[{name: "sigma", label: "Blur σ", min: 0.5, max: 8, step: 0.5, value: 2}]} />
 
 :::note OpenCV is not run in the browser
 
@@ -316,7 +316,10 @@ Measured natively (see [Performance comparison](#performance-comparison)):
 
 :::
 
-Move the control, or use your own image: both implementations run and are timed separately in your browser as WebAssembly. For the sample photo and the
+Move the control, or use your own image: both implementations run and are timed separately in your browser as WebAssembly.
+The page opens on a still picture. **Video file** and **Camera** feed it frames instead: each frame is blurred and scored like the picture, as the
+OpenCV tutorial does for its two videos, and the timings are per frame. Your browser decodes the video (the Rust code only sees pixels), slow frames are
+skipped, and nothing leaves the page. For the sample photo and the
 settings this page starts with, both crates print the numbers below, and a test asserts this exact text:
 
 ```text

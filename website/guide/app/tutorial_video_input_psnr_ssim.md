@@ -27,9 +27,12 @@ contrast and how they vary together, and averages the result, from 0 to 1 (1 mea
 
 ## Result
 
-<LiveExample fn="degraded" label="Blurred copy" readout={{fn: "quality_pure_rust", label: "image (pure Rust)"}} altReadout={{fn: "quality_oxipix", label: "oxipix"}} sample="building.jpg" params={[{name: "sigma", label: "Blur σ", min: 0.5, max: 8, step: 0.5, value: 2}]} />
+<LiveExample fn="degraded" label="Blurred copy" readout={{fn: "quality_pure_rust", label: "image (pure Rust)"}} altReadout={{fn: "quality_oxipix", label: "oxipix"}} sample="building.jpg" video params={[{name: "sigma", label: "Blur σ", min: 0.5, max: 8, step: 0.5, value: 2}]} />
 
-Move the control, or use your own image: both implementations run and are timed separately in your browser as WebAssembly. For the sample photo and the
+Move the control, or use your own image: both implementations run and are timed separately in your browser as WebAssembly.
+The page opens on a still picture. **Video file** and **Camera** feed it frames instead: each frame is blurred and scored like the picture, as the
+OpenCV tutorial does for its two videos, and the timings are per frame. Your browser decodes the video (the Rust code only sees pixels), slow frames are
+skipped, and nothing leaves the page. For the sample photo and the
 settings this page starts with, both crates print the numbers below, and a test asserts this exact text:
 
 ```text

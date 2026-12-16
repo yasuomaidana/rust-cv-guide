@@ -2,6 +2,7 @@
 
 mod cases_basic;
 mod cases_imgproc;
+mod chain;
 mod gate;
 mod measure;
 mod ocv;
@@ -84,47 +85,23 @@ use measure::{Digest, calibration};
 #[path = "../../../snippets/examples/opencv_core/adding_images.rs"]
 pub mod ocv_adding;
 #[allow(dead_code)]
-#[path = "../../../snippets/examples/opencv_filters/canny.rs"]
-pub mod ocv_canny;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/opencv_color/equalize.rs"]
-pub mod ocv_equalize;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/opencv_morph/erosion.rs"]
-pub mod ocv_erosion;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/opencv_filters/laplace.rs"]
-pub mod ocv_laplace;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/opencv_core/basic_linear_transform.rs"]
-pub mod ocv_linear;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/opencv_geom/pyramids.rs"]
-pub mod ocv_pyramids;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/opencv_filters/smoothing.rs"]
-pub mod ocv_smoothing;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/opencv_filters/sobel.rs"]
-pub mod ocv_sobel;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/opencv_geom/template_matching.rs"]
-pub mod ocv_template;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/opencv_color/threshold.rs"]
-pub mod ocv_threshold;
-#[allow(dead_code)]
-#[path = "../../../snippets/examples/opencv_geom/warp_affine.rs"]
-pub mod ocv_warp;
-#[allow(dead_code)]
 #[path = "../../../snippets/examples/opencv_features/brief_match.rs"]
 pub mod ocv_brief;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_filters/canny.rs"]
+pub mod ocv_canny;
 #[allow(dead_code)]
 #[path = "../../../snippets/examples/opencv_edges/contours.rs"]
 pub mod ocv_contours;
 #[allow(dead_code)]
 #[path = "../../../snippets/examples/opencv_morph/distance.rs"]
 pub mod ocv_distance;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_color/equalize.rs"]
+pub mod ocv_equalize;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_morph/erosion.rs"]
+pub mod ocv_erosion;
 #[allow(dead_code)]
 #[path = "../../../snippets/examples/opencv_features/fast.rs"]
 pub mod ocv_fast;
@@ -147,8 +124,32 @@ pub mod ocv_hough_lines;
 #[path = "../../../snippets/examples/opencv_color/in_range.rs"]
 pub mod ocv_in_range;
 #[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_filters/laplace.rs"]
+pub mod ocv_laplace;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_core/basic_linear_transform.rs"]
+pub mod ocv_linear;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_geom/pyramids.rs"]
+pub mod ocv_pyramids;
+#[allow(dead_code)]
 #[path = "../../../snippets/examples/opencv_app/quality.rs"]
 pub mod ocv_quality;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_filters/smoothing.rs"]
+pub mod ocv_smoothing;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_filters/sobel.rs"]
+pub mod ocv_sobel;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_geom/template_matching.rs"]
+pub mod ocv_template;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_color/threshold.rs"]
+pub mod ocv_threshold;
+#[allow(dead_code)]
+#[path = "../../../snippets/examples/opencv_geom/warp_affine.rs"]
+pub mod ocv_warp;
 #[allow(dead_code)]
 #[path = "../../../snippets/examples/oxipix/homography.rs"]
 pub mod oxi_homography;
@@ -332,6 +333,10 @@ fn main() {
             Path::new(&arg_or(&args, 2, "./gate_cpp")),
             &arg_or(&args, 3, "../../catalog/perf_gate.json"),
         );
+        return;
+    }
+    if args.get(1).map(String::as_str) == Some("chain") {
+        chain::run();
         return;
     }
     let out_path = arg_or(&args, 2, "../../catalog/benchmarks.json");

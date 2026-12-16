@@ -2,7 +2,7 @@
 title: Does the GPU help?
 ---
 
-Short answer: not enough to chase. On the reference machine the multi-threaded CPU kernels are as fast as or faster than the GPU for the operations that exist on both, and OpenCV on all threads is faster still.
+Short answer: **not for one operation, yes for a long chain of them.** For a single call the multi-threaded CPU kernels are mostly as fast as or faster than the GPU. When many operations are stacked on a picture that stays on the GPU, the GPU chain wins: see [When the GPU wins: one operation vs a chain](gpu-one-vs-chain.md), with code and numbers. This page covers the single calls.
 
 The `oxipix` crate has a `gpu` feature (wgpu compute shaders) with a 3x3 filter and a perspective warp. The `gpu_vs_threads` example in the `oxipix` repository times them, **including upload and readback**, against the `imgproc` kernels of the same crate on one thread and on all threads, on RGBA pictures of three sizes (`cargo run --release --example gpu_vs_threads --features gpu,parallel`). Two runs on an Apple M-series chip with 8 cores, in milliseconds:
 
@@ -18,6 +18,10 @@ What it shows:
 - Against **all** CPU threads the picture changes: the threaded filter beats the GPU at every size, and the GPU warp is ahead by only 1.1x to 1.4x at medium and big sizes.
 - OpenCV on all threads does the same warp in about 0.5 ms (medium) and 1.9 ms (big), several times faster than the GPU path, and its OpenCL path is not used by the guide's `Mat` examples. See [Threads and picture size](threads-and-size.md).
 
-Apple silicon shares memory between the CPU and the GPU, which makes the transfers cheap; on a machine with a discrete GPU the transfers cost more and the GPU wins less. A GPU is worth considering when many operations are chained on the device without reading back in between, which these single-call numbers do not measure.
+Apple silicon shares memory between the CPU and the GPU, which makes the transfers cheap; on a machine with a discrete GPU the transfers cost more and the GPU wins less.
 
-Because of this the guide does not port more kernels to the GPU. The decision rule was to port a kernel only if it beats the best CPU backend on all threads at two megapixels or more, transfers included, and none of the measured ones does clearly enough.
+## Stacking operations changes the answer
+
+Sixteen 3x3 filters or warps on a resident picture pay one upload and one readback instead of sixteen. In an [informative measurement](gpu-one-vs-chain.md) the chain beat both `oxipix` and OpenCV on all threads from 8 operations on, at all three sizes. Those numbers come from a busy machine and still [need a quiet run](https://github.com/yasuomaidana/rust-cv-guide/issues/83).
+
+For single operations the guide does not port more kernels to the GPU. The decision rule was to port a kernel only if it beats the best CPU backend on all threads at two megapixels or more, transfers included, and none of the measured single calls does clearly enough.

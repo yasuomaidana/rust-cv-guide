@@ -1067,9 +1067,9 @@ dependencies = [
 
 [[package]]
 name = "oxipix"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6a5ba54577d1cb4949cc430a4a5b9a291b15bce457afb0732f70a661b53a348c"
+checksum = "00495b4774b9c41181e908e8c45d8cb62dbdbaf14f5c1f785e257d508b10dd2a"
 dependencies = [
  "image",
  "oxipix-gpu",
@@ -1079,9 +1079,9 @@ dependencies = [
 
 [[package]]
 name = "oxipix-core"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "870fcea47fc646f5e35e40191312aaa726883d8184cbe521d1196eee53f9ef8d"
+checksum = "b12fc3f083cc579a25d80e50af0b9c1fe7e916762885d3c46cbf09b3b24f0994"
 dependencies = [
  "image",
  "rayon",
@@ -1089,9 +1089,9 @@ dependencies = [
 
 [[package]]
 name = "oxipix-gpu"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a3dcebc94589df0ef13207d5cec2227c17a62ce35288bbd72280ce0953259c07"
+checksum = "f11fa33861dac393e2932e4e172063aa7d54d7a278edee3f34a3d3ef4f1d476c"
 dependencies = [
  "bytemuck",
  "futures-channel",
@@ -1104,9 +1104,9 @@ dependencies = [
 
 [[package]]
 name = "oxipix-imgproc"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2b10fec03a3b211c5ea5bf3d56febdaad417cce427f1f834e8fd1cb828b24b32"
+checksum = "179634fe403c8c9876564e9fa724a22bdc36b579f02d5b4af1d967b18e100de5"
 dependencies = [
  "image",
  "num-complex",
@@ -1117,12 +1117,13 @@ dependencies = [
 
 [[package]]
 name = "oxipix-mosaic"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "44d4b4c1474fd30b11b30ea5df5618bd7b741a3d1009b75df3b8eaf71d4d3b4c"
+checksum = "42d6ecffce8a74055bf762cc2e8a78f9bfc7958b0003503a2afb8c3af9a529e6"
 dependencies = [
  "image",
  "oxipix-core",
+ "oxipix-gpu",
  "oxipix-imgproc",
  "thiserror",
 ]

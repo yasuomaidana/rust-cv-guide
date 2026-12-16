@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [RUSTCVGUID-200] A test keeps the code on the GPU chain page equal to the compiled file.
 - [RUSTCVGUID-196] `check` fails on an implemented tutorial without an `opencv` alternative; pages with an `opencv` tab say under the live example why OpenCV does not run in the browser.
 - [RUSTCVGUID-195] OpenCV is the reference: new `tier` module; benchmark tables show the `opencv` crate and a coloured `oxipix / OpenCV` column; the `faster_tier`, `slower_tier` and `gap_tier` fields replace the old thresholds; a `warning_note` is required from 3x of OpenCV (or a pure-Rust snippet 3x faster than `oxipix`); the queue summary has an `opencv` crate column.
 - Per-section coverage files, guide bodies and `{{snippet}}` embedding, evidence rules in `check`.

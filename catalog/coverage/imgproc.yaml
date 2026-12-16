@@ -14,25 +14,25 @@ tutorials:
   tutorial_hitOrMiss: {status: unreviewed, crates: []}
   tutorial_canny_detector: {status: covered, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_edges/canny, alternatives: [{crate: oxipix, snippet: oxipix/canny}, {crate: opencv, snippet: opencv_filters/canny}]}
   tutorial_copyMakeBorder: {status: unreviewed, crates: []}
-  tutorial_distance_transform: {status: covered, crates: [image, imageproc], oxipix_ticket: OXI-91, snippet: imgproc_morph/distance}
-  tutorial_filter_2d: {status: covered, crates: [image, imageproc, oxipix], snippet: imgproc_filters/filter2d, alternatives: [{crate: oxipix, snippet: oxipix_imgproc/filter2d}]}
-  tutorial_hough_circle: {status: partial, crates: [image, oxipix], snippet: oxipix/hough_circles, reason: "imageproc has no circle Hough transform, so only oxipix is shown; it follows the gradient method with one set of settings (no HOUGH_GRADIENT_ALT)"}
-  tutorial_hough_lines: {status: partial, crates: [image, imageproc, oxipix], snippet: imgproc_edges/hough_lines, alternatives: [{crate: oxipix, snippet: oxipix/hough_lines}], reason: "Standard Hough transform only; no probabilistic HoughLinesP with segments"}
+  tutorial_distance_transform: {status: covered, crates: [image, imageproc, opencv], oxipix_ticket: OXI-91, snippet: imgproc_morph/distance, alternatives: [{crate: opencv, snippet: opencv_morph/distance}]}
+  tutorial_filter_2d: {status: covered, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_filters/filter2d, alternatives: [{crate: oxipix, snippet: oxipix_imgproc/filter2d}, {crate: opencv, snippet: opencv_filters/filter2d}]}
+  tutorial_hough_circle: {status: partial, crates: [image, oxipix, opencv], snippet: oxipix/hough_circles, reason: "imageproc has no circle Hough transform, so only oxipix is shown; it follows the gradient method with one set of settings (no HOUGH_GRADIENT_ALT)", alternatives: [{crate: opencv, snippet: opencv_edges/hough_circle}]}
+  tutorial_hough_lines: {status: partial, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_edges/hough_lines, alternatives: [{crate: oxipix, snippet: oxipix/hough_lines}, {crate: opencv, snippet: opencv_edges/hough_lines}], reason: "Standard Hough transform only; no probabilistic HoughLinesP with segments"}
   tutorial_laplace_operator: {status: covered, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_filters/laplace, alternatives: [{crate: oxipix, snippet: oxipix/laplacian}, {crate: opencv, snippet: opencv_filters/laplace}]}
   tutorial_remap: {status: unreviewed, crates: []}
   tutorial_sobel_derivatives: {status: covered, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_filters/sobel, alternatives: [{crate: oxipix, snippet: oxipix_imgproc/sobel}, {crate: opencv, snippet: opencv_filters/sobel}]}
   tutorial_warp_affine: {status: partial, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_geom/warp_affine, alternatives: [{crate: oxipix, snippet: oxipix_imgproc/warp_affine}, {crate: opencv, snippet: opencv_geom/warp_affine}], reason: "Rotation and scaling about the centre; the three-point getAffineTransform demo is not shown"}
   tutorial_motion_deblur_filter: {status: unreviewed, crates: []}
-  tutorial_opening_closing_hats: {status: covered, crates: [image, imageproc, oxipix], snippet: imgproc_morph/hats, alternatives: [{crate: oxipix, snippet: oxipix/morphology}]}
+  tutorial_opening_closing_hats: {status: covered, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_morph/hats, alternatives: [{crate: oxipix, snippet: oxipix/morphology}, {crate: opencv, snippet: opencv_morph/hats}]}
   tutorial_out_of_focus_deblur_filter: {status: unreviewed, crates: []}
   tutorial_periodic_noise_removing_filter: {status: unreviewed, crates: []}
   tutorial_pyramids: {status: covered, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_geom/pyramids, alternatives: [{crate: oxipix, snippet: oxipix_imgproc/pyramids}, {crate: opencv, snippet: opencv_geom/pyramids}]}
   tutorial_random_generator_and_text: {status: unreviewed, crates: []}
   tutorial_bounding_rects_circles: {status: unreviewed, crates: []}
   tutorial_bounding_rotated_ellipses: {status: unreviewed, crates: []}
-  tutorial_find_contours: {status: partial, crates: [image, imageproc, oxipix], snippet: imgproc_edges/contours, alternatives: [{crate: oxipix, snippet: oxipix/contours}], reason: "Outer borders and simplification only; no retrieval modes or chain-approximation flags"}
+  tutorial_find_contours: {status: partial, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_edges/contours, alternatives: [{crate: oxipix, snippet: oxipix/contours}, {crate: opencv, snippet: opencv_edges/contours}], reason: "Outer borders and simplification only; no retrieval modes or chain-approximation flags"}
   tutorial_hull: {status: unreviewed, crates: []}
   tutorial_moments: {status: unreviewed, crates: []}
   tutorial_point_polygon_test: {status: unreviewed, crates: []}
   tutorial_threshold: {status: covered, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_color/threshold, alternatives: [{crate: oxipix, snippet: oxipix_imgproc/threshold}, {crate: opencv, snippet: opencv_color/threshold}]}
-  tutorial_threshold_inRange: {status: covered, crates: [image, oxipix], snippet: imgproc_color/in_range, alternatives: [{crate: oxipix, snippet: oxipix_imgproc/in_range}]}
+  tutorial_threshold_inRange: {status: covered, crates: [image, oxipix, opencv], snippet: imgproc_color/in_range, alternatives: [{crate: oxipix, snippet: oxipix_imgproc/in_range}, {crate: opencv, snippet: opencv_color/in_range}]}

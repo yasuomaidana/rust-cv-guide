@@ -12,7 +12,7 @@ imageproc = { version = "0.27", default-features = false }
 # This workspace is excluded from the guide's root workspace, so bumping it cannot break the guide's own builds.
 oxipix = { version = "0.2.1", default-features = false, features = ["imgproc", "mosaic", "parallel"] }
 rayon = "1"
-opencv = { version = "0.102", default-features = false, features = ["imgproc", "geometry", "features"] }
+opencv = { version = "0.102", default-features = false, features = ["imgproc", "geometry", "features", "xfeatures2d"] }
 cvg-opencv = { path = "../../snippets-opencv" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

@@ -88,16 +88,9 @@ static cv::Mat asset(const std::string& dir, const std::string& name, int flags)
     return m;
 }
 
+// `cv::PSNR`, capped at 100 dB for identical pictures as OpenCV's tutorial does.
 static double opencv_psnr(const cv::Mat& a, const cv::Mat& b) {
-    cv::Mat s1;
-    cv::absdiff(a, b, s1);
-    s1.convertTo(s1, CV_32F);
-    s1 = s1.mul(s1);
-    cv::Scalar s = cv::sum(s1);
-    double sse = s[0] + s[1] + s[2];
-    if (sse <= 1e-10) return 100.0;
-    double mse = sse / static_cast<double>(a.channels() * a.total());
-    return 10.0 * std::log10((255.0 * 255.0) / mse);
+    return std::min(cv::PSNR(a, b), 100.0);
 }
 
 static double opencv_ssim(const cv::Mat& i1, const cv::Mat& i2) {
@@ -285,8 +278,8 @@ static void run_features(Bench& b, const Assets& a) {
     b.push("feature_detection_fast", 30, [&] { kps.clear(); fast->detect(a.building, kps); });
     b.set_count_digest("feature_detection_fast", kps.size());
     auto orb = cv::ORB::create(250);
-    cv::Mat desc;
-    b.push("feature_detection_orb", 20, [&] { kps.clear(); orb->detectAndCompute(a.building, cv::noArray(), kps, desc); });
+    // Detection only: the Rust row finds oriented keypoints and computes no descriptors.
+    b.push("feature_detection_orb", 20, [&] { kps.clear(); orb->detect(a.building, kps); });
     b.set_count_digest("feature_detection_orb", kps.size());
     // FAST (non-max suppression on) + 256-bit BRIEF + Hamming matching: the pipeline every Rust backend runs.
     auto fast20 = cv::FastFeatureDetector::create(20, true);

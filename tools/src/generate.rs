@@ -1,6 +1,7 @@
 //! The pages of implemented tutorials, and the roadmap that lists everything else.
 
 use crate::benchmarks::{self, Benchmarks};
+use crate::check::OPENCV;
 use crate::model::{Catalog, Coverage, Entry, Sources, Status, Tutorial};
 use crate::roadmap;
 use std::collections::BTreeSet;
@@ -30,6 +31,7 @@ pub fn pages(
         let path = format!("docs/opencv/{}/{}.mdx", t.section, t.id);
         let entry = coverage.tutorials.get(&t.id);
         let body = render_body(&format!("{}/{}", t.section, t.id), entry, sources);
+        let body = with_browser_note(body, entry, &t.id, bench);
         let perf = benchmarks::tutorial_section(&t.id, bench);
         out.push(item_page(path, t, entry, &body, &perf));
     }
@@ -112,6 +114,49 @@ fn render_body(key: &str, entry: Option<&Entry>, sources: &Sources) -> String {
     };
     let code = snippet_markup(entry, sources);
     format!("\n{}\n", body.replace("{{snippet}}", &code).trim_end())
+}
+
+/// Says why the live view has no OpenCV column, under the last live example of a page that has an `opencv` tab.
+fn with_browser_note(body: String, entry: Option<&Entry>, id: &str, bench: &Benchmarks) -> String {
+    let has_opencv = entry.is_some_and(|e| e.alternatives.iter().any(|a| a.crate_name == OPENCV));
+    let end = body
+        .rfind("<LiveExample")
+        .and_then(|start| body[start..].find("/>").map(|at| start + at + 2));
+    match end {
+        Some(end) if has_opencv => {
+            let mut out = body;
+            out.insert_str(end, &browser_note(id, bench));
+            out
+        }
+        _ => body,
+    }
+}
+
+fn browser_note(id: &str, bench: &Benchmarks) -> String {
+    let times: Vec<String> = bench
+        .benchmarks
+        .iter()
+        .filter(|r| r.tutorial == id && r.opencv_crate_ms.is_some())
+        .map(|r| {
+            format!(
+                "- **{}:** `opencv` crate {}, OpenCV (C++) {}.",
+                r.operation,
+                benchmarks::fmt_ms(r.opencv_crate_ms),
+                benchmarks::fmt_ms(r.opencv_ms)
+            )
+        })
+        .collect();
+    let measured = if times.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "\n\nMeasured natively (see [Performance comparison](#performance-comparison)):\n\n{}",
+            times.join("\n")
+        )
+    };
+    format!(
+        "\n\n:::note OpenCV is not run in the browser\n\nThe live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.{measured}\n\n:::"
+    )
 }
 
 /// MDX imports for the tabs, needed only on pages that show alternatives.
@@ -256,6 +301,40 @@ mod tests {
     #[test]
     fn no_entry_means_no_code() {
         assert_eq!(snippet_markup(None, &sources()), "");
+    }
+
+    #[rstest]
+    #[case("opencv", Some(1.5), true, true)]
+    #[case("opencv", None, true, false)]
+    #[case("oxipix", Some(1.5), false, false)]
+    fn the_browser_note_follows_the_live_example(
+        #[case] alternative: &str,
+        #[case] crate_ms: Option<f64>,
+        #[case] noted: bool,
+        #[case] timed: bool,
+    ) {
+        let bench = Benchmarks {
+            benchmarks: vec![crate::benchmarks::BenchRow {
+                tutorial: "t".into(),
+                operation: "Blur".into(),
+                opencv_crate_ms: crate_ms,
+                opencv_ms: Some(1.0),
+                ..Default::default()
+            }],
+            ..Benchmarks::default()
+        };
+        let entry = entry_with_alternative(alternative, "alt/blend");
+        let body = "A\n<LiveExample fn=\"f\" />\nB".to_string();
+        let out = with_browser_note(body.clone(), Some(&entry), "t", &bench);
+        assert_eq!(
+            out.contains("/>\n\n:::note OpenCV is not run"),
+            noted,
+            "{out}"
+        );
+        assert_eq!(out.contains("`opencv` crate 1.500 ms"), timed, "{out}");
+        assert!(out.ends_with("\nB"));
+        let none = with_browser_note("no live".into(), Some(&entry), "t", &bench);
+        assert_eq!(none, "no live");
     }
 
     #[test]

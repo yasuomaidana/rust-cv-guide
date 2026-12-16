@@ -212,6 +212,16 @@ pub fn main() {
 
 <LiveExample fn="binarize" label="image + imageproc" alt={{fn: "binarize_oxipix", label: "oxipix (Otsu + modes)"}} sample="coins.png" params={[{name: "kind", label: "Type", options: ["Binary", "Binary inverted", "Truncate", "To zero", "To zero inverted", "Binary at Otsu level"], value: 5}, {name: "level", label: "Level (ignored for Otsu)", min: 0, max: 255, step: 1, value: 100}]} />
 
+:::note OpenCV is not run in the browser
+
+The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
+
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **Otsu binary threshold:** `opencv` crate 0.035 ms, OpenCV (C++) 0.030 ms.
+
+:::
+
 Move the controls, or use your own image: both implementations run in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the code prints the numbers below, and a test asserts this exact text:
 
@@ -234,6 +244,14 @@ The background pixel sits below both levels, so the binary results are 0 and `To
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Otsu binary threshold | 384x303 grey | 0.035 ms | 0.049 ms | 0.037 ms | 0.76x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
+
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Otsu binary threshold | 384x303 grey | 0.030 ms | 0.035 ms | 0.036 ms | <span className="perf-slower">1.20x</span> | 0.045 ms |
+
+:::warning Slower than OpenCV
+
+- **Otsu binary threshold**: 1.20x of OpenCV's time. `oxipix` and OpenCV both build a histogram first; OpenCV then applies a SIMD compare (`thresh.cpp`). The gap is a few microseconds and has not been profiled.
+
+:::

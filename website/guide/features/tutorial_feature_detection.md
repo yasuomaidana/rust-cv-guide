@@ -73,6 +73,6 @@ angles = 0 to 359 degrees
 | `cv::BFMatcher(NORM_HAMMING).match(..)` | `imageproc::binary_descriptors::match_binary_descriptors` |
 | `cv::drawKeypoints` | `common::draw_points`, a few lines |
 
-The ORB row of the performance table below times full ORB (`detectAndCompute`) in OpenCV and `oxipix`, which find the
-same keypoints and descriptor bytes. `imageproc` has no ORB, so its column times the much lighter `oriented_fast`
-(one level, threshold 30, no descriptors): it is not the same work, and only the `oxipix` and OpenCV times compare.
+The ORB row of the performance table below times ORB detection without descriptors (`detect`) in OpenCV and
+`oxipix`, which find the same keypoints. `imageproc` has no ORB, so its column times the much lighter `oriented_fast`
+(one level, threshold 30, no pyramid): it is not the same work, and only the `oxipix` and OpenCV times compare.

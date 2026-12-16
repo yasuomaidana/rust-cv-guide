@@ -242,6 +242,16 @@ pub fn main() {
 
 <LiveExample fn="find_patch" label="Relit copy (green = cut, red = match, inset = template)" alt={{fn: "find_patch_scores", label: "Match score map (bright = best)"}} readout={{fn: "find_patch_readout", label: "Match"}} sample="chelsea.png" samples={[{file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coins.png", label: "Coins"}, {file: "astronaut.png", label: "Astronaut"}, {file: "invoice.png", label: "Invoice"}, {file: "building.jpg", label: "Building"}]} selectableRegion={{width: 40, height: 40}} params={[{name: "method", label: "Method", options: ["Squared error", "Squared error (normalised)", "Cross-correlation", "Cross-correlation (normalised)"], value: 3}, {name: "brighten", label: "Brightness shift", min: 0, max: 100, step: 5, value: 50}, {name: "masked", label: "Mask", options: ["Full rectangle", "Circular mask"], value: 0}]} />
 
+:::note OpenCV is not run in the browser
+
+The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
+
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **Template match (TM_SQDIFF):** `opencv` crate 1.649 ms, OpenCV (C++) 1.628 ms.
+
+:::
+
 Drag a rectangle (or click to recenter) directly on the **Input** photo to select any template patch, click **Reset region** to return to the centre patch, or switch between **Squared error** and **Cross-correlation (normalised)** and drag **Brightness shift** to see raw error and raw correlation drift while normalised cross-correlation keeps the red box aligned on the green cut and shows a sharp bright peak in the score map. For `chelsea.png` and the default settings (`size = 40`, `brighten = 50`), the code prints the numbers below, and a test asserts this exact text:
 
 ```text
@@ -265,12 +275,14 @@ ccorr_normed_masked = (204, 100)
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Template match (TM_SQDIFF) | 451x300 vs 40x40 grey | 1.926 ms | 123.779 ms | 1.134 ms | 0.01x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Template match (TM_SQDIFF) | 451x300 vs 40x40 grey | 1.628 ms | 1.649 ms | 1.067 ms | <span className="perf-faster">0.66x</span> | 121.218 ms |
 
-- **Template match (TM_SQDIFF):** imageproc template matching evaluates every window directly, O(W*H*w*h), while `oxipix::imgproc::template` and OpenCV correlate in the frequency domain (OXI-92).
+:::tip Faster than OpenCV
+
+- **Template match (TM_SQDIFF)**: 0.66x of OpenCV's time.
 
 :::

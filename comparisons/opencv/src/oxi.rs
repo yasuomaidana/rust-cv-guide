@@ -52,13 +52,9 @@ pub(crate) fn orb_params() -> orb::OrbParams {
     }
 }
 
-/// `detectAndCompute` with [`orb_params`]: the keypoints, after computing their descriptors as OpenCV's timed
-/// call does (kept from being optimised away).
+/// `detect` with [`orb_params`]: the keypoints only, as OpenCV's timed `orb->detect` call in `bench.cpp`.
 fn orb_keypoints(image: &image::GrayImage) -> Vec<orb::KeyPoint> {
-    let (keypoints, descriptors) =
-        orb::orb_detect_and_compute(image, &orb_params()).expect("OpenCV's ORB parameters");
-    std::hint::black_box(descriptors);
-    keypoints
+    orb::orb_detect(image, &orb_params()).expect("OpenCV's ORB parameters")
 }
 
 /// Descriptors of the `max` strongest corners that leave room for the BRIEF patch, with their positions.

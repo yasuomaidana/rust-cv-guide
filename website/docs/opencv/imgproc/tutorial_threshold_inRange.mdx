@@ -13,6 +13,7 @@ OpenCV tutorial: [source at 5.1.0](https://github.com/opencv/opencv/blob/5.1.0/d
 
 - [image](https://crates.io/crates/image)
 - [oxipix](https://crates.io/crates/oxipix)
+- [opencv](https://crates.io/crates/opencv)
 
 ## Goal
 
@@ -202,6 +203,82 @@ pub fn main() {
 ```
 
 </TabItem>
+<TabItem value="opencv" label="opencv">
+
+```rust
+//! OpenCV tutorial `tutorial_threshold_inRange` with the `opencv` crate (calls native OpenCV).
+//! Run with `cargo run --example in_range` inside `snippets-opencv`.
+
+use cvg_opencv::{mat_gray, rgb_mat};
+use image::{GrayImage, RgbImage};
+use opencv::core::{Mat, Scalar};
+use opencv::{core, imgproc};
+
+/// Hues in degrees from `low` to `high` (`low > high` wraps through red), at least `saturation` saturated and
+/// `value` bright (both 0 to 1).
+#[derive(Clone, Copy, Debug)]
+pub struct Range {
+    pub low: f32,
+    pub high: f32,
+    pub saturation: f32,
+    pub value: f32,
+}
+
+/// The red pane of the logo, as in the other versions.
+pub const RED: Range = Range {
+    low: 345.0,
+    high: 15.0,
+    saturation: 0.5,
+    value: 0.4,
+};
+
+/// 0 to 1 on the 0 to 255 scale of `COLOR_RGB2HSV_FULL`.
+fn level(x: f32) -> f64 {
+    f64::from((x * 255.0).round())
+}
+
+/// `cv::inRange` for hues `low..=high` in degrees.
+fn between(hsv: &Mat, low: f32, high: f32, range: Range) -> Mat {
+    let lower = Scalar::new(
+        level(low / 360.0),
+        level(range.saturation),
+        level(range.value),
+        0.0,
+    );
+    let upper = Scalar::new(level(high / 360.0), 255.0, 255.0, 0.0);
+    let mut out = Mat::default();
+    core::in_range(hsv, &lower, &upper, &mut out).expect("inRange");
+    out
+}
+
+/// `cv::cvtColor` to HSV then `cv::inRange`: 255 where the pixel is in the range, 0 elsewhere.
+pub fn in_range(input: &RgbImage, range: Range) -> GrayImage {
+    let mut hsv = Mat::default();
+    let src = rgb_mat(input).expect("mat");
+    imgproc::cvt_color_def(&src, &mut hsv, imgproc::COLOR_RGB2HSV_FULL).expect("cvtColor");
+    let mask = if range.low <= range.high {
+        between(&hsv, range.low, range.high, range)
+    } else {
+        let mut both = Mat::default();
+        core::bitwise_or_def(
+            &between(&hsv, range.low, 360.0, range),
+            &between(&hsv, 0.0, range.high, range),
+            &mut both,
+        )
+        .expect("or");
+        both
+    };
+    mat_gray(&mask).expect("image")
+}
+
+pub fn main() {
+    let photo = cvg_snippets::common::sample("WindowsLogo.jpg");
+    let kept = in_range(&photo, RED).iter().filter(|v| **v > 0).count();
+    println!("in range = {kept} of {}", photo.width() * photo.height());
+}
+```
+
+</TabItem>
 </Tabs>
 
 ## Explanation
@@ -214,6 +291,16 @@ pub fn main() {
 ## Result
 
 <LiveExample fn="colour_range" label="image (pure Rust)" alt={{fn: "colour_range_oxipix", label: "oxipix"}} sample="WindowsLogo.jpg" params={[{name: "low", label: "Hue from (degrees)", min: 0, max: 360, step: 1, value: 345}, {name: "high", label: "Hue to (degrees)", min: 0, max: 360, step: 1, value: 15}, {name: "saturation", label: "Saturation at least", min: 0, max: 1, step: 0.05, value: 0.5}, {name: "value", label: "Value at least", min: 0, max: 1, step: 0.05, value: 0.4}]} />
+
+:::note OpenCV is not run in the browser
+
+The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
+
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **HSV red range mask:** `opencv` crate 0.130 ms, OpenCV (C++) 0.125 ms.
+
+:::
 
 Try hue 100 to 140 for the green pane or 190 to 230 for the blue one. Move the controls, or use your own image: both implementations run in your browser as WebAssembly. For the sample photo and the settings this page starts with, the pure-Rust code prints the numbers
 below, and a test asserts this exact text:
@@ -236,6 +323,20 @@ green pane (190,95) = [0, 0, 0]
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| HSV red range mask | 320x240 RGB | 0.145 ms | 0.243 ms | 0.350 ms | 1.44x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
+
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| HSV red range mask | 320x240 RGB | 0.125 ms | 0.130 ms | 0.261 ms | <span className="perf-slower">2.09x</span> | 0.195 ms |
+
+:::warning Slower than OpenCV
+
+- **HSV red range mask**: 2.09x of OpenCV's time. `oxipix` converts and tests one pixel at a time; OpenCV runs `cvtColor` and `inRange` as SIMD passes.
+
+:::
+
+:::info Pure Rust is faster here
+
+- **HSV red range mask:** the pure-Rust snippet is 1.3x faster than `oxipix` here.
+
+:::

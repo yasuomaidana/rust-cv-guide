@@ -89,9 +89,9 @@ items:
   psnr:
     plane: "RUSTCVGUID-177"
     issue: "https://github.com/yasuomaidana/rust-cv-guide/issues/58"
-    status: "fixed"
-    root_cause: "OpenCV computes PSNR with `absdiff`, a float conversion, a multiply and `sum`, each a SIMD pass. The Rust version converts through `Pixel` iterators and accumulates in f64 with bounds checks."
-    fix_target: "oxipix wave 3: single fused pass over two slices accumulating integer squared differences. Implemented and benchmarked in https://github.com/yasuomaidana/oxipix/pull/7 (released in oxipix 0.2.0). oxipix 0.2.1 (crates.io), indicative run of 2026-12-15 (highest load average 37): 0.12x of OpenCV on one thread, 0.17x on all threads. Looks solved: indicative 0.2.1 run, load 37; confirm on an idle machine before closing the issue."
+    status: "researched"
+    root_cause: "`cv::PSNR` computes the squared error in one hand-written SIMD pass. `oxipix` sums the squared differences in a plain block loop and leaves vectorisation to the compiler."
+    fix_target: "Explicit SIMD accumulation in `oxipix` `color::quality::mse`. The fused single pass of https://github.com/yasuomaidana/oxipix/pull/7 (released in oxipix 0.2.0, unchanged in 0.2.1) beat the earlier hand-written `absdiff` / `sum` chain (0.12x), but that chain is not `cv::PSNR`; measured 2026-12-15 against `cv::PSNR`: 1.38x of OpenCV on one thread (0.018 ms against 0.013 ms)."
   pyramids:
     plane: "RUSTCVGUID-161"
     issue: "https://github.com/yasuomaidana/rust-cv-guide/issues/42"

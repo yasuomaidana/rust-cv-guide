@@ -191,6 +191,16 @@ pub fn main() {
 
 <LiveExample fn="rotate_scale" label="image + imageproc" alt={{fn: "rotate_scale_oxipix", label: "oxipix"}} sample="astronaut.png" params={[{name: "degrees", label: "Rotation (degrees, clockwise)", min: -180, max: 180, step: 1, value: 30}, {name: "scale", label: "Scale", min: 0.2, max: 2, step: 0.05, value: 0.6}]} />
 
+:::note OpenCV is not run in the browser
+
+The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
+
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **Rotate 30 deg + scale 0.6:** `opencv` crate 0.291 ms, OpenCV (C++) 0.264 ms.
+
+:::
+
 Move the controls, or use your own image: both implementations run in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the `imageproc` code prints the numbers below, and a test asserts this exact text:
 
@@ -213,12 +223,14 @@ both(300,200) = [224, 215, 215]
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Rotate 30 deg + scale 0.6 | 512x512 RGB | 0.295 ms | 2.817 ms | 0.643 ms | 0.23x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Rotate 30 deg + scale 0.6 | 512x512 RGB | 0.264 ms | 0.291 ms | 0.637 ms | <span className="perf-slower">2.41x</span> | 2.546 ms |
 
-- **Rotate 30 deg + scale 0.6:** `oxipix::imgproc` is faster than the pure-Rust snippet here: it warps pixel slices, while the snippet evaluates the transform and an f32 bilinear sample per pixel through generic accessors.
+:::warning Slower than OpenCV
+
+- **Rotate 30 deg + scale 0.6**: 2.41x of OpenCV's time. `oxipix` locates each source position in `f32` and gathers the four neighbours with scalar loads before blending on vectors; OpenCV's remap is hand-vectorised.
 
 :::

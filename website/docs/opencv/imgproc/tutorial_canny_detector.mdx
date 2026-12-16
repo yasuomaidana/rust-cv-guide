@@ -157,6 +157,16 @@ pub fn main() {
 
 <LiveExample fn="edges" label="image + imageproc" alt={{fn: "edges_oxipix", label: "oxipix"}} sample="building.jpg" params={[{name: "low", label: "Low threshold", min: 0, max: 255, step: 1, value: 50}, {name: "high", label: "High threshold", min: 0, max: 255, step: 1, value: 150}]} />
 
+:::note OpenCV is not run in the browser
+
+The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
+
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **Gaussian blur + Canny (50/150):** `opencv` crate 2.252 ms, OpenCV (C++) 2.278 ms.
+
+:::
+
 Move the controls, or use your own image: the code above runs in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the code prints the numbers below, and a test asserts this exact text:
 
@@ -177,12 +187,14 @@ The window edges and floor lines come out as thin connected curves, and the smoo
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Gaussian blur + Canny (50/150) | 640x480 grey | 3.747 ms | 20.178 ms | 1.990 ms | 0.10x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Gaussian blur + Canny (50/150) | 640x480 grey | 2.278 ms | 2.252 ms | 1.787 ms | <span className="perf-faster">0.78x</span> | 17.670 ms |
 
-- **Gaussian blur + Canny (50/150):** `oxipix::imgproc` is faster than the pure-Rust snippet here: it uses an integer Sobel and direction test, while `imageproc::edges::canny` computes `atan2` for every pixel on f32 images.
+:::tip Faster than OpenCV
+
+- **Gaussian blur + Canny (50/150)**: 0.78x of OpenCV's time.
 
 :::

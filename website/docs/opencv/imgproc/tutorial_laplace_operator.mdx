@@ -187,6 +187,16 @@ pub fn main() {
 
 <LiveExample fn="laplace" label="image + imageproc" alt={{fn: "laplace_oxipix", label: "oxipix"}} sample="building.jpg" params={[{name: "sigma", label: "Blur σ", min: 0.5, max: 4, step: 0.5, value: 1}]} />
 
+:::note OpenCV is not run in the browser
+
+The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
+
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **Gaussian blur + Laplacian edge:** `opencv` crate 0.763 ms, OpenCV (C++) 0.737 ms.
+
+:::
+
 Move the control, or use your own image: the code above runs in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the `imageproc` code prints the numbers below, and a test asserts this exact text
 (`oxipix` prints `38` for the edge pixel):
@@ -206,12 +216,8 @@ edges(430,300) = 40
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Gaussian blur + Laplacian edge | 640x480 grey | 1.030 ms | 3.855 ms | 0.798 ms | 0.21x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
-
-- **Gaussian blur + Laplacian edge:** `oxipix::imgproc` is faster than the pure-Rust snippet here: its Laplacian and normalisation work on slices, while the snippet uses the generic clamped 3x3 path and a per-pixel normalisation.
-
-:::
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Gaussian blur + Laplacian edge | 640x480 grey | 0.737 ms | 0.763 ms | 0.746 ms | 1.01x | 3.465 ms |

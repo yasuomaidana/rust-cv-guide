@@ -7,9 +7,10 @@ description = "The guide's tutorials with the `opencv` crate (needs a native Ope
 
 [dependencies]
 image = { version = "0.25", default-features = false }
-opencv = { version = "0.102", default-features = false, features = ["imgproc", "geometry"] }
+opencv = { version = "0.102", default-features = false, features = ["imgproc", "geometry", "features", "xfeatures2d"] }
 
 [dev-dependencies]
+oxipix = { version = "0.2.1", default-features = false, features = ["imgproc", "vectorize"] }
 cvg-snippets = { path = "../snippets" }
 imageproc = { version = "0.27", default-features = false }
 rstest = "0.29"
@@ -63,5 +64,49 @@ path = "../snippets/examples/opencv_core/basic_linear_transform.rs"
 [[example]]
 name = "erosion"
 path = "../snippets/examples/opencv_morph/erosion.rs"
+
+[[example]]
+name = "quality"
+path = "../snippets/examples/opencv_app/quality.rs"
+
+[[example]]
+name = "in_range"
+path = "../snippets/examples/opencv_color/in_range.rs"
+
+[[example]]
+name = "hats"
+path = "../snippets/examples/opencv_morph/hats.rs"
+
+[[example]]
+name = "distance"
+path = "../snippets/examples/opencv_morph/distance.rs"
+
+[[example]]
+name = "contours"
+path = "../snippets/examples/opencv_edges/contours.rs"
+
+[[example]]
+name = "filter2d"
+path = "../snippets/examples/opencv_filters/filter2d.rs"
+
+[[example]]
+name = "hough_lines"
+path = "../snippets/examples/opencv_edges/hough_lines.rs"
+
+[[example]]
+name = "hough_circles"
+path = "../snippets/examples/opencv_edges/hough_circle.rs"
+
+[[example]]
+name = "fast"
+path = "../snippets/examples/opencv_features/fast.rs"
+
+[[example]]
+name = "brief_match"
+path = "../snippets/examples/opencv_features/brief_match.rs"
+
+[[example]]
+name = "homography"
+path = "../snippets/examples/opencv_geom/homography.rs"
 
 [workspace]

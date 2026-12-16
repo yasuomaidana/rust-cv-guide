@@ -214,6 +214,17 @@ fn the_orb_row_counts_the_keypoints_opencv_finds(assets: &'static Assets) {
     assert_eq!(count, Some((theirs, 1)));
 }
 
+/// The row times detection only, as `bench.cpp`'s `orb->detect` and the `opencv` crate row do: `orb::orb_detect`
+/// finds the keypoints `cv::ORB::detect` finds, at the same positions.
+#[rstest]
+fn the_orb_row_detects_what_cv_orb_detect_finds(assets: &Assets) {
+    let p = crate::oxi::orb_params();
+    let theirs = crate::ocv_fast::orb_keypoints(&assets.building, p.fast_threshold, p.n_features);
+    let ours = orb::orb_detect(&assets.building, &p).expect("ORB");
+    let ours: Vec<(f32, f32)> = ours.iter().map(|k| (k.x, k.y)).collect();
+    assert_eq!(ours, theirs);
+}
+
 #[test]
 fn the_orb_row_label_states_the_work_opencv_and_oxipix_do() {
     let p = crate::oxi::orb_params();

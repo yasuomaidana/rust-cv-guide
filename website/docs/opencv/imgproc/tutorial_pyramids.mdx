@@ -165,6 +165,16 @@ pub fn main() {
 
 <LiveExample fn="pyramid" label="image + imageproc" alt={{fn: "pyramid_oxipix", label: "oxipix"}} sample="chelsea.png" params={[{name: "levels", label: "Levels", min: 1, max: 4, step: 1, value: 2}, {name: "back", label: "Result", options: ["Down only (smaller, top left)", "Down then back up (blurred)"], value: 0}]} />
 
+:::note OpenCV is not run in the browser
+
+The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
+
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **3-level pyrDown:** `opencv` crate 0.051 ms, OpenCV (C++) 0.045 ms.
+
+:::
+
 Move the controls, or use your own image: both implementations run in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the `imageproc` code prints the numbers below, and a test asserts this exact text:
 
@@ -190,12 +200,14 @@ sizes = 451x300, 226x150, 113x75, 57x38, 456x304
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| 3-level pyrDown | 451x300 RGB | 0.048 ms | 2.233 ms | 0.040 ms | 0.02x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| 3-level pyrDown | 451x300 RGB | 0.045 ms | 0.051 ms | 0.039 ms | <span className="perf-faster">0.87x</span> | 1.827 ms |
 
-- **3-level pyrDown:** `oxipix::imgproc` is faster than the pure-Rust snippet here: it only computes the kept rows and columns of a 5-tap blur, while the snippet blurs every pixel in f32 and discards three quarters.
+:::tip Faster than OpenCV
+
+- **3-level pyrDown**: 0.87x of OpenCV's time.
 
 :::

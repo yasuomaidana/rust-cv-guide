@@ -185,6 +185,16 @@ pub fn main() {
 
 <LiveExample fn="sobel_gradient" label="image + imageproc" alt={{fn: "sobel_oxipix", label: "oxipix"}} sample="building.jpg" params={[{name: "kind", label: "Output", options: ["x derivative", "y derivative", "Combined gradient"], value: 2}]} />
 
+:::note OpenCV is not run in the browser
+
+The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
+
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **Sobel X derivative:** `opencv` crate 0.156 ms, OpenCV (C++) 0.143 ms.
+
+:::
+
 Move the controls, or use your own image: both implementations run in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the `imageproc` code prints the numbers below, and a test asserts this exact text:
 
@@ -211,12 +221,14 @@ This point lies on a horizontal ledge: the x derivative is small and the y deriv
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Sobel X derivative | 640x480 grey | 0.171 ms | 4.530 ms | 0.103 ms | 0.02x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Sobel X derivative | 640x480 grey | 0.143 ms | 0.156 ms | 0.097 ms | <span className="perf-faster">0.68x</span> | 3.923 ms |
 
-- **Sobel X derivative:** `oxipix::imgproc` is faster than the pure-Rust snippet here: it filters slices directly, while `imageproc::gradients::horizontal_sobel` uses a generic clamped 3x3 filter and the snippet then normalises per pixel.
+:::tip Faster than OpenCV
+
+- **Sobel X derivative**: 0.68x of OpenCV's time.
 
 :::

@@ -66,8 +66,9 @@ pub struct BenchRow {
 /// Complete serialized benchmark catalog written to `catalog/benchmarks.json`.
 #[derive(Debug, Serialize)]
 pub struct BenchmarkCatalog {
-    pub warn_ratio_threshold: f64,
-    pub opencv_warn_ratio_threshold: f64,
+    pub faster_tier: f64,
+    pub slower_tier: f64,
+    pub gap_tier: f64,
     pub environment: Environment,
     /// Probe-overhead floor: empty closure and allocate-and-drop per input size, in milliseconds.
     pub calibration: BTreeMap<String, f64>,

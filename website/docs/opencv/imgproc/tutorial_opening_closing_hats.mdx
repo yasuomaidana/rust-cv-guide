@@ -205,12 +205,14 @@ gradient(190,150) = 19
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Top-hat morphology (7x7, r=3) | 384x303 grey | 0.030 ms | 0.426 ms | 0.069 ms | 0.16x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Top-hat morphology (7x7, r=3) | 384x303 grey | 0.030 ms | — | 0.069 ms | <span className="perf-slower">2.30x</span> | 0.426 ms |
 
-- **Top-hat morphology (7x7, r=3):** `oxipix::imgproc` is faster than the pure-Rust snippet here: its grey morphology is separable, while the `imageproc` path visits every mask offset for every pixel and subtracts through a per-pixel closure.
+:::warning Slower than OpenCV
+
+- **Top-hat morphology (7x7, r=3)**: 2.30x of OpenCV's time.
 
 :::

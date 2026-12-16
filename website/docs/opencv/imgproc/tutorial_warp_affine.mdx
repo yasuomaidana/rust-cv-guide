@@ -213,12 +213,14 @@ both(300,200) = [224, 215, 215]
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Rotate 30 deg + scale 0.6 | 512x512 RGB | 0.308 ms | 2.611 ms | 0.637 ms | 0.24x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Rotate 30 deg + scale 0.6 | 512x512 RGB | 0.308 ms | 0.307 ms | 0.637 ms | <span className="perf-slower">2.07x</span> | 2.611 ms |
 
-- **Rotate 30 deg + scale 0.6:** `oxipix::imgproc` is faster than the pure-Rust snippet here: it warps pixel slices, while the snippet evaluates the transform and an f32 bilinear sample per pixel through generic accessors.
+:::warning Slower than OpenCV
+
+- **Rotate 30 deg + scale 0.6**: 2.07x of OpenCV's time.
 
 :::

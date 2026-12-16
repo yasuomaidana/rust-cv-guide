@@ -236,6 +236,20 @@ green pane (190,95) = [0, 0, 0]
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| HSV red range mask | 320x240 RGB | 0.134 ms | 0.197 ms | 0.262 ms | 1.33x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
+
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| HSV red range mask | 320x240 RGB | 0.134 ms | — | 0.262 ms | <span className="perf-slower">1.96x</span> | 0.197 ms |
+
+:::warning Slower than OpenCV
+
+- **HSV red range mask**: 1.96x of OpenCV's time.
+
+:::
+
+:::info Pure Rust is faster here
+
+- **HSV red range mask:** the pure-Rust snippet is 1.3x faster than `oxipix` here.
+
+:::

@@ -210,13 +210,16 @@ descriptor_ready = 300
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| FAST-9 corners (t=30, 3x3 non-max suppression, uncapped) | 868x600 grey | 0.981 ms | 3.347 ms | 0.165 ms | 0.05x |
-| Oriented keypoints (t=30, max=250) | 868x600 grey | 6.907 ms | 2.278 ms | — (OXI-143) | — |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| FAST-9 corners (t=30, 3x3 non-max suppression, uncapped) | 868x600 grey | 0.981 ms | — | 0.165 ms | <span className="perf-faster">0.17x</span> | 3.347 ms |
+| Oriented keypoints (t=30, max=250) | 868x600 grey | 6.907 ms | — | — (OXI-143) | — | 2.278 ms |
 
-- **FAST-9 corners (t=30, 3x3 non-max suppression, uncapped):** `oxipix::imgproc::features::fast` is faster than the pure-Rust snippet here: since 0.2.0 it is `cv::FAST` (`TYPE_9_16`) with the compass early-out on SIMD lanes, while `imageproc::corners::corners_fast9` evaluates the full ring and a score for every pixel before the non-max suppression.
+:::tip Faster than OpenCV
+
+- **FAST-9 corners (t=30, 3x3 non-max suppression, uncapped)**: 0.17x of OpenCV's time.
+- **Oriented keypoints (t=30, max=250)** (pure Rust, `oxipix` has no version yet): 0.33x of OpenCV's time.
 
 :::

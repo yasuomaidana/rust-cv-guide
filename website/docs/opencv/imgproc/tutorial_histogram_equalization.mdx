@@ -148,6 +148,14 @@ The hazy sky and the dark facade now use more of the grey range, so the structur
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Histogram equalisation | 640x480 grey | 0.266 ms | 0.359 ms | 0.327 ms | 0.91x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
+
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Histogram equalisation | 640x480 grey | 0.266 ms | 0.269 ms | 0.327 ms | <span className="perf-slower">1.23x</span> | 0.359 ms |
+
+:::warning Slower than OpenCV
+
+- **Histogram equalisation**: 1.23x of OpenCV's time.
+
+:::

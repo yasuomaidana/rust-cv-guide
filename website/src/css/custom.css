@@ -49,3 +49,12 @@
   background: var(--ifm-color-primary);
   color: #0f172a;
 }
+
+/* Benchmark ratios against OpenCV. */
+.perf-faster, .perf-slower, .perf-gap { font-weight: 700; white-space: nowrap; }
+.perf-faster { color: var(--ifm-color-success-darkest); }
+.perf-slower { color: var(--ifm-color-warning-darkest); }
+.perf-gap { color: var(--ifm-color-danger-darkest); }
+[data-theme='dark'] .perf-faster { color: var(--ifm-color-success-light); }
+[data-theme='dark'] .perf-slower { color: var(--ifm-color-warning-light); }
+[data-theme='dark'] .perf-gap { color: var(--ifm-color-danger-light); }

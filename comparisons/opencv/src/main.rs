@@ -315,8 +315,9 @@ fn main() {
     let size_sweep = measure_sweep(&data, &pictures);
     let rows = benchmarks.len();
     let catalog = BenchmarkCatalog {
-        warn_ratio_threshold: 3.0,
-        opencv_warn_ratio_threshold: 20.0,
+        faster_tier: 0.95,
+        slower_tier: 1.05,
+        gap_tier: 3.0,
         environment: environment(ocv, !opt.is_empty(), max_load(load_at_start)),
         calibration: calibration(),
         benchmarks,

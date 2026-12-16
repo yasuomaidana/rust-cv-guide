@@ -202,12 +202,14 @@ dilation adds about a quarter.
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Erode (5x5 square, r=2) | 384x303 grey | 0.011 ms | 0.282 ms | 0.038 ms | 0.13x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Erode (5x5 square, r=2) | 384x303 grey | 0.011 ms | 0.015 ms | 0.038 ms | <span className="perf-gap">3.45x</span> | 0.282 ms |
 
-- **Erode (5x5 square, r=2):** `oxipix::imgproc` is faster than the pure-Rust snippet here: it uses separable row and column minima, while `imageproc::morphology::erode` computes a distance transform of the mask and thresholds it.
+:::danger 3x or more slower than OpenCV
+
+- **Erode (5x5 square, r=2)**: 3.45x of OpenCV's time. OpenCV erodes with hand-written SIMD running minima over rows and columns (`MorphRowVec` / `MorphColumnVec`). `oxipix` builds each window minimum from a doubling table of whole-row passes that the compiler vectorises, with its own work buffers. How much each part costs on this small picture has not been profiled yet.
 
 :::

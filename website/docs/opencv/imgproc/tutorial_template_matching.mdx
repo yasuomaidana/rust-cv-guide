@@ -265,12 +265,14 @@ ccorr_normed_masked = (204, 100)
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Template match (TM_SQDIFF) | 451x300 vs 40x40 grey | 2.037 ms | 152.160 ms | 1.086 ms | 0.01x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Template match (TM_SQDIFF) | 451x300 vs 40x40 grey | 2.037 ms | 1.725 ms | 1.086 ms | <span className="perf-faster">0.53x</span> | 152.160 ms |
 
-- **Template match (TM_SQDIFF):** imageproc template matching evaluates every window directly, O(W*H*w*h), while `oxipix::imgproc::template` and OpenCV correlate in the frequency domain (OXI-92).
+:::tip Faster than OpenCV
+
+- **Template match (TM_SQDIFF)**: 0.53x of OpenCV's time.
 
 :::

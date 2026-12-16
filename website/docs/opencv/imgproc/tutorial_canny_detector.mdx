@@ -177,12 +177,14 @@ The window edges and floor lines come out as thin connected curves, and the smoo
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Gaussian blur + Canny (50/150) | 640x480 grey | 2.593 ms | 18.880 ms | 1.792 ms | 0.09x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Gaussian blur + Canny (50/150) | 640x480 grey | 2.593 ms | 2.329 ms | 1.792 ms | <span className="perf-faster">0.69x</span> | 18.880 ms |
 
-- **Gaussian blur + Canny (50/150):** `oxipix::imgproc` is faster than the pure-Rust snippet here: it uses an integer Sobel and direction test, while `imageproc::edges::canny` computes `atan2` for every pixel on f32 images.
+:::tip Faster than OpenCV
+
+- **Gaussian blur + Canny (50/150)**: 0.69x of OpenCV's time.
 
 :::

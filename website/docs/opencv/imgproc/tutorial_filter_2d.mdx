@@ -183,12 +183,14 @@ emboss(225,150) = [181, 138, 128]
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| 2D convolution (5x5 box kernel) | 451x300 RGB | 0.672 ms | 3.978 ms | 0.836 ms | 0.21x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| 2D convolution (5x5 box kernel) | 451x300 RGB | 0.672 ms | — | 0.836 ms | <span className="perf-slower">1.24x</span> | 3.978 ms |
 
-- **2D convolution (5x5 box kernel):** `oxipix::imgproc` is faster than the pure-Rust snippet here: it correlates padded rows, while the snippet clamps coordinates for every tap.
+:::warning Slower than OpenCV
+
+- **2D convolution (5x5 box kernel)**: 1.24x of OpenCV's time.
 
 :::

@@ -162,6 +162,14 @@ points = 930
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Find contours + approxPolyDP | 560x420 mask | 0.160 ms | 0.565 ms | 0.479 ms | 0.85x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
+
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Find contours + approxPolyDP | 560x420 mask | 0.160 ms | — | 0.479 ms | <span className="perf-slower">2.99x</span> | 0.565 ms |
+
+:::warning Slower than OpenCV
+
+- **Find contours + approxPolyDP**: 2.99x of OpenCV's time.
+
+:::

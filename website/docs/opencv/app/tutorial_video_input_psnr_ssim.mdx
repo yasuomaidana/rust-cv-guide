@@ -229,13 +229,21 @@ ssim = 0.8152
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| PSNR | 640x480 grey | 0.149 ms | 0.392 ms | 0.018 ms | 0.05x |
-| SSIM (11x11 Gaussian) | 640x480 grey | 3.547 ms | 7.106 ms | 5.617 ms | 0.79x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| PSNR | 640x480 grey | 0.149 ms | — | 0.018 ms | <span className="perf-faster">0.12x</span> | 0.392 ms |
+| SSIM (11x11 Gaussian) | 640x480 grey | 3.547 ms | — | 5.617 ms | <span className="perf-slower">1.58x</span> | 7.106 ms |
 
-- **PSNR:** `oxipix::imgproc` is faster than the pure-Rust snippet here: it accumulates over two slices, while the snippet converts through `Pixel` iterators and accumulates in f64 with bounds checks.
+:::warning Slower than OpenCV
+
+- **SSIM (11x11 Gaussian)**: 1.58x of OpenCV's time.
+
+:::
+
+:::tip Faster than OpenCV
+
+- **PSNR**: 0.12x of OpenCV's time.
 
 :::

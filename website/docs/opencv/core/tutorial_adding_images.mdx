@@ -203,12 +203,14 @@ Check one channel by hand: green is `0.7 · 0 + 0.3 · 135 = 40.5`, which `weigh
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| addWeighted (0.5 / 0.5) | 320x240 RGB | 0.038 ms | 0.263 ms | 0.064 ms | 0.24x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| addWeighted (0.5 / 0.5) | 320x240 RGB | 0.038 ms | 0.049 ms | 0.064 ms | <span className="perf-slower">1.68x</span> | 0.263 ms |
 
-- **addWeighted (0.5 / 0.5):** `oxipix::imgproc` is faster than the pure-Rust snippet here: it loops over the raw buffers, while the snippet walks `Pixel` iterators with bounds checks and per-channel f32 arithmetic.
+:::warning Slower than OpenCV
+
+- **addWeighted (0.5 / 0.5)**: 1.68x of OpenCV's time.
 
 :::

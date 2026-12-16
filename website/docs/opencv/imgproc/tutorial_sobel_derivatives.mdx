@@ -211,12 +211,14 @@ This point lies on a horizontal ledge: the x derivative is small and the y deriv
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Sobel X derivative | 640x480 grey | 0.163 ms | 5.901 ms | 0.120 ms | 0.02x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
 
-:::warning Performance difference
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Sobel X derivative | 640x480 grey | 0.163 ms | 0.164 ms | 0.120 ms | <span className="perf-faster">0.74x</span> | 5.901 ms |
 
-- **Sobel X derivative:** `oxipix::imgproc` is faster than the pure-Rust snippet here: it filters slices directly, while `imageproc::gradients::horizontal_sobel` uses a generic clamped 3x3 filter and the snippet then normalises per pixel.
+:::tip Faster than OpenCV
+
+- **Sobel X derivative**: 0.74x of OpenCV's time.
 
 :::

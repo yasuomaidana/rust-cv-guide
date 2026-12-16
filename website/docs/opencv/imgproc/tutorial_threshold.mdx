@@ -234,6 +234,14 @@ The background pixel sits below both levels, so the binary results are 0 and `To
 
 ## Performance comparison
 
-| Operation | Input | OpenCV | Pure Rust | oxipix | oxipix / Rust |
-|---|---|---|---|---|---|
-| Otsu binary threshold | 384x303 grey | 0.033 ms | 0.048 ms | 0.036 ms | 0.75x |
+OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster than OpenCV, amber when it is more than 5% slower and red from 3x. The `opencv` crate column calls the same OpenCV from Rust, including the copies between `image` buffers and `Mat`s.
+
+| Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
+|---|---|---|---|---|---|---|
+| Otsu binary threshold | 384x303 grey | 0.033 ms | 0.035 ms | 0.036 ms | <span className="perf-slower">1.09x</span> | 0.048 ms |
+
+:::warning Slower than OpenCV
+
+- **Otsu binary threshold**: 1.09x of OpenCV's time.
+
+:::

@@ -193,7 +193,7 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **Gaussian blur + Laplacian edge:** `opencv` crate 0.786 ms, OpenCV (C++) 0.815 ms.
+- **Gaussian blur + Laplacian edge:** `opencv` crate 0.763 ms, OpenCV (C++) 0.737 ms.
 
 :::
 
@@ -220,10 +220,4 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Gaussian blur + Laplacian edge | 640x480 grey | 0.815 ms | 0.786 ms | 0.759 ms | <span className="perf-faster">0.93x</span> | 3.897 ms |
-
-:::tip Faster than OpenCV
-
-- **Gaussian blur + Laplacian edge**: 0.93x of OpenCV's time.
-
-:::
+| Gaussian blur + Laplacian edge | 640x480 grey | 0.737 ms | 0.763 ms | 0.746 ms | 1.01x | 3.465 ms |

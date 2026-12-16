@@ -207,7 +207,7 @@ pub fn main() {
 
 use cvg_opencv::gray_mat;
 use image::GrayImage;
-use opencv::core::{CV_64F, Mat, Scalar, Size, no_array};
+use opencv::core::{CV_32F, Mat, Scalar, Size, no_array};
 use opencv::{core, imgproc, prelude::*};
 
 /// `cv::PSNR`, capped at 100 dB for identical pictures as OpenCV's tutorial does.
@@ -242,17 +242,17 @@ fn scaled_plus(a: &Mat, alpha: f64, b: f64) -> Mat {
     out
 }
 
-fn double(image: &GrayImage) -> Mat {
+fn float(image: &GrayImage) -> Mat {
     let mut out = Mat::default();
     let src = gray_mat(image).expect("mat");
-    src.convert_to_def(&mut out, CV_64F).expect("to f64");
+    src.convert_to_def(&mut out, CV_32F).expect("to f32");
     out
 }
 
 /// Mean structural similarity, the tutorial's `getMSSIM` over the whole picture.
 pub fn ssim(a: &GrayImage, b: &GrayImage) -> f64 {
     let (c1, c2) = ((0.01 * 255.0_f64).powi(2), (0.03 * 255.0_f64).powi(2));
-    let (a, b) = (double(a), double(b));
+    let (a, b) = (float(a), float(b));
     let (mu_a, mu_b) = (window(&a), window(&b));
     let (mu_aa, mu_bb, mu_ab) = (
         times(&mu_a, &mu_a),
@@ -309,6 +309,11 @@ pub fn main() {
 
 The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
 
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **PSNR:** `opencv` crate 0.026 ms, OpenCV (C++) 0.013 ms.
+- **SSIM (11x11 Gaussian):** `opencv` crate 3.238 ms, OpenCV (C++) 3.075 ms.
+
 :::
 
 Move the control, or use your own image: both implementations run and are timed separately in your browser as WebAssembly. For the sample photo and the
@@ -333,17 +338,12 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| PSNR | 640x480 grey | 0.149 ms | — | 0.018 ms | <span className="perf-faster">0.12x</span> | 0.392 ms |
-| SSIM (11x11 Gaussian) | 640x480 grey | 3.547 ms | — | 5.617 ms | <span className="perf-slower">1.58x</span> | 7.106 ms |
+| PSNR | 640x480 grey | 0.013 ms | 0.026 ms | 0.018 ms | <span className="perf-slower">1.38x</span> | 0.389 ms |
+| SSIM (11x11 Gaussian) | 640x480 grey | 3.075 ms | 3.238 ms | 5.813 ms | <span className="perf-slower">1.89x</span> | 5.889 ms |
 
 :::warning Slower than OpenCV
 
-- **SSIM (11x11 Gaussian)**: 1.58x of OpenCV's time.
-
-:::
-
-:::tip Faster than OpenCV
-
-- **PSNR**: 0.12x of OpenCV's time.
+- **PSNR**: 1.38x of OpenCV's time. `oxipix` sums the squared differences in a plain block loop left to the auto-vectoriser; `cv::PSNR` is hand-written SIMD. Both calls take under 0.02 ms here.
+- **SSIM (11x11 Gaussian)**: 1.89x of OpenCV's time. `oxipix` blurs five `f32` planes tap by tap and then computes the map one window at a time in `f64`; OpenCV's blurs and element-wise operations are vectorised in `f32`.
 
 :::

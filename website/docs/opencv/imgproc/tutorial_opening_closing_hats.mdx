@@ -247,6 +247,10 @@ pub fn main() {
 
 The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
 
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **Top-hat morphology (7x7, r=3):** `opencv` crate 0.033 ms, OpenCV (C++) 0.028 ms.
+
 :::
 
 Move the controls, or use your own image: the code above runs in your browser as WebAssembly. For the sample photo and the
@@ -278,10 +282,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Top-hat morphology (7x7, r=3) | 384x303 grey | 0.030 ms | — | 0.069 ms | <span className="perf-slower">2.30x</span> | 0.426 ms |
+| Top-hat morphology (7x7, r=3) | 384x303 grey | 0.028 ms | 0.033 ms | 0.070 ms | <span className="perf-slower">2.50x</span> | 0.412 ms |
 
 :::warning Slower than OpenCV
 
-- **Top-hat morphology (7x7, r=3)**: 2.30x of OpenCV's time.
+- **Top-hat morphology (7x7, r=3)**: 2.50x of OpenCV's time. `oxipix` builds each window minimum or maximum from a doubling table of whole-row passes left to the auto-vectoriser, with its own work buffers; OpenCV uses hand-written SIMD running minima and maxima (`MorphRowVec` / `MorphColumnVec`).
 
 :::

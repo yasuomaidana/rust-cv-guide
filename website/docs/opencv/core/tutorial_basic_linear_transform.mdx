@@ -131,7 +131,7 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **Contrast + brightness (a=1.3, b=40):** `opencv` crate 0.085 ms, OpenCV (C++) 0.065 ms.
+- **Contrast + brightness (a=1.3, b=40):** `opencv` crate 0.085 ms, OpenCV (C++) 0.064 ms.
 
 :::
 
@@ -161,10 +161,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Contrast + brightness (a=1.3, b=40) | 600x400 RGB | 0.065 ms | 0.085 ms | 0.137 ms | <span className="perf-slower">2.11x</span> | 0.456 ms |
+| Contrast + brightness (a=1.3, b=40) | 600x400 RGB | 0.064 ms | 0.085 ms | 0.136 ms | <span className="perf-slower">2.13x</span> | 0.448 ms |
 
 :::warning Slower than OpenCV
 
-- **Contrast + brightness (a=1.3, b=40)**: 2.11x of OpenCV's time.
+- **Contrast + brightness (a=1.3, b=40)**: 2.13x of OpenCV's time. `oxipix` computes each value in `f32`, then clamps and rounds it, in a loop left to the auto-vectoriser; OpenCV uses a hand-written SIMD saturating loop.
 
 :::

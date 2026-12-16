@@ -21,14 +21,14 @@ pub fn box_blur(input: &RgbImage, radius: u32) -> RgbImage {
     mat_rgb(&dst).expect("image")
 }
 
-/// Gaussian filter (`cv::GaussianBlur`) with spread `sigma`; the window is chosen from `sigma`.
+/// Gaussian filter (`cv::GaussianBlur`) with spread `sigma` over a 5x5 window.
 pub fn gaussian(input: &RgbImage, sigma: f32) -> RgbImage {
     let (src, mut dst) = (rgb_mat(input).expect("mat"), Mat::default());
     let hint = AlgorithmHint::ALGO_HINT_DEFAULT;
     imgproc::gaussian_blur(
         &src,
         &mut dst,
-        Size::new(0, 0),
+        Size::new(5, 5),
         f64::from(sigma),
         0.0,
         BORDER_DEFAULT,

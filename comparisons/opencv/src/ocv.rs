@@ -45,7 +45,7 @@ rows! {
     hough_lines, "hough_lines", |a| crate::ocv_hough_lines::lines(&a.building, 150);
     hough_circle, "hough_circle", |a| crate::ocv_hough_circle::circles(&a.coins, 15.0, 40.0, 25);
     fast, "feature_detection_fast", |a| crate::ocv_fast::keypoints(&a.building, 30, usize::MAX);
-    orb, "feature_detection_orb", |a| crate::ocv_fast::orb_keypoints(&a.building, 30, 250);
+    orb, "feature_detection_orb", |a| crate::ocv_fast::orb_keypoints(&a.building, 20, 250);
     brief, "feature_description", |a| crate::ocv_brief::match_two(&a.building, &a.building_shift, 20, 250, 32);
     homography, "homography", |a| crate::ocv_homography::unwarp(&a.invoice_photo, &a.quad);
 }

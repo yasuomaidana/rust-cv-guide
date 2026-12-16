@@ -248,7 +248,7 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **Template match (TM_SQDIFF):** `opencv` crate 1.725 ms, OpenCV (C++) 2.037 ms.
+- **Template match (TM_SQDIFF):** `opencv` crate 1.649 ms, OpenCV (C++) 1.628 ms.
 
 :::
 
@@ -279,10 +279,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Template match (TM_SQDIFF) | 451x300 vs 40x40 grey | 2.037 ms | 1.725 ms | 1.086 ms | <span className="perf-faster">0.53x</span> | 152.160 ms |
+| Template match (TM_SQDIFF) | 451x300 vs 40x40 grey | 1.628 ms | 1.649 ms | 1.067 ms | <span className="perf-faster">0.66x</span> | 121.218 ms |
 
 :::tip Faster than OpenCV
 
-- **Template match (TM_SQDIFF)**: 0.53x of OpenCV's time.
+- **Template match (TM_SQDIFF)**: 0.66x of OpenCV's time.
 
 :::

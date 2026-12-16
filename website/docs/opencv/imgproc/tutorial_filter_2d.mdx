@@ -207,6 +207,10 @@ pub fn main() {
 
 The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
 
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **2D convolution (5x5 box kernel):** `opencv` crate 0.693 ms, OpenCV (C++) 0.667 ms.
+
 :::
 
 Move the controls, or use your own image: both implementations run in your browser as WebAssembly. For the sample photo and the
@@ -234,10 +238,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| 2D convolution (5x5 box kernel) | 451x300 RGB | 0.672 ms | — | 0.836 ms | <span className="perf-slower">1.24x</span> | 3.978 ms |
+| 2D convolution (5x5 box kernel) | 451x300 RGB | 0.667 ms | 0.693 ms | 0.790 ms | <span className="perf-slower">1.18x</span> | 3.230 ms |
 
 :::warning Slower than OpenCV
 
-- **2D convolution (5x5 box kernel)**: 1.24x of OpenCV's time.
+- **2D convolution (5x5 box kernel)**: 1.18x of OpenCV's time. `oxipix` accumulates `f32` taps in a loop left to the auto-vectoriser; `cv::filter2D` is a hand-written SIMD correlation.
 
 :::

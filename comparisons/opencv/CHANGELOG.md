@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [RUSTCVGUID-197] The OpenCV PSNR row calls `cv::PSNR` and the ORB row times detection only, so both do the same work as the Rust rows; new measurements with `opencv` crate times on every row.
 - [RUSTCVGUID-196] `opencv` crate closures for all 28 rows (`xfeatures2d` for BRIEF).
 - [RUSTCVGUID-195] The catalog writes `faster_tier`, `slower_tier` and `gap_tier` in place of the two warning thresholds.
 - Initial OpenCV 5.1.0 vs Pure Rust (`image`/`imageproc`) vs `oxipix` release benchmark runner.

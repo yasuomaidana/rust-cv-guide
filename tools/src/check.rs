@@ -4,6 +4,9 @@ use crate::benchmarks::Benchmarks;
 use crate::model::{Catalog, Coverage, Crates, Entry, Sources, Status};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// Name of the crate that calls the native OpenCV.
+pub(crate) const OPENCV: &str = "opencv";
+
 /// Every way the catalog, coverage, crates, sources, and benchmarks disagree.
 pub fn problems(
     catalog: &Catalog,
@@ -20,9 +23,24 @@ pub fn problems(
     out.extend(entry_problems("module", &coverage.modules, &known));
     out.extend(entry_problems("tutorial", &coverage.tutorials, &known));
     out.extend(evidence_problems(catalog, coverage, sources));
+    out.extend(opencv_issues(coverage, &known));
     out.extend(crate::proof::problems(catalog, coverage, sources));
     out.extend(crate::benchmarks::problems(catalog, coverage, benchmarks));
     out
+}
+
+/// Once the guide knows the `opencv` crate, every implemented tutorial shows it in its own tab.
+fn opencv_issues(coverage: &Coverage, known: &BTreeSet<&str>) -> Vec<String> {
+    if !known.contains(OPENCV) {
+        return Vec::new();
+    }
+    coverage
+        .tutorials
+        .iter()
+        .filter(|(_, e)| matches!(e.status, Status::Covered | Status::Partial))
+        .filter(|(_, e)| !e.alternatives.iter().any(|a| a.crate_name == OPENCV))
+        .map(|(id, _)| format!("tutorial {id} has no opencv alternative"))
+        .collect()
 }
 
 /// What a tutorial's status must be backed by: compiled code and a page, or a reason.
@@ -167,6 +185,27 @@ mod tests {
         cov.modules
             .insert("core".into(), entry(Status::Covered, &["ndarray"]));
         assert!(problems(&catalog(), &cov, &crates(), &sources(), &mat_bench()).is_empty());
+    }
+
+    #[rstest]
+    #[case(Status::Covered, false, true)]
+    #[case(Status::Partial, false, true)]
+    #[case(Status::Covered, true, false)]
+    #[case(Status::Gap, false, false)]
+    fn implemented_tutorials_need_an_opencv_alternative(
+        #[case] status: Status,
+        #[case] has_alternative: bool,
+        #[case] reported: bool,
+    ) {
+        let mut tutorial = entry_with_alternative(OPENCV, "alt/blend");
+        tutorial.status = status;
+        if !has_alternative {
+            tutorial.alternatives.clear();
+        }
+        let cov = coverage_for(tutorial);
+        let found = opencv_issues(&cov, &BTreeSet::from([OPENCV]));
+        assert_eq!(!found.is_empty(), reported, "{found:?}");
+        assert!(opencv_issues(&cov, &BTreeSet::new()).is_empty());
     }
 
     #[rstest]

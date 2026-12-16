@@ -1,4 +1,4 @@
-# From oximedia to oxipix 0.2.0
+# From oximedia to oxipix (0.2.0, now 0.2.1)
 
 Ticket RUSTCVGUID-191 (pull request #76). Until this change the guide showed `oximedia-cv` 0.2.1 as the second Rust
 solution beside `image`/`imageproc`. Now `oxipix` 0.2.0 from crates.io is the second solution everywhere: the
@@ -14,6 +14,28 @@ measured on oxipix 0.1.0). Contrast + brightness, distance transform and templat
 before; on 0.2.0 they measure 2.11x, 3.89x and 0.53x in the harness, without a snippet yet. The new figures come from the 2026-12-14 run on
 oxipix 0.2.0 and are **indicative**: the machine was busy (highest load average 36 during the benchmark run, 89
 during the adoption gate run). They must be confirmed on an idle machine before any perf-gap issue is closed.
+
+## oxipix 0.2.1
+
+Ticket RUSTCVGUID-198. `snippets`, `live`, `snippets-opencv` and the harness now use `oxipix` 0.2.1 (crates.io,
+2026-12-15). It adds three things:
+
+- `imgproc::orb`: ORB detection and description equal to `cv::ORB` keypoint for keypoint and byte for byte (scale
+  pyramid, Harris ranking, orientation, rotated BRIEF). The parity tests are in
+  `comparisons/opencv/src/parity.rs`. This satisfies [yasuomaidana/oxipix#47](https://github.com/yasuomaidana/oxipix/issues/47)
+  (Plane OXI-143). The issue and the ticket are still open: closing them is left to the maintainer.
+- `ResizeCompat::Exact`, an OpenCV-compatible resize mode.
+- A GPU ORB (the guide does not use it).
+
+No other kernel changed between 0.2.0 and 0.2.1 (only plumbing), so the 0.2.0 tables below still describe the
+kernels the guide calls. The guide uses the new ORB as a second `oxipix` alternative (tab label "oxipix ORB") in
+`tutorial_feature_detection` (`snippets/examples/oxipix_features/orb.rs`) and `tutorial_feature_description`
+(`snippets/examples/oxipix_features/orb_match.rs`), with live demos.
+
+**Benchmark data is still from the 0.2.0 run.** `catalog/benchmarks.json` and `catalog/perf_gate.json` hold the
+2026-12-14 measurements on oxipix 0.2.0 (`environment.oxipix_source` is `0.2.0`), and the `feature_detection_orb` row
+has no `oxipix` time yet. A 0.2.1 run of `comparisons/opencv/run.sh` and `run.sh gate` on an idle machine is pending;
+it was postponed because the machine was overloaded.
 
 ## Per tutorial
 
@@ -39,7 +61,7 @@ during the adoption gate run). They must be confirmed on an idle machine before 
 | `tutorial_video_input_psnr_ssim` (PSNR) | `quality::psnr::calculate_buffer_psnr` | `imgproc::quality::psnr` | none | 2.96x | 0.12x |
 | same (SSIM) | `quality::ssim::calculate_ssim` | `imgproc::quality::ssim` | none | 35.80x | 1.58x |
 | `tutorial_feature_detection` (FAST) | `detect::corner::FastDetector` | `imgproc::features::{fast, fast9, suppress_non_max, strongest}` | `fast(image, t, true)` is exact `cv::FAST` (score and 3x3 suppression) | 13.10x | 0.17x |
-| `tutorial_feature_detection` (ORB) | `feature_extract::OrbExtractor` | missing (see below); the ORB alternative is removed | the page keeps the FAST alternative only | 1.11x | none |
+| `tutorial_feature_detection` (ORB) | `feature_extract::OrbExtractor` | 0.2.0: missing, alternative removed. 0.2.1: `imgproc::orb` | ORB alternative back, now equal to `cv::ORB` (detection only in the benchmark row, as `bench.cpp`) | 1.11x | not measured yet |
 | `tutorial_feature_description` | `FastDetector` + `feature_extract::{BriefDescriptor, match_descriptors}` | `imgproc::features::{fast, brief, match_nearest, strongest}` with the shared `brief::pairs` | plain BRIEF, no orientation | 6.96x | 1.30x |
 | `tutorial_homography` | none (old figure: oxipix 0.1.0 `mosaic::unwarp_quad_rgba`) | `imgproc::warp::{homography, warp_perspective}` | the page is `w` x `h` (was `(w-1)` x `(h-1)`); mean difference to imageproc 0.0895 grey levels (was 3.5175), test bound tightened from 4.0 to 0.1 | 11.46x | 1.51x |
 | `tutorial_threshold` | none (old figure: oxipix 0.1.0) | `vectorize::otsu_threshold` | none | 5.53x | 1.09x |
@@ -49,11 +71,13 @@ The new snippets are `snippets/examples/oxipix_features/fast.rs` and `snippets/e
 with rstest tests in `snippets/tests/oxipix_features/`. The live demos have the matching `features_detect_oxipix`,
 `match_features_oxipix` and `match_pair_oxipix` exports.
 
-## Missing in oxipix 0.2.0
+## Missing in oxipix
+
+None for oximedia parity. The only feature that 0.2.0 lacked was ORB:
 
 | Feature | Needed by | Tracking |
 |---|---|---|
-| ORB (oriented FAST, rotated BRIEF, scale pyramid, Harris ranking) | `tutorial_feature_detection`, `tutorial_feature_description` | [yasuomaidana/oxipix#47](https://github.com/yasuomaidana/oxipix/issues/47), Plane OXI-143: done in oxipix 0.2.1 (`imgproc::orb`), used by the guide since RUSTCVGUID-198 |
+| ORB (oriented FAST, rotated BRIEF, scale pyramid, Harris ranking) | `tutorial_feature_detection`, `tutorial_feature_description` | [yasuomaidana/oxipix#47](https://github.com/yasuomaidana/oxipix/issues/47), Plane OXI-143: implemented in 0.2.1 (`imgproc::orb`) and used by the guide since RUSTCVGUID-198; both still open for the maintainer to close. `catalog/coverage/features.yaml` no longer carries an `oxipix_ticket`. |
 
 Checked and present, so not filed: `add_weighted` with a `gamma` term (Plane OXI-87 can be closed), a Gaussian with
 any sigma and window, Hough circles, top-hat and black-hat, histogram equalisation.
@@ -65,9 +89,13 @@ Differences of convention or scope, not filed as missing features:
 - Morphology takes rectangular windows only (no cross or ellipse structuring elements).
 - PSNR and SSIM work on grey pictures (no colour variant).
 
+ORB is not on this list: the 0.2.1 `imgproc::orb` follows `cv::ORB` exactly. The difference in the
+`feature_detection_orb` benchmark row is on the pure-Rust side (`imageproc` has no ORB, so its column times the lighter
+single-level `oriented_fast`); the row's `warning_note` says so.
+
 ## Performance gaps
 
-Status in `catalog/perf_queue.yaml` after the indicative 0.2.0 run (ratios of the best build, one thread / all threads).
+Status in `catalog/perf_queue.yaml` after the indicative 0.2.0 run (not yet re-measured on 0.2.1) (ratios of the best build, one thread / all threads).
 The adoption rule is oxipix at most 1.05x OpenCV. **No perf-gap issue has been closed or commented on**: every
 `fixed` entry waits for an idle-machine re-run.
 
@@ -117,7 +145,8 @@ repeat on an idle machine.
 
 ## Next
 
-1. Re-run `comparisons/opencv/run.sh` and `run.sh gate` on an idle machine (load below 10).
+1. Re-run `comparisons/opencv/run.sh` and `run.sh gate` on oxipix 0.2.1 on an idle machine (load below 10); this also
+   fills the `oxipix` time of the `feature_detection_orb` row.
 2. Close each perf-gap issue whose item stays at or below 1.05x, with the commit, the command and the three times.
 3. Close Plane OXI-87 (`add_weighted` with `gamma` exists).
-4. Add ORB alternatives when oxipix#47 is released.
+4. Close oxipix#47 and Plane OXI-143 (ORB released in 0.2.1 and used by the guide); the maintainer decides.

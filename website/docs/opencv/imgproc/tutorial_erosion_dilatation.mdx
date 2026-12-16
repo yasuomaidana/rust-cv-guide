@@ -186,7 +186,7 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **Erode (5x5 square, r=2):** `opencv` crate 0.015 ms, OpenCV (C++) 0.011 ms.
+- **Erode (5x5 square, r=2):** `opencv` crate 0.014 ms, OpenCV (C++) 0.010 ms.
 
 :::
 
@@ -216,10 +216,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Erode (5x5 square, r=2) | 384x303 grey | 0.011 ms | 0.015 ms | 0.038 ms | <span className="perf-gap">3.45x</span> | 0.282 ms |
+| Erode (5x5 square, r=2) | 384x303 grey | 0.010 ms | 0.014 ms | 0.037 ms | <span className="perf-gap">3.70x</span> | 0.294 ms |
 
 :::danger 3x or more slower than OpenCV
 
-- **Erode (5x5 square, r=2)**: 3.45x of OpenCV's time. OpenCV erodes with hand-written SIMD running minima over rows and columns (`MorphRowVec` / `MorphColumnVec`). `oxipix` builds each window minimum from a doubling table of whole-row passes that the compiler vectorises, with its own work buffers. How much each part costs on this small picture has not been profiled yet.
+- **Erode (5x5 square, r=2)**: 3.70x of OpenCV's time. `oxipix` builds each window minimum or maximum from a doubling table of whole-row passes left to the auto-vectoriser, with its own work buffers; OpenCV uses hand-written SIMD running minima and maxima (`MorphRowVec` / `MorphColumnVec`).
 
 :::

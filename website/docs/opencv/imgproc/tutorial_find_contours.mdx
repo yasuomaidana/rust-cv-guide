@@ -187,6 +187,10 @@ On `invoice.png` at the default settings (`level = 128`, `ε = 2.0`), the two cr
 
 The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
 
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **Find contours + approxPolyDP:** `opencv` crate 0.180 ms, OpenCV (C++) 0.159 ms.
+
 :::
 
 Try switching **Sample image** to **Coins** or **Cat**, or lowering **Simplification ε** to `0.5` on the invoice to see `oxipix::vectorize`'s interior loops and 1,000-step diagonal chords compared with `imageproc`'s Suzuki–Abe contours. For the sample invoice and the settings this page starts with, the `imageproc` code prints the numbers below, and a test asserts this exact text (`oxipix` finds 174 outlines and 1092 points):
@@ -211,10 +215,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Find contours + approxPolyDP | 560x420 mask | 0.160 ms | — | 0.479 ms | <span className="perf-slower">2.99x</span> | 0.565 ms |
+| Find contours + approxPolyDP | 560x420 mask | 0.159 ms | 0.180 ms | 0.177 ms | <span className="perf-slower">1.11x</span> | 0.508 ms |
 
 :::warning Slower than OpenCV
 
-- **Find contours + approxPolyDP**: 2.99x of OpenCV's time.
+- **Find contours + approxPolyDP**: 1.11x of OpenCV's time. `oxipix` follows borders with bounds-checked indexing and builds one vector per contour.
 
 :::

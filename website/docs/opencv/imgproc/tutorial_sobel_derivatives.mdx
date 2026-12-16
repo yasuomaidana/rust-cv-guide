@@ -191,7 +191,7 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **Sobel X derivative:** `opencv` crate 0.164 ms, OpenCV (C++) 0.163 ms.
+- **Sobel X derivative:** `opencv` crate 0.156 ms, OpenCV (C++) 0.143 ms.
 
 :::
 
@@ -225,10 +225,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Sobel X derivative | 640x480 grey | 0.163 ms | 0.164 ms | 0.120 ms | <span className="perf-faster">0.74x</span> | 5.901 ms |
+| Sobel X derivative | 640x480 grey | 0.143 ms | 0.156 ms | 0.097 ms | <span className="perf-faster">0.68x</span> | 3.923 ms |
 
 :::tip Faster than OpenCV
 
-- **Sobel X derivative**: 0.74x of OpenCV's time.
+- **Sobel X derivative**: 0.68x of OpenCV's time.
 
 :::

@@ -197,7 +197,7 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **Rotate 30 deg + scale 0.6:** `opencv` crate 0.307 ms, OpenCV (C++) 0.308 ms.
+- **Rotate 30 deg + scale 0.6:** `opencv` crate 0.291 ms, OpenCV (C++) 0.264 ms.
 
 :::
 
@@ -227,10 +227,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Rotate 30 deg + scale 0.6 | 512x512 RGB | 0.308 ms | 0.307 ms | 0.637 ms | <span className="perf-slower">2.07x</span> | 2.611 ms |
+| Rotate 30 deg + scale 0.6 | 512x512 RGB | 0.264 ms | 0.291 ms | 0.637 ms | <span className="perf-slower">2.41x</span> | 2.546 ms |
 
 :::warning Slower than OpenCV
 
-- **Rotate 30 deg + scale 0.6**: 2.07x of OpenCV's time.
+- **Rotate 30 deg + scale 0.6**: 2.41x of OpenCV's time. `oxipix` locates each source position in `f32` and gathers the four neighbours with scalar loads before blending on vectors; OpenCV's remap is hand-vectorised.
 
 :::

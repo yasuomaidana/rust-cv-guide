@@ -3,7 +3,7 @@
 
 use cvg_opencv::gray_mat;
 use image::GrayImage;
-use opencv::core::{CV_64F, Mat, Scalar, Size, no_array};
+use opencv::core::{CV_32F, Mat, Scalar, Size, no_array};
 use opencv::{core, imgproc, prelude::*};
 
 /// `cv::PSNR`, capped at 100 dB for identical pictures as OpenCV's tutorial does.
@@ -38,17 +38,17 @@ fn scaled_plus(a: &Mat, alpha: f64, b: f64) -> Mat {
     out
 }
 
-fn double(image: &GrayImage) -> Mat {
+fn float(image: &GrayImage) -> Mat {
     let mut out = Mat::default();
     let src = gray_mat(image).expect("mat");
-    src.convert_to_def(&mut out, CV_64F).expect("to f64");
+    src.convert_to_def(&mut out, CV_32F).expect("to f32");
     out
 }
 
 /// Mean structural similarity, the tutorial's `getMSSIM` over the whole picture.
 pub fn ssim(a: &GrayImage, b: &GrayImage) -> f64 {
     let (c1, c2) = ((0.01 * 255.0_f64).powi(2), (0.03 * 255.0_f64).powi(2));
-    let (a, b) = (double(a), double(b));
+    let (a, b) = (float(a), float(b));
     let (mu_a, mu_b) = (window(&a), window(&b));
     let (mu_aa, mu_bb, mu_ab) = (
         times(&mu_a, &mu_a),

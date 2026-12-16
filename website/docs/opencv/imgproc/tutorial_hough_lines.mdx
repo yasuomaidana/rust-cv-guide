@@ -168,6 +168,10 @@ pub fn main() {
 
 The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
 
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **Canny + standard Hough lines:** `opencv` crate 6.655 ms, OpenCV (C++) 6.874 ms.
+
 :::
 
 Move the control, switch samples, or use your own image: the code above runs in your browser as WebAssembly. For the sample photo and the
@@ -192,10 +196,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Canny + standard Hough lines | 640x480 grey | 10.672 ms | — | 6.325 ms | <span className="perf-faster">0.59x</span> | 24.269 ms |
+| Canny + standard Hough lines | 640x480 grey | 6.874 ms | 6.655 ms | 5.976 ms | <span className="perf-faster">0.87x</span> | 23.298 ms |
 
 :::tip Faster than OpenCV
 
-- **Canny + standard Hough lines**: 0.59x of OpenCV's time.
+- **Canny + standard Hough lines**: 0.87x of OpenCV's time.
 
 :::

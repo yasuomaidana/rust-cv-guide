@@ -302,6 +302,10 @@ coins: shift=(12, 7) inliers=240/245
 
 The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
 
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **FAST + BRIEF matching (t=20, 250 kp, up to 32 bits):** `opencv` crate 2.419 ms, OpenCV (C++) 2.372 ms.
+
 :::
 
 Because `box.png` is rotated and scaled inside `box_in_scene.png`, non-invariant binary descriptors cannot agree on the true correspondence (mostly red outlier lines). OpenCV's `ORB`/`SIFT` avoids this with keypoint orientation assignment and scale-space pyramids.
@@ -322,10 +326,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| FAST + BRIEF matching (t=20, 250 kp, up to 32 bits) | 868x600 vs 856x593 grey | 2.465 ms | — | 3.195 ms | <span className="perf-slower">1.30x</span> | 24.795 ms |
+| FAST + BRIEF matching (t=20, 250 kp, up to 32 bits) | 868x600 vs 856x593 grey | 2.372 ms | 2.419 ms | 1.368 ms | <span className="perf-faster">0.58x</span> | 12.211 ms |
 
-:::warning Slower than OpenCV
+:::tip Faster than OpenCV
 
-- **FAST + BRIEF matching (t=20, 250 kp, up to 32 bits)**: 1.30x of OpenCV's time.
+- **FAST + BRIEF matching (t=20, 250 kp, up to 32 bits)**: 0.58x of OpenCV's time.
 
 :::

@@ -174,6 +174,10 @@ pub fn main() {
 
 The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
 
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **Distance transform (L2):** `opencv` crate 0.257 ms, OpenCV (C++) 0.248 ms.
+
 :::
 
 Move the control, or use your own image: the code above runs in your browser as WebAssembly. For the sample photo and the
@@ -198,11 +202,11 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Distance transform (L2) | 384x303 mask | 0.258 ms | — | 1.004 ms | <span className="perf-gap">3.89x</span> | 0.864 ms |
+| Distance transform (L2) | 384x303 mask | 0.248 ms | 0.257 ms | 1.043 ms | <span className="perf-gap">4.21x</span> | 0.845 ms |
 
 :::danger 3x or more slower than OpenCV
 
-- **Distance transform (L2)**: 3.89x of OpenCV's time. The two calls do different work: OpenCV `DIST_L2` with a 3x3 mask is a two-pass chamfer approximation, while `oxipix` computes the exact Euclidean transform (Felzenszwalb and Huttenlocher) in `f32`.
+- **Distance transform (L2)**: 4.21x of OpenCV's time. The two calls do different work: OpenCV `DIST_L2` with a 3x3 mask is a two-pass chamfer approximation, while `oxipix` computes the exact Euclidean transform (Felzenszwalb and Huttenlocher) in `f32`.
 
 :::
 

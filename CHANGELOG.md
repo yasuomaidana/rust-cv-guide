@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [RUSTCVGUID-197] Benchmarks re-measured with the `opencv` crate on every row; every row slower than OpenCV says why.
 - [RUSTCVGUID-196] Every tutorial has an `opencv` crate tab, with parity tests in `snippets-opencv` and a benchmark row each.
 - [RUSTCVGUID-195] OpenCV is the main benchmark reference: coloured `oxipix / OpenCV` column and `opencv` crate timings on every table; `oxipix` is compared with the pure-Rust snippet only when the snippet is faster.
 - Scaffold: Docusaurus site, CI and GitHub Pages deploy.

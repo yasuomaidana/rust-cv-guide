@@ -218,7 +218,7 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **Otsu binary threshold:** `opencv` crate 0.035 ms, OpenCV (C++) 0.033 ms.
+- **Otsu binary threshold:** `opencv` crate 0.035 ms, OpenCV (C++) 0.030 ms.
 
 :::
 
@@ -248,10 +248,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Otsu binary threshold | 384x303 grey | 0.033 ms | 0.035 ms | 0.036 ms | <span className="perf-slower">1.09x</span> | 0.048 ms |
+| Otsu binary threshold | 384x303 grey | 0.030 ms | 0.035 ms | 0.036 ms | <span className="perf-slower">1.20x</span> | 0.045 ms |
 
 :::warning Slower than OpenCV
 
-- **Otsu binary threshold**: 1.09x of OpenCV's time.
+- **Otsu binary threshold**: 1.20x of OpenCV's time. `oxipix` and OpenCV both build a histogram first; OpenCV then applies a SIMD compare (`thresh.cpp`). The gap is a few microseconds and has not been profiled.
 
 :::

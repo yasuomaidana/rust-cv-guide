@@ -178,7 +178,7 @@ pub fn main() {
 use cvg_opencv::gray_mat;
 use cvg_snippets::common::gray_sample;
 use image::GrayImage;
-use opencv::core::{KeyPoint, Mat, Ptr, Vector, no_array};
+use opencv::core::{KeyPoint, Ptr, Vector};
 use opencv::features::{
     FastFeatureDetector, FastFeatureDetector_DetectorType, KeyPointsFilter, ORB, ORB_ScoreType,
 };
@@ -207,16 +207,15 @@ pub fn keypoints(input: &GrayImage, threshold: u8, max: usize) -> Vec<(f32, f32)
     points(&found)
 }
 
-/// `cv::ORB`: oriented FAST over a scale pyramid with rotated BRIEF, the real thing the Rust crates lack.
+/// `cv::ORB` detection: oriented FAST over a scale pyramid, the real thing the Rust crates lack.
 pub fn orb_keypoints(input: &GrayImage, threshold: u8, max: usize) -> Vec<(f32, f32)> {
     let score = ORB_ScoreType::HARRIS_SCORE;
     let count = i32::try_from(max).unwrap_or(i32::MAX);
     let mut orb =
         ORB::create(count, 1.2, 8, 31, 0, 2, score, 31, i32::from(threshold)).expect("ORB");
-    let (mut found, mut descriptors) = (Vector::<KeyPoint>::new(), Mat::default());
+    let mut found = Vector::<KeyPoint>::new();
     let src = gray_mat(input).expect("mat");
-    orb.detect_and_compute_def(&src, &no_array(), &mut found, &mut descriptors)
-        .expect("ORB");
+    orb.detect_def(&src, &mut found).expect("ORB");
     points(&found)
 }
 
@@ -247,6 +246,11 @@ pub fn main() {
 :::note OpenCV is not run in the browser
 
 The live view runs the Rust code as WebAssembly. The `opencv` crate links a native OpenCV, which cannot be loaded there, so its tab has code but no live picture.
+
+Measured natively (see [Performance comparison](#performance-comparison)):
+
+- **FAST-9 corners (t=30, 3x3 non-max suppression, uncapped):** `opencv` crate 0.628 ms, OpenCV (C++) 0.571 ms.
+- **Oriented keypoints (t=30, max=250):** `opencv` crate 5.244 ms, OpenCV (C++) 4.751 ms.
 
 :::
 
@@ -283,12 +287,12 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| FAST-9 corners (t=30, 3x3 non-max suppression, uncapped) | 868x600 grey | 0.981 ms | — | 0.165 ms | <span className="perf-faster">0.17x</span> | 3.347 ms |
-| Oriented keypoints (t=30, max=250) | 868x600 grey | 6.907 ms | — | — (OXI-143) | — | 2.278 ms |
+| FAST-9 corners (t=30, 3x3 non-max suppression, uncapped) | 868x600 grey | 0.571 ms | 0.628 ms | 0.170 ms | <span className="perf-faster">0.30x</span> | 3.238 ms |
+| Oriented keypoints (t=30, max=250) | 868x600 grey | 4.751 ms | 5.244 ms | — (OXI-143) | — | 2.238 ms |
 
 :::tip Faster than OpenCV
 
-- **FAST-9 corners (t=30, 3x3 non-max suppression, uncapped)**: 0.17x of OpenCV's time.
-- **Oriented keypoints (t=30, max=250)** (pure Rust, `oxipix` has no version yet): 0.33x of OpenCV's time.
+- **FAST-9 corners (t=30, 3x3 non-max suppression, uncapped)**: 0.30x of OpenCV's time.
+- **Oriented keypoints (t=30, max=250)** (pure Rust, `oxipix` has no version yet): 0.47x of OpenCV's time.
 
 :::

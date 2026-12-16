@@ -8,6 +8,12 @@ use crate::{
 use cvg_snippets::common::FeatureAlgorithm;
 use imageproc::contrast::ThresholdType;
 
+/// The work of the `feature_detection_orb` row as OpenCV (`cv::ORB::create(250)->detectAndCompute`) and `oxipix`
+/// (`orb::orb_detect_and_compute` with `oxi::orb_params`) do it. `imageproc` has no ORB: its column is the lighter
+/// single-level `oriented_fast` (threshold 30, no pyramid, no descriptors), which the row's `warning_note` says.
+pub const ORB_OPERATION: &str =
+    "ORB detectAndCompute (250 features, 8 levels, scale 1.2, FAST t=20, 31x31 patch)";
+
 fn feature_spec<'a>(
     a: &'a Assets,
     id: &'static str,
@@ -89,10 +95,10 @@ pub fn collect(a: &Assets) -> Vec<BenchSpec<'_>> {
         feature_spec(
             a,
             "feature_detection_orb",
-            "Oriented keypoints (t=30, max=250)",
+            ORB_OPERATION,
             10,
             FeatureAlgorithm::Orb,
-            (250, Some("OXI-143")),
+            (250, None),
         ),
         bench_spec!(
             "feature_description",

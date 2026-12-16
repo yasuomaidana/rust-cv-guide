@@ -89,7 +89,12 @@ fn alternative_issues(id: &str, entry: &Entry, sources: &Sources) -> Vec<String>
         });
         missing.into_iter().chain(unlisted)
     });
-    issues.collect()
+    let mut tabs = BTreeSet::new();
+    let repeated = entry.alternatives.iter().map(|a| a.tab());
+    let repeated = repeated.filter(|tab| !tabs.insert(*tab)).map(|tab| {
+        format!("tutorial {id} has two alternative tabs titled {tab}; give them a label")
+    });
+    issues.chain(repeated).collect()
 }
 
 fn compare<'a>(
@@ -260,11 +265,41 @@ mod tests {
         entry_with_alternative("nalgebra", "alt/blend"),
         "tutorial tutorial_mat alternative nalgebra is not in its crates"
     )]
+    #[case(
+        twin_alternatives(None),
+        "tutorial tutorial_mat has two alternative tabs titled ndarray; give them a label"
+    )]
     fn alternatives_need_a_snippet_and_a_listed_crate(
         #[case] tutorial: Entry,
         #[case] expected: &str,
     ) {
         assert_problem(tutorial, &sources_with_alternative(), expected);
+    }
+
+    /// An entry with the `alt/blend` alternative twice, the second titled `label`.
+    fn twin_alternatives(label: Option<&str>) -> Entry {
+        let mut tutorial = entry_with_alternative("ndarray", "alt/blend");
+        tutorial.alternatives.push(crate::model::Alternative {
+            crate_name: "ndarray".into(),
+            snippet: "alt/blend".into(),
+            label: label.map(Into::into),
+        });
+        tutorial
+    }
+
+    #[test]
+    fn labelled_twin_alternatives_have_distinct_tabs() {
+        let found = problems(
+            &catalog(),
+            &coverage_for(twin_alternatives(Some("ndarray (second)"))),
+            &crates(),
+            &sources_with_alternative(),
+            &Benchmarks::default(),
+        );
+        assert!(
+            !found.iter().any(|p| p.contains("alternative tabs")),
+            "{found:?}"
+        );
     }
 
     #[test]

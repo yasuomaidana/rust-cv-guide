@@ -11,7 +11,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 
 [dev-dependencies]
 # OpenCV-style kernels, contour tracing and perspective unwarp. No gpu feature, so it builds for wasm32.
-oxipix = { version = "0.2.0", default-features = false, features = ["imgproc", "vectorize"] }
+oxipix = { version = "0.2.1", default-features = false, features = ["imgproc", "vectorize"] }
 imageproc = { version = "0.27", default-features = false }
 rstest = "0.29"
 
@@ -158,6 +158,22 @@ path = "tests/oxipix_features/fast.rs"
 [[test]]
 name = "oxipix_brief_match"
 path = "tests/oxipix_features/brief_match.rs"
+
+[[example]]
+name = "oxipix_orb"
+path = "examples/oxipix_features/orb.rs"
+
+[[example]]
+name = "oxipix_orb_match"
+path = "examples/oxipix_features/orb_match.rs"
+
+[[test]]
+name = "oxipix_orb"
+path = "tests/oxipix_features/orb.rs"
+
+[[test]]
+name = "oxipix_orb_match"
+path = "tests/oxipix_features/orb_match.rs"
 
 [[example]]
 name = "oxipix_hough_circles"

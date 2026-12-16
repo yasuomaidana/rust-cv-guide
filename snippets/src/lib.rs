@@ -2,4 +2,5 @@
 
 pub mod brief;
 pub mod common;
+pub mod rotate;
 pub mod vis;

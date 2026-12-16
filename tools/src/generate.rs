@@ -91,7 +91,7 @@ fn snippet_markup(entry: Option<&Entry>, sources: &Sources) -> String {
         .collect();
     let alternatives = entry.alternatives.iter().map(|a| {
         let code = sources.snippets.get(&a.snippet).map(|s| code_block(s));
-        (a.crate_name.clone(), code.unwrap_or_default())
+        (a.tab().to_owned(), code.unwrap_or_default())
     });
     let tabs = std::iter::once((first.join(" + "), main)).chain(alternatives);
     let items = tabs.enumerate().map(|(i, (label, code))| {

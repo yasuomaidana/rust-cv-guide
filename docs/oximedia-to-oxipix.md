@@ -53,7 +53,7 @@ with rstest tests in `snippets/tests/oxipix_features/`. The live demos have the 
 
 | Feature | Needed by | Tracking |
 |---|---|---|
-| ORB (oriented FAST, rotated BRIEF, scale pyramid, Harris ranking) | `tutorial_feature_detection`, `tutorial_feature_description` | [yasuomaidana/oxipix#47](https://github.com/yasuomaidana/oxipix/issues/47), Plane OXI-143 (`oxipix_ticket` in `catalog/coverage/features.yaml`) |
+| ORB (oriented FAST, rotated BRIEF, scale pyramid, Harris ranking) | `tutorial_feature_detection`, `tutorial_feature_description` | [yasuomaidana/oxipix#47](https://github.com/yasuomaidana/oxipix/issues/47), Plane OXI-143: done in oxipix 0.2.1 (`imgproc::orb`), used by the guide since RUSTCVGUID-198 |
 
 Checked and present, so not filed: `add_weighted` with a `gamma` term (Plane OXI-87 can be closed), a Gaussian with
 any sigma and window, Hough circles, top-hat and black-hat, histogram equalisation.

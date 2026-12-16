@@ -6,7 +6,7 @@ use crate::spec::{Assets, Ops};
 use cvg_snippets::vis::{ConsensusResult, consensus_matches};
 use oxipix::imgproc::{
     arith, bilateral, blur, canny, contours, distance, equalize, features, filter2d, gradient,
-    hough, median, morph, pyramid, quality, template, threshold, warp,
+    hough, median, morph, orb, pyramid, quality, template, threshold, warp,
 };
 use rayon::{ThreadPool, ThreadPoolBuilder};
 use std::sync::OnceLock;
@@ -37,10 +37,28 @@ pub(crate) fn rotation_map(size: (u32, u32), degrees: f32, scale: f32) -> [f32; 
     ]
 }
 
-/// Non-max-suppressed FAST-9 corners: `cv::FAST(image, threshold, true)` exactly (oxipix 0.2.0), with OpenCV's
-/// response as `score`.
+/// Non-max-suppressed FAST-9 corners: `cv::FAST(image, threshold, true)` exactly, with OpenCV's response as
+/// `score`.
 fn fast_corners(image: &image::GrayImage, threshold: u8) -> Vec<features::Corner> {
     features::fast(image, threshold, true)
+}
+
+/// `cv::ORB::create(250)` of `bench.cpp`: OpenCV's defaults (scale 1.2, 8 levels, edge 31, Harris ranking,
+/// 31x31 patch, FAST threshold 20) with 250 features.
+pub(crate) fn orb_params() -> orb::OrbParams {
+    orb::OrbParams {
+        n_features: 250,
+        ..orb::OrbParams::default()
+    }
+}
+
+/// `detectAndCompute` with [`orb_params`]: the keypoints, after computing their descriptors as OpenCV's timed
+/// call does (kept from being optimised away).
+fn orb_keypoints(image: &image::GrayImage) -> Vec<orb::KeyPoint> {
+    let (keypoints, descriptors) =
+        orb::orb_detect_and_compute(image, &orb_params()).expect("OpenCV's ORB parameters");
+    std::hint::black_box(descriptors);
+    keypoints
 }
 
 /// Descriptors of the `max` strongest corners that leave room for the BRIEF patch, with their positions.
@@ -124,6 +142,7 @@ backends! {
     warp_affine, "warp_affine", |a| warp::warp_affine(&a.astronaut, &rotation_map(a.astronaut.dimensions(), 30.0, 0.6), a.astronaut.dimensions());
     unwarp, "homography", |a| crate::oxi_homography::unwarp(&a.invoice_photo, &a.quad);
     fast, "feature_detection_fast", |a| fast_corners(&a.building, 30);
+    orb_detect, "feature_detection_orb", |a| orb_keypoints(&a.building);
     description, "feature_description", |a| match_shifted(a);
     outline, "find_contours", |a| outlines(&a.invoice_mask);
     euclidean, "distance_transform", |a| distance::euclidean(&a.coins_mask);

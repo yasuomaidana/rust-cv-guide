@@ -132,20 +132,20 @@ pub type TaggedMatch = (Point2, Point2, bool);
 /// Consensus `(shift, inlier_count)` alongside all tagged matches.
 pub type ConsensusResult = (Option<((i32, i32), usize)>, Vec<TaggedMatch>);
 
+/// A feature matcher: `(query, train, threshold, max keypoints, max Hamming distance)` to its tagged matches.
+pub type Matcher = fn(&GrayImage, &GrayImage, u8, usize, u32) -> ConsensusResult;
+
+/// The four diverse photographs the match reports run on, with their labels.
+pub const MATCH_SAMPLES: [(&str, &str); 4] = [
+    ("building", "building.jpg"),
+    ("astronaut", "astronaut.png"),
+    ("chelsea", "chelsea.png"),
+    ("coins", "coins.png"),
+];
+
 /// Evaluates a feature matcher across four diverse sample photographs under a `(12, 7)` translation.
-pub fn match_report(
-    matcher: fn(&GrayImage, &GrayImage, u8, usize, u32) -> ConsensusResult,
-    threshold: u8,
-    max: usize,
-    max_dist: u32,
-) -> String {
-    let samples = [
-        ("building", "building.jpg"),
-        ("astronaut", "astronaut.png"),
-        ("chelsea", "chelsea.png"),
-        ("coins", "coins.png"),
-    ];
-    let lines: Vec<String> = samples
+pub fn match_report(matcher: Matcher, threshold: u8, max: usize, max_dist: u32) -> String {
+    let lines: Vec<String> = MATCH_SAMPLES
         .iter()
         .map(|(label, file)| {
             let img = crate::common::gray_sample(file);

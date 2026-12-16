@@ -3,14 +3,14 @@
 checked: 2026-11-24
 crates:
   - name: oxipix
-    version: "0.2.0"
+    version: "0.2.1"
     license: "MIT OR Apache-2.0"
     rust_version: "1.89"
     repository: https://github.com/yasuomaidana/oxipix
     last_release: 2026-12-15
     pure_rust: yes
     areas: "image processing"
-    notes: "OpenCV-style kernels on image buffers (oxipix-imgproc: filters, morphology, gradients, Canny, Hough, pyramids, warps, thresholds, contours, quality metrics, FAST, BRIEF and matching), plus perspective unwarp, mosaic stitching and contour tracing to SVG; optional rayon and wgpu kernels. The guide uses 0.2.0 from crates.io with default features off. Missing: ORB (https://github.com/yasuomaidana/oxipix/issues/47, OXI-143)."
+    notes: "OpenCV-style kernels on image buffers (oxipix-imgproc: filters, morphology, gradients, Canny, Hough, pyramids, warps, thresholds, contours, quality metrics, FAST, BRIEF, ORB and matching), plus perspective unwarp, mosaic stitching and contour tracing to SVG; optional rayon and wgpu kernels. The guide uses 0.2.1 from crates.io with default features off; its ORB equals cv::ORB keypoint for keypoint and byte for byte (OXI-143, done in 0.2.1)."
   - name: image
     version: "0.25.10"
     license: "MIT OR Apache-2.0"

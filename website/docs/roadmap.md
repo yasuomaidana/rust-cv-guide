@@ -26,7 +26,7 @@ What this guide covers and what it could cover next. Only the tutorials marked `
 | Using Orbbec 3D cameras (UVC) ([OpenCV](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/app/orbbec_uvc.markdown)) | unreviewed |  |
 | Reading Geospatial Raster files with GDAL ([OpenCV](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/app/raster_io_gdal.markdown)) | unreviewed |  |
 | Adding a Trackbar to our applications! ([OpenCV](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/app/trackbar.markdown)) | unreviewed |  |
-| [Video Input with OpenCV and similarity measurement](opencv/app/tutorial_video_input_psnr_ssim.mdx) | partial | Still-image PSNR (by hand and by oxipix) and SSIM (oxipix); no video capture or frame-by-frame comparison |
+| [Video Input with OpenCV and similarity measurement](opencv/app/tutorial_video_input_psnr_ssim.mdx) | partial | Still-image PSNR (by hand and by oxipix) and SSIM (oxipix); the live view scores camera or video frames against a blurred copy; no video reading or writing in Rust and no comparison of two videos |
 | Creating a video with OpenCV ([OpenCV](https://github.com/opencv/opencv/blob/5.1.0/doc/tutorials/app/video_write.markdown)) | unreviewed |  |
 
 ## calib3d

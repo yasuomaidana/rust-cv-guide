@@ -2,7 +2,9 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import {pixelsOf} from './pixels';
 import {InputFigure, RegionSpec, useRegion, withRegion} from './RegionOverlay';
+import {SourceBar, useVideoSource} from './VideoSource';
 import styles from './LiveExample.module.css';
 
 /** A control above the pictures. With `options` it is a drop-down whose value is the option's index. */
@@ -43,9 +45,10 @@ type Props = {
   readout?: {fn: string; label: string};
   /** Optional second readout function for comparing metrics and timings side by side. */
   altReadout?: {fn: string; label: string};
+  /** Offers a video file or the camera as the input, run frame by frame; the still picture stays the default. */
+  video?: boolean;
 };
 
-const MAX_SIDE = 640;
 type Wasm = Record<string, (...args: unknown[]) => Uint8Array & string>;
 let wasmLoading: Promise<Wasm> | undefined;
 
@@ -59,6 +62,10 @@ function loadWasm(base: string, version: string): Promise<Wasm> {
   return wasmLoading;
 }
 
+/** The pixels of a loaded picture, scaled like every input (or to the given size). */
+const picture = (image: HTMLImageElement, size?: {width: number; height: number}) =>
+  pixelsOf(image, {width: image.naturalWidth, height: image.naturalHeight}, size);
+
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -66,19 +73,6 @@ function loadImage(url: string): Promise<HTMLImageElement> {
     image.onerror = () => reject(new Error(`cannot load ${url}`));
     image.src = url;
   });
-}
-
-/** Draws the image scaled to fit MAX_SIDE (or to the given size) and returns its pixels. */
-function pixelsOf(image: HTMLImageElement, size?: {width: number; height: number}): ImageData {
-  const scale = Math.min(1, MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
-  const width = size?.width ?? Math.max(1, Math.round(image.naturalWidth * scale));
-  const height = size?.height ?? Math.max(1, Math.round(image.naturalHeight * scale));
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext('2d')!;
-  context.drawImage(image, 0, 0, width, height);
-  return context.getImageData(0, 0, width, height);
 }
 
 function show(canvas: HTMLCanvasElement | null, data: ImageData) {
@@ -96,8 +90,8 @@ function useSamples(base: string, sample: string, second?: string) {
   const [error, setError] = useState<string>();
   const reload = useCallback(async () => {
     try {
-      const first = pixelsOf(await loadImage(`${base}samples/${sample}`));
-      const other = second ? pixelsOf(await loadImage(`${base}samples/${second}`), first) : undefined;
+      const first = picture(await loadImage(`${base}samples/${sample}`));
+      const other = second ? picture(await loadImage(`${base}samples/${second}`), first) : undefined;
       setPictures({first, other});
       setError(undefined);
     } catch (failure) {
@@ -440,6 +434,7 @@ function Live({
   alt,
   readout: readoutSpec,
   altReadout,
+  video: offersVideo,
 }: Props) {
   const base = useBaseUrl('/');
   const version = String(useDocusaurusContext().siteConfig.customFields?.buildTime ?? '');
@@ -448,6 +443,12 @@ function Live({
   const [altValues, setAltValues] = useState((altParams ?? params).map((p) => p.value));
   const [synced, setSynced] = useState(Boolean(altParams && params.length === altParams.length));
   const {pictures, setPictures, error, reload} = useSamples(base, activeSample, second);
+  const showFrame = useCallback((first: ImageData) => setPictures({first}), [setPictures]);
+  const video = useVideoSource(showFrame);
+  const backToImage = () => {
+    video.stop();
+    void reload();
+  };
   const {region, setRegion, reset: resetRegion} = useRegion(pictures?.first, selectableRegion);
   const effectiveAltValues = altParams ? (synced ? values : altValues) : values;
   const runMainValues = useMemo(() => withRegion(values, region), [values, region]);
@@ -466,7 +467,8 @@ function Live({
     if (!file) return;
     const url = URL.createObjectURL(file);
     try {
-      setPictures({first: pixelsOf(await loadImage(url))});
+      video.stop();
+      setPictures({first: picture(await loadImage(url))});
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -497,6 +499,7 @@ function Live({
         onChangeMain={changeMain}
         onChangeAlt={changeAlt}
       />
+      {offersVideo && <SourceBar video={video} onImage={backToImage} />}
       <div className={styles.pictures}>
         <InputFigure canvasRef={input} size={pictures?.first} region={region} onChange={setRegion} onReset={resetRegion} />
         <figure>
@@ -511,7 +514,7 @@ function Live({
         )}
       </div>
       <ReadoutCards readoutSpec={readoutSpec} altReadoutSpec={altReadout} readouts={readouts} />
-      <Footer status={error ?? status} second={Boolean(second)} onFile={(f) => void upload(f)} onReset={() => void reload()} />
+      <Footer status={error ?? status} second={Boolean(second)} onFile={(f) => void upload(f)} onReset={backToImage} />
     </div>
   );
 }

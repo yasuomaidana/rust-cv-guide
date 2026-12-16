@@ -1,6 +1,7 @@
 //! Benchmark specification, assets fixture, timing loop, and JSON output schema.
 
 use crate::measure::{Digest, Stats, combine_parity, parity, round3, time_ms, time_stats};
+use crate::oxi::{Threads, in_pool};
 use cvg_snippets::common::{gray_sample, ink_mask, invoice_quad, sample};
 use image::{GrayImage, RgbImage, imageops};
 use serde::Serialize;
@@ -252,8 +253,12 @@ pub fn evaluate(spec: BenchSpec<'_>, ocv: &OpenCvData<'_>) -> BenchRow {
     let rust_digest = spec.rust_digest.and_then(|mut d| d());
     let oxipix_digest = spec.oxipix_digest.and_then(|mut d| d());
     let rust_stats = spec.rust_op.map(|op| time_stats(spec.iters, op));
-    let oxipix_stats = spec.oxipix_op.map(|op| time_stats(spec.iters, op));
-    let oxipix_mt_ms = spec.oxipix_mt_op.map(|op| time_ms(spec.iters, op));
+    let oxipix_stats = spec
+        .oxipix_op
+        .map(|op| in_pool(Threads::One, || time_stats(spec.iters, op)));
+    let oxipix_mt_ms = spec
+        .oxipix_mt_op
+        .map(|op| in_pool(Threads::All, || time_ms(spec.iters, op)));
     let crate_ms = spec.ocv_op.map(|op| time_ms(spec.iters, op));
     let crate_mt_ms = spec.ocv_mt_op.map(|op| time_ms(spec.iters, op));
     let rust_ms = rust_stats.map(|s| s.median);
@@ -289,5 +294,40 @@ pub fn evaluate(spec: BenchSpec<'_>, ocv: &OpenCvData<'_>) -> BenchRow {
         opencv_crate_ms: crate_ms,
         opencv_crate_mt_ms: crate_mt_ms,
         parity: parity.into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::oxi::pool;
+    use std::collections::BTreeSet;
+
+    /// The pool sizes the calls of a timed closure saw; `0` stands for a call outside any pool.
+    fn probe(seen: &mut BTreeSet<usize>) -> TimedOp<'_> {
+        Some(Box::new(move || {
+            seen.insert(rayon::current_thread_index().map_or(0, |_| rayon::current_num_threads()));
+        }))
+    }
+
+    #[test]
+    fn oxipix_is_timed_on_one_thread_and_on_all_threads() {
+        let (mut one, mut all) = (BTreeSet::new(), BTreeSet::new());
+        let spec = crate::bench_spec!("probe", "t", "s", "o", "i", 1, None, crate::op_closures!())
+            .with_oxipix((probe(&mut one), None))
+            .with_oxipix_mt(probe(&mut all));
+        let (results, digests) = (BTreeMap::new(), BTreeMap::new());
+        evaluate(
+            spec,
+            &OpenCvData {
+                results: &results,
+                digests: &digests,
+            },
+        );
+        assert_eq!(one, BTreeSet::from([1]));
+        assert_eq!(
+            all,
+            BTreeSet::from([pool(Threads::All).current_num_threads()])
+        );
     }
 }

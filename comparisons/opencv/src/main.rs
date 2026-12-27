@@ -244,10 +244,8 @@ fn measure_rows(
         .map(|spec| {
             eprintln!("Running {}", spec.id);
             let (op, digest) = oxi::lookup(spec.id, assets);
-            let multi = oxi::on_threads(oxi::Threads::All, oxi::lookup(spec.id, assets).0);
-            let spec = spec
-                .with_oxipix((oxi::on_threads(oxi::Threads::One, op), digest))
-                .with_oxipix_mt(multi);
+            let multi = oxi::lookup(spec.id, assets).0;
+            let spec = spec.with_oxipix((op, digest)).with_oxipix_mt(multi);
             let (one, all) = ocv_closures(spec.id, assets);
             let spec = spec.with_ocv(one, all);
             let mut row = evaluate(spec, data);

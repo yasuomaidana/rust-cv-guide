@@ -180,18 +180,15 @@ pub fn pool(threads: Threads) -> &'static ThreadPool {
 struct Handoff<T>(T);
 unsafe impl<T> Send for Handoff<T> {}
 
-/// The timed closure run inside a pool, so the `parallel` kernels use that pool's threads.
-pub fn on_threads<'a>(
-    threads: Threads,
-    op: Option<Box<dyn FnMut() + 'a>>,
-) -> Option<Box<dyn FnMut() + 'a>> {
-    op.map(|mut f| {
-        Box::new(move || {
-            let job = Handoff(&mut f);
-            pool(threads).install(move || {
-                let job = job;
-                (job.0)();
-            });
-        }) as Box<dyn FnMut() + 'a>
-    })
+/// Runs `job` inside the pool of `threads`, so the `parallel` kernels use that pool's threads. Time a whole series
+/// inside one `job`: entering the pool for each call adds several microseconds to every sample, which OpenCV's
+/// direct calls do not pay.
+pub fn in_pool<R: Send>(threads: Threads, job: impl FnOnce() -> R) -> R {
+    let job = Handoff(job);
+    pool(threads)
+        .install(move || {
+            let job = job;
+            Handoff((job.0)())
+        })
+        .0
 }

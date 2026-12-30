@@ -10,7 +10,7 @@ tutorials:
   tutorial_histogram_calculation: {status: unreviewed, crates: []}
   tutorial_histogram_comparison: {status: unreviewed, crates: []}
   tutorial_histogram_equalization: {status: covered, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_color/equalize, alternatives: [{crate: oxipix, snippet: oxipix_imgproc/equalize}, {crate: opencv, snippet: opencv_color/equalize}]}
-  tutorial_template_matching: {status: partial, crates: [image, imageproc, opencv], oxipix_ticket: OXI-92, snippet: imgproc_geom/template_matching, reason: "Four of OpenCV's six methods (with mask support); the zero-mean (CCOEFF) methods are missing", alternatives: [{crate: opencv, snippet: opencv_geom/template_matching}]}
+  tutorial_template_matching: {status: partial, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_geom/template_matching, reason: "Four of OpenCV's six methods (with mask support); the zero-mean (CCOEFF) methods are missing", alternatives: [{crate: oxipix, snippet: oxipix_imgproc/template_matching}, {crate: opencv, snippet: opencv_geom/template_matching}]}
   tutorial_hitOrMiss: {status: unreviewed, crates: []}
   tutorial_canny_detector: {status: covered, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_edges/canny, alternatives: [{crate: oxipix, snippet: oxipix/canny}, {crate: opencv, snippet: opencv_filters/canny}]}
   tutorial_copyMakeBorder: {status: unreviewed, crates: []}

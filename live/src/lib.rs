@@ -20,6 +20,7 @@ mod filters;
 mod geom;
 mod morph;
 mod oxipix;
+mod template_track;
 
 /// How different two levels may be and still mix in the bilateral filter, for both implementations.
 const BILATERAL_SIGMA_COLOR: f32 = 30.0;

@@ -32,10 +32,58 @@ kernels the guide calls. The guide uses the new ORB as a second `oxipix` alterna
 `tutorial_feature_detection` (`snippets/examples/oxipix_features/orb.rs`) and `tutorial_feature_description`
 (`snippets/examples/oxipix_features/orb_match.rs`), with live demos.
 
-**Benchmark data is still from the 0.2.0 run.** `catalog/benchmarks.json` and `catalog/perf_gate.json` hold the
-2026-12-14 measurements on oxipix 0.2.0 (`environment.oxipix_source` is `0.2.0`), and the `feature_detection_orb` row
-has no `oxipix` time yet. A 0.2.1 run of `comparisons/opencv/run.sh` and `run.sh gate` on an idle machine is pending;
-it was postponed because the machine was overloaded.
+**Benchmark data note (pre-RUSTCVGUID-205):** `catalog/perf_gate.json` still holds the 2026-12-14 measurements on
+oxipix 0.2.0; `catalog/benchmarks.json` was superseded by the preliminary `af9ca68` run below (see next section). A
+0.2.1/`af9ca68` run of `comparisons/opencv/run.sh` and `run.sh gate` on an idle machine is still pending.
+
+## Preliminary benchmark run on oxipix HEAD `af9ca68` (2026-12-30)
+
+Ticket RUSTCVGUID-205. `comparisons/opencv/run.sh` was run against `oxipix` pinned at git commit `af9ca68`
+(`RUSTCVGUID-204`, with the `fft` feature enabled). All 54 unit and same-pixel parity tests in
+`comparisons/opencv` passed before the run (`find_contours`, `pyramids`, `fast`, `orb` keypoint-for-keypoint and
+byte-for-byte, and the ORB row count/position/label checks).
+
+**Heavy load caveat:** the run was deliberately taken without waiting for an idle machine, and
+`environment.max_load_average` reached **267.42** (vs 6.36 on the previous `benchmarks.json` baseline). Because
+`bench_cpp` and the two Rust runners experienced different transient CPU contention (OpenCV single-thread times
+inflated 2x–88x on several rows, and relative MAD reached 28–67% on noisier series), **ratios vs OpenCV are
+preliminary/indicative only**. No GitHub perf-gap issue has been closed and no `status` in `catalog/perf_queue.yaml`
+was changed. `catalog/perf_gate.json` was not re-run.
+
+### ORB (`feature_detection_orb`) — first measured `oxipix` time
+
+- Parity: `ok` (250 keypoints matching `cv::ORB::create(250)->detect`).
+- One thread, default release: **33.957 ms** (`p10=8.374`, `p90=74.775`, `mad=22.643` / 66.7%, 18 iters) vs OpenCV
+  **80.632 ms** (0.42x).
+- One thread, optimised (`fat-lto+cgu1+native`): **5.741 ms** (0.07x vs the loaded 80.632 ms OpenCV; for rough
+  context, the earlier idle-ish OpenCV time was 4.751 ms).
+- All threads: **20.250 ms** vs OpenCV MT **56.829 ms** (0.36x).
+
+### Absolute `oxipix` time changes vs 0.2.0 baseline (even under load 267.42)
+
+Even with far higher machine load, several `oxipix` kernels ran strictly faster in absolute wall time than the
+previous `benchmarks.json` (`0.2.0`, load 6.36):
+
+| Benchmark | Previous `oxipix_ms` | `af9ca68` `oxipix_ms` | Speedup | Notes |
+|---|---:|---:|---:|---|
+| `smoothing_median` (5x5 RGB) | 3.162 ms | 0.501 ms | **6.31x** | Confirmed across size sweep: small 7.185→1.061 ms (6.77x), medium 48.281→6.677 ms (7.23x), big 196.010→31.207 ms (6.28x) |
+| `filter_2d` (5x5 RGB) | 0.790 ms | 0.391 ms | **2.02x** | |
+| `erosion` (5x5 grey) | 0.037 ms | 0.022 ms | **1.68x** | 0.0% MAD (4752 iters); sweep also faster across all 3 sizes |
+| `adding_images` (320x240 RGB) | 0.064 ms | 0.039 ms | **1.64x** | |
+| `basic_linear_transform` (600x400 RGB) | 0.136 ms | 0.102 ms | **1.33x** | |
+| `laplace` (640x480 grey) | 0.746 ms | 0.666 ms | **1.12x** | |
+| `smoothing_bilateral` (d=5 RGB) | 2.989 ms | 2.704 ms | **1.11x** | Noisy (29.7% MAD); sweep small & big also faster |
+| `opening_closing_hats` (7x7 grey) | 0.070 ms | 0.068 ms | **1.03x** | |
+
+Notable noise/anomalies to re-check on an idle machine:
+
+- `psnr`: default release 0.044 ms vs 0.031 ms (1.42x), MT 0.039 ms vs 0.030 ms (1.30x), but `oxipix_opt_ms`
+  (`fat-lto+cgu1+native`) measured **0.391 ms** (12.61x; the 0.2.0 baseline also showed `oxipix_opt_ms` slower than
+  default release, 0.159 ms vs 0.018 ms).
+- `homography` (1.08x default / 1.15x opt / 0.65x MT), `distance_transform` (1.65x / 1.71x / 1.89x), and
+  `hough_lines` (0.81x / 0.32x / 1.65x MT) remain above 1.05x on at least one mode.
+- No benchmark or size-sweep row had `parity: "mismatch"`, and no row had `oxipix_vs_opencv >= 3.0` or
+  `oxipix_vs_rust >= 3.0` in this loaded run.
 
 ## Per tutorial
 

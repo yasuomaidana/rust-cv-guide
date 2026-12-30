@@ -13,7 +13,7 @@ use rstest::rstest;
 
 #[test]
 fn prints_the_numbers_shown_on_the_page() {
-    assert_eq!(example::report(), "outlines = 174\npoints = 1092");
+    assert_eq!(example::report(), "outlines = 169\npoints = 1099");
 }
 
 #[test]
@@ -47,15 +47,13 @@ fn both_tracers_find_one_outline_for_a_solid_square() {
     assert_eq!(example::outlines(&mask, 1.0).len(), 1);
 }
 
-/// Regression test characterizing https://github.com/yasuomaidana/oxipix/issues/4 in `oxipix 0.1.0`:
-/// (1) On a hollow ring (outer + hole), `imageproc` returns 2 contours while `oxipix` enters the interior at the hole
-///     and emits spurious traces instead of the clean hole border.
-/// (2) On a 300x300 hollow frame (perimeter > 1000 px), `oxipix` truncates at MAX_CONTOUR_STEPS=1000 and re-traces.
-/// Flip these assertions to strict parity once `oxipix` fixes issue #4 (tracked in RUSTCVGUID-154).
+/// Regression test for https://github.com/yasuomaidana/oxipix/issues/4 (fixed in OXI-212):
+/// (1) On a hollow ring (outer + hole), both `imageproc` and `oxipix` return exactly 2 contours.
+/// (2) On a 300x300 hollow frame (perimeter > 1000 px), both return 2 contours with no step truncation.
 #[rstest]
 #[case::hole_in_ring(48, 4, 16, 0.5)]
 #[case::large_frame(300, 10, 20, 1.0)]
-fn documents_oxipix_0_1_divergence_on_holes_and_large_perimeters(
+fn matches_imageproc_on_holes_and_large_perimeters(
     #[case] side: u32,
     #[case] outer_pad: u32,
     #[case] inner_pad: u32,
@@ -70,8 +68,5 @@ fn documents_oxipix_0_1_divergence_on_holes_and_large_perimeters(
     });
     assert_eq!(imageproc_version::outlines(&frame, epsilon).len(), 2);
     let oxi_count = example::outlines(&frame, epsilon).len();
-    assert!(
-        oxi_count > 2,
-        "expected spurious loops/retraces, got oxi_count={oxi_count}"
-    );
+    assert_eq!(oxi_count, 2);
 }

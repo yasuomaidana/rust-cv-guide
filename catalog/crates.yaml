@@ -10,7 +10,7 @@ crates:
     last_release: 2026-12-15
     pure_rust: yes
     areas: "image processing"
-    notes: "OpenCV-style kernels on image buffers (oxipix-imgproc: filters, morphology, gradients, Canny, Hough, pyramids, warps, thresholds, contours, quality metrics, FAST, BRIEF, ORB and matching), plus perspective unwarp, mosaic stitching and contour tracing to SVG; optional rayon and wgpu kernels. The guide uses 0.2.1 from crates.io with default features off; its ORB equals cv::ORB keypoint for keypoint and byte for byte (OXI-143, done in 0.2.1)."
+    notes: "OpenCV-style kernels on image buffers (oxipix-imgproc: filters, morphology, gradients, Canny, Hough, pyramids, warps, thresholds, contours, quality metrics, FAST, BRIEF, ORB and matching), plus perspective unwarp, mosaic stitching and contour tracing to SVG; optional rayon and wgpu kernels. The guide pins GitHub HEAD af9ca68 (past 0.2.1) with default features off and `fft` enabled; its ORB equals cv::ORB keypoint for keypoint and byte for byte (OXI-143), and HEAD adds `adaptive_threshold`, `hough_lines_with`, `resize_area`, `thin_regions`, `edge_band`, the `fft` feature, and OpenCV-exact `vectorize` outlines (OXI-212)."
   - name: image
     version: "0.25.10"
     license: "MIT OR Apache-2.0"

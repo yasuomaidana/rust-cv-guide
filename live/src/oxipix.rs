@@ -225,10 +225,15 @@ pub fn unwarp_oxipix(pixels: &[u8], width: u32, height: u32, shrink: f32) -> Vec
     straightened(pixels, width, height, shrink, homography::unwarp)
 }
 
-/// As `binarize`, using `oxipix::vectorize::otsu_threshold` for Otsu mode (kind 5).
+/// As `binarize`, using `oxipix::vectorize::otsu_threshold` for Otsu mode (kind 5) and
+/// `oxipix::imgproc::threshold::adaptive_threshold` for adaptive mean (kind 6).
 #[wasm_bindgen]
 pub fn binarize_oxipix(pixels: &[u8], width: u32, height: u32, kind: u32, level: u32) -> Vec<u8> {
     let grey = gray(pixels, width, height);
+    if kind == 6 {
+        let radius = (level / 8).clamp(1, 31);
+        return rgba(threshold::adaptive(&grey, radius));
+    }
     let chosen = (kind < 5).then_some(level.min(255) as u8);
     let mode = if kind < 5 {
         threshold::Mode::from_index(kind)
@@ -300,6 +305,7 @@ mod tests {
     #[case(3, 100)]
     #[case(4, 100)]
     #[case(5, 0)]
+    #[case(6, 100)]
     fn binarize_oxipix_keeps_the_size(#[case] kind: u32, #[case] level: u32) {
         assert_picture(&binarize_oxipix(&pixels(), SIDE, SIDE, kind, level));
     }

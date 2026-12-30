@@ -367,6 +367,14 @@ path = "examples/oxipix_imgproc/threshold.rs"
 name = "oxipix_threshold"
 path = "tests/oxipix_imgproc/threshold.rs"
 
+[[example]]
+name = "oxipix_template_matching"
+path = "examples/oxipix_imgproc/template_matching.rs"
+
+[[test]]
+name = "oxipix_template_matching"
+path = "tests/oxipix_imgproc/template_matching.rs"
+
 [[test]]
 name = "shared_brief"
 path = "tests/brief.rs"

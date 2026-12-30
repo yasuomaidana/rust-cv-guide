@@ -5,6 +5,7 @@ import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import {pixelsOf} from './pixels';
 import {InputFigure, RegionSpec, useRegion, withRegion} from './RegionOverlay';
 import {SourceBar, useVideoSource} from './VideoSource';
+import {loadWasm, type Wasm} from './wasm';
 import styles from './LiveExample.module.css';
 
 /** A control above the pictures. With `options` it is a drop-down whose value is the option's index. */
@@ -48,19 +49,6 @@ type Props = {
   /** Offers a video file or the camera as the input, run frame by frame; the still picture stays the default. */
   video?: boolean;
 };
-
-type Wasm = Record<string, (...args: unknown[]) => Uint8Array & string>;
-let wasmLoading: Promise<Wasm> | undefined;
-
-/** `version` changes with every build, so a rebuilt bundle is never served from the browser cache. */
-function loadWasm(base: string, version: string): Promise<Wasm> {
-  wasmLoading ??= import(/* webpackIgnore: true */ `${base}wasm/cvg_live.js?v=${version}`).then(async (module) => {
-    // The glue resolves the .wasm without our query, so it is given explicitly.
-    await module.default({module_or_path: `${base}wasm/cvg_live_bg.wasm?v=${version}`});
-    return module as Wasm;
-  });
-  return wasmLoading;
-}
 
 /** The pixels of a loaded picture, scaled like every input (or to the given size). */
 const picture = (image: HTMLImageElement, size?: {width: number; height: number}) =>

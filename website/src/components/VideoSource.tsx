@@ -85,10 +85,20 @@ export function useVideoSource(onFrame: (frame: ImageData) => void) {
     }
   };
 
+  const pause = useCallback(() => {
+    element.current?.pause();
+    setPlaying(false);
+  }, []);
+
+  const resume = useCallback(() => {
+    if (!element.current) return;
+    void element.current.play();
+    setPlaying(true);
+  }, []);
+
   const toggle = () => {
-    if (playing) element.current?.pause();
-    else void element.current?.play();
-    setPlaying(!playing);
+    if (playing) pause();
+    else resume();
   };
 
   useFrames(element, playing, onFrame);
@@ -98,6 +108,8 @@ export function useVideoSource(onFrame: (frame: ImageData) => void) {
     playing,
     error,
     stop,
+    pause,
+    resume,
     toggle,
     playFile: (file?: File) => void (file && start('video', fromFile(file))),
     startCamera: () => void start('camera', fromCamera),

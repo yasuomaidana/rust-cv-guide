@@ -15,10 +15,6 @@ decides which position is best:
 
 ## Code
 
-:::note oxipix status
-This page has no `oxipix` tab yet. The pinned `oxipix` revision has `imgproc::template::match_template` (the same four scores as `imageproc`), but the guide has no tested example of it so far (`OXI-92`).
-:::
-
 {{snippet}}
 
 ## Explanation
@@ -26,11 +22,13 @@ This page has no `oxipix` tab yet. The pinned `oxipix` revision has `imgproc::te
 1. `crop_template` (and `cut_template` for the default 40×40 patch) crops a patch from the photo and remembers its top-left corner (drawn in green in the live view).
 2. `relit` blurs the photo slightly and adds `brighten` levels, so the match is not a trivial copy.
 3. `elliptical_mask` (and `circular_mask` for square patches) keeps pixels inside the inscribed ellipse (`255`) and zeros out the corners (`0`), letting `match_template_with_mask` ignore background corners even on non-square mouse selections.
-4. `match_scores` runs either `match_template` or `match_template_with_mask`, and `best_match_in` (`minMaxLoc`) picks the minimum for error measures or the maximum for correlations.
+4. `match_scores` runs either `imageproc::template_matching::match_template` (or `match_template_with_mask`) or `oxipix::imgproc::template::match_template` (FFT cross-correlation with integral-image energy tables, giving the same four unmasked scores in `O(N log N)` time). `best_match_in` (`minMaxLoc`) picks the minimum for error measures or the maximum for correlations.
 5. For the page's default settings (`size = 40`, `brighten = 50`), the patch is cut at `(205, 100)`. Raw `SSE` drifts to `(308, 109)`, raw `CCORR` jumps to the bright corner `(411, 235)`, and `CCORR_NORMED` (both full and circularly masked) finds `(204, 100)`, within one pixel of the cut.
-6. Tests check that every method except raw correlation finds the exact corner in an untouched copy, that raw SSE breaks between `+25` and `+50` brightness shift while `CCORR_NORMED` stays within 2 pixels (with and without a mask), and that `report()` matches the numbers below. `imageproc` has four of OpenCV's six methods (no zero-mean `CCOEFF`) and uses a sliding window, so a large template on a large picture is slow.
+6. Tests check that every method except raw correlation finds the exact corner in an untouched copy, that raw SSE breaks between `+25` and `+50` brightness shift while `CCORR_NORMED` stays within 2 pixels (with and without a mask), that `oxipix` agrees with `imageproc`'s scores and best matches across all four methods, and that `report()` matches the numbers below. Both crates cover four of OpenCV's six methods (no zero-mean `CCOEFF`); `imageproc` uses a sliding window (slow for large templates), whereas `oxipix` uses FFT and integral tables (fast enough for live video tracking).
 
 ## Result
+
+### Still image: relit copy and score map
 
 <LiveExample fn="find_patch" label="Relit copy (green = cut, red = match, inset = template)" alt={{fn: "find_patch_scores", label: "Match score map (bright = best)"}} readout={{fn: "find_patch_readout", label: "Match"}} sample="chelsea.png" samples={[{file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coins.png", label: "Coins"}, {file: "astronaut.png", label: "Astronaut"}, {file: "invoice.png", label: "Invoice"}, {file: "building.jpg", label: "Building"}]} selectableRegion={{width: 40, height: 40}} params={[{name: "method", label: "Method", options: ["Squared error", "Squared error (normalised)", "Cross-correlation", "Cross-correlation (normalised)"], value: 3}, {name: "brighten", label: "Brightness shift", min: 0, max: 100, step: 5, value: 50}, {name: "masked", label: "Mask", options: ["Full rectangle", "Circular mask"], value: 0}]} />
 
@@ -45,12 +43,22 @@ ccorr_normed = (204, 100)
 ccorr_normed_masked = (204, 100)
 ```
 
+### Live camera and video tracking (freeze frame to select a template)
+
+<TemplateTrackExample sample="chelsea.png" />
+
+1. Pick **Camera** or **Video file** (everything runs locally in your browser via WebAssembly).
+2. Click **Freeze frame to select template** (or simply click/drag on the **Template frame** panel to auto-freeze).
+3. Drag a rectangle over the object you want to track; click **Use current frame as template** any time you want a fresh reference frame.
+4. Click **Resume live tracking** to watch the red match box, top-left template inset, and score map follow the object in real time.
+5. Switch **Backend** between **oxipix (FFT, fast)** and **image + imageproc** to compare frame times directly.
+
 ## OpenCV to Rust
 
 | OpenCV 5.1 | Rust |
 |---|---|
-| `cv::matchTemplate(img, templ, result, TM_SQDIFF)` | `imageproc::template_matching::match_template(&img, &templ, MatchTemplateMethod::SumOfSquaredErrors)` |
-| `TM_SQDIFF_NORMED` | `SumOfSquaredErrorsNormalized` |
-| `TM_CCORR` / `TM_CCORR_NORMED` | `CrossCorrelation` / `CrossCorrelationNormalized` |
+| `cv::matchTemplate(img, templ, result, TM_SQDIFF)` | `imageproc::template_matching::match_template(&img, &templ, MatchTemplateMethod::SumOfSquaredErrors)` / `oxipix::imgproc::template::match_template(&img, &templ, Method::Sse)` |
+| `TM_SQDIFF_NORMED` | `SumOfSquaredErrorsNormalized` / `Method::SseNormalized` |
+| `TM_CCORR` / `TM_CCORR_NORMED` | `CrossCorrelation` / `CrossCorrelationNormalized` (`Method::Ccorr` / `Method::CcorrNormalized`) |
 | `cv::matchTemplate(img, templ, result, method, mask)` | `imageproc::template_matching::match_template_with_mask(&img, &templ, method, &mask)` |
 | `cv::minMaxLoc(result, &min, &max, &minLoc, &maxLoc)` | `imageproc::template_matching::find_extremes(&scores)` |

@@ -1,4 +1,5 @@
-//! OpenCV tutorial `tutorial_feature_description` in pure Rust: FAST-9 keypoints + 256-bit BRIEF descriptors.
+//! OpenCV tutorial `tutorial_feature_description` in pure Rust: FAST-9 keypoints + 256-bit BRIEF descriptors,
+//! and single-scale oriented FAST + rotation-steered 256-bit BRIEF.
 //! Run with `cargo run -p cvg-snippets --example brief_match`.
 
 use cvg_snippets::brief::{self, suppress_non_max};
@@ -9,9 +10,12 @@ use imageproc::{
         BinaryDescriptor,
         brief::{BriefDescriptor, TestPair, brief},
     },
-    corners::corners_fast9,
+    corners::{corners_fast9, oriented_fast},
     point::Point,
 };
+
+/// Edge clearance passed to `oriented_fast` so rotated 31x31 BRIEF taps + 5x5 means stay inside the image.
+const ORB_EDGE_RADIUS: u32 = 23;
 
 /// The shared deterministic set of 256 BRIEF test pairs inside the 31x31 patch, as `imageproc` test pairs.
 pub fn fixed_pairs() -> Vec<TestPair> {
@@ -48,6 +52,48 @@ pub fn extract_brief(input: &GrayImage, threshold: u8, max: usize) -> Vec<BriefD
         .0
 }
 
+/// Extracts at most `max` oriented FAST-9 corners and their rotation-steered 256-bit BRIEF descriptors.
+pub fn extract_orb(input: &GrayImage, threshold: u8, max: usize) -> Vec<((f32, f32), [u64; 4])> {
+    let (w, h) = input.dimensions();
+    if w <= ORB_EDGE_RADIUS * 2 || h <= ORB_EDGE_RADIUS * 2 {
+        return Vec::new();
+    }
+    let test_pairs = brief::pairs();
+    let integral = brief::Integral::new(input);
+    oriented_fast(input, Some(threshold), max, ORB_EDGE_RADIUS, Some(1))
+        .into_iter()
+        .map(|c| {
+            let desc = brief::rotated_bits(
+                &integral,
+                c.corner.x,
+                c.corner.y,
+                c.orientation,
+                &test_pairs,
+            );
+            ((c.corner.x as f32, c.corner.y as f32), desc)
+        })
+        .collect()
+}
+
+fn match_descriptors<D>(
+    query: &[((f32, f32), D)],
+    train: &[((f32, f32), D)],
+    max_dist: u32,
+    distance: impl Fn(&D, &D) -> u32,
+) -> ConsensusResult {
+    let pairs: Vec<MatchPair> = query
+        .iter()
+        .filter_map(|(pa, da)| {
+            let (pb, dist) = train
+                .iter()
+                .map(|(pb, db)| (*pb, distance(da, db)))
+                .min_by_key(|&(_, d)| d)?;
+            (dist <= max_dist).then_some((*pa, pb))
+        })
+        .collect();
+    consensus_matches(&pairs, 2.0)
+}
+
 /// Matches each descriptor in `query` to its nearest Hamming neighbour in `train` within `max_dist`.
 pub fn match_two(
     query: &GrayImage,
@@ -56,22 +102,28 @@ pub fn match_two(
     max: usize,
     max_dist: u32,
 ) -> ConsensusResult {
-    let da = extract_brief(query, threshold, max);
-    let db = extract_brief(train, threshold, max);
-    let pairs: Vec<MatchPair> = da
-        .iter()
-        .filter_map(|a| {
-            let (b, dist) = db
-                .iter()
-                .map(|b| (b, a.hamming_distance(b)))
-                .min_by_key(|&(_, d)| d)?;
-            (dist <= max_dist).then_some((
-                (a.corner.x as f32, a.corner.y as f32),
-                (b.corner.x as f32, b.corner.y as f32),
-            ))
-        })
+    let qa: Vec<((f32, f32), BriefDescriptor)> = extract_brief(query, threshold, max)
+        .into_iter()
+        .map(|d| ((d.corner.x as f32, d.corner.y as f32), d))
         .collect();
-    consensus_matches(&pairs, 2.0)
+    let tb: Vec<((f32, f32), BriefDescriptor)> = extract_brief(train, threshold, max)
+        .into_iter()
+        .map(|d| ((d.corner.x as f32, d.corner.y as f32), d))
+        .collect();
+    match_descriptors(&qa, &tb, max_dist, |a, b| a.hamming_distance(b))
+}
+
+/// Matches oriented FAST-9 corners with rotation-steered 256-bit BRIEF descriptors.
+pub fn match_two_orb(
+    query: &GrayImage,
+    train: &GrayImage,
+    threshold: u8,
+    max: usize,
+    max_dist: u32,
+) -> ConsensusResult {
+    let qa = extract_orb(query, threshold, max);
+    let tb = extract_orb(train, threshold, max);
+    match_descriptors(&qa, &tb, max_dist, brief::hamming)
 }
 
 /// Default settings used on the guide page.

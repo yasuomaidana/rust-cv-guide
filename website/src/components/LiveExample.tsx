@@ -35,6 +35,8 @@ type Props = {
   params?: Param[];
   /** Optional independent controls for `alt.fn`; when omitted, `params` drives both. */
   altParams?: Param[];
+  /** Initial state of the parameter sync toggle when `altParams` is provided. */
+  defaultSynced?: boolean;
   /** Optional interactive rectangular region selector overlaid on the Input image, appended as (x, y, width, height). */
   selectableRegion?: RegionSpec;
   /** Caption of the output of `fn`; defaults to "Output". */
@@ -429,6 +431,7 @@ function Live({
   second,
   params = [],
   altParams,
+  defaultSynced,
   selectableRegion,
   label = 'Output',
   alt,
@@ -441,7 +444,12 @@ function Live({
   const [activeSample, setActiveSample] = useState(sample);
   const [values, setValues] = useState(params.map((p) => p.value));
   const [altValues, setAltValues] = useState((altParams ?? params).map((p) => p.value));
-  const [synced, setSynced] = useState(Boolean(altParams && params.length === altParams.length));
+  const sameDefaults = Boolean(
+    altParams &&
+      params.length === altParams.length &&
+      params.every((p, i) => p.value === altParams[i].value),
+  );
+  const [synced, setSynced] = useState(defaultSynced ?? sameDefaults);
   const {pictures, setPictures, error, reload} = useSamples(base, activeSample, second);
   const showFrame = useCallback((first: ImageData) => setPictures({first}), [setPictures]);
   const video = useVideoSource(showFrame);

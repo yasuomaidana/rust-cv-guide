@@ -231,12 +231,13 @@ mod testing {
 
     /// A turned-view export and its readout run on the flat test picture, where nothing matches.
     pub fn assert_turned(
-        picture: fn(&[u8], u32, u32, f32, u32) -> Vec<u8>,
-        readout: fn(&[u8], u32, u32, f32, u32) -> String,
+        picture: fn(&[u8], u32, u32, u32, f32, u32) -> Vec<u8>,
+        readout: fn(&[u8], u32, u32, u32, f32, u32) -> String,
+        algo: u32,
         label: &str,
     ) {
-        assert_picture(&picture(&pixels(), SIDE, SIDE, 30.0, 32));
-        let text = readout(&pixels(), SIDE, SIDE, 30.0, 32);
+        assert_picture(&picture(&pixels(), SIDE, SIDE, algo, 30.0, 32));
+        let text = readout(&pixels(), SIDE, SIDE, algo, 30.0, 32);
         assert_eq!(
             text,
             format!("{label}: 0/0 matches where the turn puts them")

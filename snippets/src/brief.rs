@@ -88,6 +88,34 @@ pub fn bits(integral: &Integral, x: u32, y: u32, pairs: &[Pair]) -> Vec<bool> {
         .collect()
 }
 
+/// Computes a 256-bit BRIEF descriptor packed into `[u64; 4]` with each test pair rotated by `angle`
+/// (clockwise screen-space radians, matching `imageproc::corners::OrientedFastCorner::orientation`).
+/// Sample coordinates outside the image are clamped so this never panics near borders.
+pub fn rotated_bits(integral: &Integral, x: u32, y: u32, angle: f32, pairs: &[Pair]) -> [u64; 4] {
+    let (sin, cos) = angle.sin_cos();
+    let max_x = integral.width.saturating_sub(1) as f32;
+    let max_y = integral.height.saturating_sub(1) as f32;
+    let center = PATCH_RADIUS as f32;
+    let mean = |px: u32, py: u32| {
+        let (dx, dy) = (px as f32 - center, py as f32 - center);
+        let sx = (x as f32 + cos * dx - sin * dy).round().clamp(0.0, max_x) as u32;
+        let sy = (y as f32 + sin * dx + cos * dy).round().clamp(0.0, max_y) as u32;
+        integral.mean(sx, sy, MEAN_RADIUS)
+    };
+    let mut words = [0u64; 4];
+    for (i, &(x0, y0, x1, y1)) in pairs.iter().enumerate().take(BITS) {
+        if mean(x0, y0) < mean(x1, y1) {
+            words[i / 64] |= 1u64 << (i % 64);
+        }
+    }
+    words
+}
+
+/// Hamming distance between two packed 256-bit BRIEF descriptors.
+pub fn hamming(a: &[u64; 4], b: &[u64; 4]) -> u32 {
+    a.iter().zip(b).map(|(x, y)| (x ^ y).count_ones()).sum()
+}
+
 /// Keeps the corners that beat all eight neighbours (equal scores resolved by position), as OpenCV's
 /// `FastFeatureDetector(nonmaxSuppression=true)` does. `corners` are `(x, y, score)`.
 pub fn suppress_non_max(corners: &[(u32, u32, f32)]) -> Vec<(u32, u32, f32)> {

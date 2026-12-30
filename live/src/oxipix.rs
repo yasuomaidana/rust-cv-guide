@@ -1,9 +1,7 @@
 //! The same live examples computed by `oxipix`, shown beside the `image` + `imageproc` result.
 
 use crate::{
-    BILATERAL_SIGMA_COLOR, gray, marked, match_readout, matched_pair, matched_shifted,
-    matched_turned, morph_op, outlined, rgb, rgba, shifted_pair, sobel_op, straightened,
-    turn_readout,
+    BILATERAL_SIGMA_COLOR, gray, marked, morph_op, outlined, rgb, rgba, sobel_op, straightened,
 };
 use cvg_snippets::common::{FeatureAlgorithm, draw_circles, draw_lines, hat, on_canvas};
 use image::GrayImage;
@@ -261,65 +259,14 @@ fn select_matcher(algo: u32) -> (&'static str, cvg_snippets::vis::Matcher) {
     }
 }
 
-/// As `match_features`, by `oxipix` (`algo`: 0 = FAST+BRIEF, 1 = ORB).
-#[wasm_bindgen]
-pub fn match_features_oxipix(
-    p: &[u8],
-    w: u32,
-    h: u32,
-    algo: u32,
-    dx: u32,
-    dy: u32,
-    d: u32,
-) -> Vec<u8> {
-    let (_, matcher) = select_matcher(algo);
-    matched_shifted(p, w, h, dx, dy, d, matcher)
-}
-
-/// As `match_pair`, by `oxipix` (`algo`: 0 = FAST+BRIEF, 1 = ORB).
-#[wasm_bindgen]
-pub fn match_pair_oxipix(a: &[u8], b: &[u8], w: u32, h: u32, algo: u32, d: u32) -> Vec<u8> {
-    let (_, matcher) = select_matcher(algo);
-    matched_pair(a, b, w, h, d, matcher)
-}
-
-/// As `match_features_readout`, by `oxipix`.
-#[wasm_bindgen]
-pub fn match_features_readout_oxipix(
-    p: &[u8],
-    w: u32,
-    h: u32,
-    algo: u32,
-    dx: u32,
-    dy: u32,
-    d: u32,
-) -> String {
-    let (label, matcher) = select_matcher(algo);
-    let views = shifted_pair(p, w, h, dx, dy);
-    match_readout(label, views, d, matcher)
-}
-
-/// As `match_turned`, by `oxipix` (`algo`: 0 = FAST+BRIEF, 1 = ORB).
-#[wasm_bindgen]
-pub fn match_turned_oxipix(p: &[u8], w: u32, h: u32, algo: u32, degrees: f32, d: u32) -> Vec<u8> {
-    let (_, matcher) = select_matcher(algo);
-    matched_turned(p, w, h, degrees, d, matcher)
-}
-
-/// As `match_turned_readout`, by `oxipix`.
-#[wasm_bindgen]
-pub fn match_turned_readout_oxipix(
-    p: &[u8],
-    w: u32,
-    h: u32,
-    algo: u32,
-    degrees: f32,
-    d: u32,
-) -> String {
-    let (label, matcher) = select_matcher(algo);
-    let grey = gray(p, w, h);
-    turn_readout(label, &grey, degrees, d, matcher)
-}
+crate::feature_match_exports!(
+    select = select_matcher,
+    shifted = match_features_oxipix,
+    pair = match_pair_oxipix,
+    readout = match_features_readout_oxipix,
+    turned = match_turned_oxipix,
+    turned_readout = match_turned_readout_oxipix,
+);
 
 #[cfg(test)]
 mod tests {

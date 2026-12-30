@@ -298,7 +298,7 @@ pub fn main() {
 
 ## Result
 
-<LiveExample fn="features_detect" label="image + imageproc" alt={{fn: "features_detect_oxipix", label: "oxipix (FAST-9 / ORB)"}} sample="building.jpg" samples={[{file: "building.jpg", label: "Building"}, {file: "astronaut.png", label: "Astronaut"}, {file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coffee.png", label: "Coffee"}, {file: "coins.png", label: "Coins"}, {file: "invoice.png", label: "Invoice"}, {file: "box_in_scene.png", label: "Box in scene"}]} params={[{name: "algo", label: "Algorithm", options: ["FAST-9", "Oriented (imageproc oriented FAST, oxipix ORB)"], value: 0}, {name: "threshold", label: "Threshold", min: 5, max: 80, step: 1, value: 20}, {name: "max", label: "Keypoints kept", min: 20, max: 1000, step: 10, value: 300}]} />
+<LiveExample fn="features_detect" label="image + imageproc" alt={{fn: "features_detect_oxipix", label: "oxipix"}} sample="building.jpg" samples={[{file: "building.jpg", label: "Building"}, {file: "astronaut.png", label: "Astronaut"}, {file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coffee.png", label: "Coffee"}, {file: "coins.png", label: "Coins"}, {file: "invoice.png", label: "Invoice"}, {file: "box_in_scene.png", label: "Box in scene"}]} defaultSynced={false} params={[{name: "algo", label: "Algorithm", options: ["FAST-9", "Oriented FAST (ORB-style)"], value: 0}, {name: "threshold", label: "Threshold", min: 5, max: 80, step: 1, value: 20}, {name: "max", label: "Keypoints kept", min: 20, max: 1000, step: 10, value: 300}]} altParams={[{name: "algo", label: "Algorithm", options: ["FAST-9", "ORB"], value: 0}, {name: "threshold", label: "Threshold", min: 5, max: 80, step: 1, value: 20}, {name: "max", label: "Keypoints kept", min: 20, max: 1000, step: 10, value: 300}]} />
 
 :::note OpenCV is not run in the browser
 
@@ -306,8 +306,8 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **FAST-9 corners (t=30, 3x3 non-max suppression, uncapped):** `opencv` crate 0.628 ms, OpenCV (C++) 0.571 ms.
-- **ORB detect, no descriptors (250 features, 8 levels, scale 1.2, FAST t=20, 31x31 patch):** `opencv` crate 5.244 ms, OpenCV (C++) 4.751 ms.
+- **FAST-9 corners (t=30, 3x3 non-max suppression, uncapped):** `opencv` crate 2.549 ms, OpenCV (C++) 1.835 ms.
+- **ORB detect, no descriptors (250 features, 8 levels, scale 1.2, FAST t=20, 31x31 patch):** `opencv` crate 65.975 ms, OpenCV (C++) 80.632 ms.
 
 :::
 
@@ -357,12 +357,12 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| FAST-9 corners (t=30, 3x3 non-max suppression, uncapped) | 868x600 grey | 0.571 ms | 0.628 ms | 0.170 ms | <span className="perf-faster">0.30x</span> | 3.238 ms |
-| ORB detect, no descriptors (250 features, 8 levels, scale 1.2, FAST t=20, 31x31 patch) | 868x600 grey | 4.751 ms | 5.244 ms | — | — | 2.238 ms |
+| FAST-9 corners (t=30, 3x3 non-max suppression, uncapped) | 868x600 grey | 1.835 ms | 2.549 ms | 0.993 ms | <span className="perf-faster">0.54x</span> | 114.633 ms |
+| ORB detect, no descriptors (250 features, 8 levels, scale 1.2, FAST t=20, 31x31 patch) | 868x600 grey | 80.632 ms | 65.975 ms | 33.957 ms | <span className="perf-faster">0.42x</span> | 74.595 ms |
 
 :::tip Faster than OpenCV
 
-- **FAST-9 corners (t=30, 3x3 non-max suppression, uncapped)**: 0.30x of OpenCV's time.
-- **ORB detect, no descriptors (250 features, 8 levels, scale 1.2, FAST t=20, 31x31 patch)** (pure Rust, `oxipix` has no version yet): 0.47x of OpenCV's time. Different work on the pure-Rust side: `imageproc` has no ORB, so the image + imageproc column times `imageproc::corners::oriented_fast` (one level, FAST threshold 30, at most 250 keypoints, no pyramid, no Harris ranking). OpenCV (`cv::ORB::create(250)->detect`) and `oxipix::imgproc::orb::orb_detect` both run ORB detection without descriptors (8-level pyramid, FAST threshold 20, Harris ranking, intensity-centroid angle), and `comparisons/opencv/src/parity.rs` checks that oxipix returns OpenCV's keypoints (and, with `detectAndCompute`, its descriptor bytes). Compare oxipix with OpenCV; the imageproc time is not the same work and is not a speed-up over either.
+- **FAST-9 corners (t=30, 3x3 non-max suppression, uncapped)**: 0.54x of OpenCV's time.
+- **ORB detect, no descriptors (250 features, 8 levels, scale 1.2, FAST t=20, 31x31 patch)**: 0.42x of OpenCV's time. Different work on the pure-Rust side: `imageproc` has no ORB, so the image + imageproc column times `imageproc::corners::oriented_fast` (one level, FAST threshold 30, at most 250 keypoints, no pyramid, no Harris ranking). OpenCV (`cv::ORB::create(250)->detect`) and `oxipix::imgproc::orb::orb_detect` both run ORB detection without descriptors (8-level pyramid, FAST threshold 20, Harris ranking, intensity-centroid angle), and `comparisons/opencv/src/parity.rs` checks that oxipix returns OpenCV's keypoints (and, with `detectAndCompute`, its descriptor bytes). Compare oxipix with OpenCV; the imageproc time is not the same work and is not a speed-up over either.
 
 :::

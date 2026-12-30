@@ -171,7 +171,7 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **3-level pyrDown:** `opencv` crate 0.051 ms, OpenCV (C++) 0.045 ms.
+- **3-level pyrDown:** `opencv` crate 0.161 ms, OpenCV (C++) 0.157 ms.
 
 :::
 
@@ -204,10 +204,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| 3-level pyrDown | 451x300 RGB | 0.045 ms | 0.051 ms | 0.039 ms | <span className="perf-faster">0.87x</span> | 1.827 ms |
+| 3-level pyrDown | 451x300 RGB | 0.157 ms | 0.161 ms | 0.094 ms | <span className="perf-faster">0.60x</span> | 14.763 ms |
 
 :::tip Faster than OpenCV
 
-- **3-level pyrDown**: 0.87x of OpenCV's time.
+- **3-level pyrDown**: 0.60x of OpenCV's time.
 
 :::

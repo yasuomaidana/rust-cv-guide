@@ -1,9 +1,6 @@
 //! Features module: perspective transform, selectable FAST-9 / ORB feature detection, and BRIEF matching.
 
-use crate::{
-    gray, marked, match_readout, matched_pair, matched_shifted, matched_turned, shifted_pair,
-    straightened, turn_readout,
-};
+use crate::{marked, straightened};
 use wasm_bindgen::prelude::*;
 
 #[allow(dead_code)]
@@ -37,50 +34,14 @@ fn select_matcher(algo: u32) -> (&'static str, cvg_snippets::vis::Matcher) {
     }
 }
 
-/// Descriptor matches against a copy cropped by `(dx, dy)` (`algo`: 0 = FAST+BRIEF, 1 = oriented FAST + rotated BRIEF).
-#[wasm_bindgen]
-pub fn match_features(p: &[u8], w: u32, h: u32, algo: u32, dx: u32, dy: u32, d: u32) -> Vec<u8> {
-    let (_, matcher) = select_matcher(algo);
-    matched_shifted(p, w, h, dx, dy, d, matcher)
-}
-
-/// Descriptor matches between two separate images `a` and `b` (`algo`: 0 = FAST+BRIEF, 1 = oriented FAST + rotated BRIEF).
-#[wasm_bindgen]
-pub fn match_pair(a: &[u8], b: &[u8], w: u32, h: u32, algo: u32, d: u32) -> Vec<u8> {
-    let (_, matcher) = select_matcher(algo);
-    matched_pair(a, b, w, h, d, matcher)
-}
-
-/// Text summary of `imageproc` matching on the shifted view.
-#[wasm_bindgen]
-pub fn match_features_readout(
-    p: &[u8],
-    w: u32,
-    h: u32,
-    algo: u32,
-    dx: u32,
-    dy: u32,
-    d: u32,
-) -> String {
-    let (label, matcher) = select_matcher(algo);
-    let views = shifted_pair(p, w, h, dx, dy);
-    match_readout(label, views, d, matcher)
-}
-
-/// Matches against a copy turned by `degrees` (`algo`: 0 = FAST+BRIEF, 1 = oriented FAST + rotated BRIEF).
-#[wasm_bindgen]
-pub fn match_turned(p: &[u8], w: u32, h: u32, algo: u32, degrees: f32, d: u32) -> Vec<u8> {
-    let (_, matcher) = select_matcher(algo);
-    matched_turned(p, w, h, degrees, d, matcher)
-}
-
-/// Text summary of `imageproc` matching on the turned view.
-#[wasm_bindgen]
-pub fn match_turned_readout(p: &[u8], w: u32, h: u32, algo: u32, degrees: f32, d: u32) -> String {
-    let (label, matcher) = select_matcher(algo);
-    let grey = gray(p, w, h);
-    turn_readout(label, &grey, degrees, d, matcher)
-}
+crate::feature_match_exports!(
+    select = select_matcher,
+    shifted = match_features,
+    pair = match_pair,
+    readout = match_features_readout,
+    turned = match_turned,
+    turned_readout = match_turned_readout,
+);
 
 #[cfg(test)]
 mod tests {

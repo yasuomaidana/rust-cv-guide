@@ -20,7 +20,8 @@ OpenCV tutorial: [source at 5.1.0](https://github.com/opencv/opencv/blob/5.1.0/d
 ## Goal
 
 Turn a grey-level photograph into a black-and-white one (and a "keep the bright part" one) by thresholding, the way
-`cv::threshold` does, and let Otsu's method choose the level. Both `imageproc` and `oxipix` (`otsu_threshold`) are shown side by side.
+`cv::threshold` and `cv::adaptiveThreshold` do, and let Otsu's method choose a global level. Both `imageproc` and
+`oxipix` (`otsu_threshold` and `adaptive_threshold`) are shown side by side.
 
 ## Theory
 
@@ -44,11 +45,17 @@ image whose histogram has two humps, such as bright coins on a darker background
 
 use cvg_snippets::common::{Figure, describe, threshold_figures};
 use image::GrayImage;
-use imageproc::contrast::{ThresholdType, otsu_level, threshold};
+use imageproc::contrast::{ThresholdType, adaptive_threshold, otsu_level, threshold};
 
 /// `cv::threshold`: split at `level`, or at the level Otsu's method picks when `level` is `None`.
 pub fn binarize(input: &GrayImage, level: Option<u8>, kind: ThresholdType) -> GrayImage {
     threshold(input, level.unwrap_or_else(|| otsu_level(input)), kind)
+}
+
+/// `cv::adaptiveThreshold` (`ADAPTIVE_THRESH_MEAN_C`, `blockSize = 2 * radius + 1`, `delta = 0`):
+/// keeps pixels at least as bright as their local mean.
+pub fn adaptive(input: &GrayImage, radius: u32) -> GrayImage {
+    adaptive_threshold(input, radius, 0)
 }
 
 /// The coins, split at a fixed level and at the level Otsu's method picks, plus the `ToZero` variant.
@@ -80,6 +87,7 @@ pub fn main() {
 
 use cvg_snippets::common::{Figure, describe, threshold_figures};
 use image::{GrayImage, Luma};
+use oxipix::imgproc::threshold::adaptive_threshold;
 use oxipix::vectorize::otsu_threshold;
 
 /// Threshold mode matching OpenCV's five basic types (`0..=4`).
@@ -148,6 +156,11 @@ pub fn binarize(input: &GrayImage, level: Option<u8>, mode: Mode) -> GrayImage {
     })
 }
 
+/// `cv::adaptiveThreshold` (`ADAPTIVE_THRESH_MEAN_C`, `THRESH_BINARY`, `blockSize = 2 * radius + 1`, `C = 0.0`).
+pub fn adaptive(input: &GrayImage, radius: u32) -> GrayImage {
+    adaptive_threshold(input, radius, 0.0)
+}
+
 /// The coins, split at a fixed level and at `oxipix`'s Otsu level, plus `ToZero`.
 pub fn figures() -> Vec<Figure> {
     threshold_figures(binarize, Mode::Binary, Mode::Binary, Mode::ToZero)
@@ -189,6 +202,22 @@ pub fn binarize(input: &GrayImage, level: Option<u8>) -> GrayImage {
     mat_gray(&dst).expect("image")
 }
 
+/// `cv::adaptiveThreshold` (`ADAPTIVE_THRESH_MEAN_C`, `THRESH_BINARY`, `blockSize = 2 * radius + 1`, `C = 0.0`).
+pub fn adaptive(input: &GrayImage, radius: u32) -> GrayImage {
+    let (src, mut dst) = (gray_mat(input).expect("mat"), Mat::default());
+    imgproc::adaptive_threshold(
+        &src,
+        &mut dst,
+        255.0,
+        imgproc::ADAPTIVE_THRESH_MEAN_C,
+        imgproc::THRESH_BINARY,
+        (2 * radius + 1) as i32,
+        0.0,
+    )
+    .expect("adaptive_threshold");
+    mat_gray(&dst).expect("image")
+}
+
 pub fn main() {
     let coins = cvg_snippets::common::gray_sample("coins.png");
     println!(
@@ -207,10 +236,11 @@ pub fn main() {
 2. `otsu_level` (`imageproc`) and `otsu_threshold` (`oxipix`) compute the threshold from the histogram (`THRESH_OTSU` in OpenCV).
 3. `threshold(&input, level, ThresholdType::Binary)` is `cv::threshold(..., THRESH_BINARY)`. Note the comparison is strictly greater than the level.
 4. `ThresholdType::ToZero` keeps the original values above the level. Tests verify exact pixel parity across all five modes.
+5. `adaptive_threshold` compares each pixel with the mean of its `(2 * radius + 1)` square window (`cv::adaptiveThreshold` with `ADAPTIVE_THRESH_MEAN_C` and `THRESH_BINARY`), which handles uneven lighting. `oxipix::imgproc::threshold::adaptive_threshold(image, radius, offset)` also accepts an `offset` parameter matching OpenCV's `C` (with `offset = 0.0` matching `C = 0`, rounding the mean and replicating edge pixels like OpenCV). `imageproc::contrast::adaptive_threshold(image, radius, delta)` takes an integer `delta` (`>= mean - delta`, floor mean, clamped border windows), so boundary and tie pixels can differ slightly from OpenCV and `oxipix`.
 
 ## Result
 
-<LiveExample fn="binarize" label="image + imageproc" alt={{fn: "binarize_oxipix", label: "oxipix (Otsu + modes)"}} sample="coins.png" params={[{name: "kind", label: "Type", options: ["Binary", "Binary inverted", "Truncate", "To zero", "To zero inverted", "Binary at Otsu level"], value: 5}, {name: "level", label: "Level (ignored for Otsu)", min: 0, max: 255, step: 1, value: 100}]} />
+<LiveExample fn="binarize" label="image + imageproc" alt={{fn: "binarize_oxipix", label: "oxipix (Otsu + modes)"}} sample="coins.png" params={[{name: "kind", label: "Type", options: ["Binary", "Binary inverted", "Truncate", "To zero", "To zero inverted", "Binary at Otsu level", "Adaptive mean"], value: 5}, {name: "level", label: "Level (ignored for Otsu; window for adaptive)", min: 0, max: 255, step: 1, value: 100}]} />
 
 :::note OpenCV is not run in the browser
 
@@ -218,7 +248,7 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **Otsu binary threshold:** `opencv` crate 0.035 ms, OpenCV (C++) 0.030 ms.
+- **Otsu binary threshold:** `opencv` crate 0.097 ms, OpenCV (C++) 0.086 ms.
 
 :::
 
@@ -241,6 +271,7 @@ The background pixel sits below both levels, so the binary results are 0 and `To
 | `cv::threshold(src, dst, T, 255, THRESH_BINARY)` | `imageproc::contrast::threshold(&img, T, ThresholdType::Binary)` (`oxipix` unified modes tracked in `OXI-89`) |
 | `THRESH_BINARY_INV`, `THRESH_TRUNC`, `THRESH_TOZERO`, `THRESH_TOZERO_INV` | `ThresholdType::{BinaryInverted, Truncate, ToZero, ToZeroInverted}` |
 | `THRESH_OTSU` | `imageproc::contrast::otsu_level` or `oxipix::vectorize::otsu_threshold` |
+| `cv::adaptiveThreshold(src, dst, 255, ADAPTIVE_THRESH_MEAN_C, THRESH_BINARY, 2*r+1, C)` | `imageproc::contrast::adaptive_threshold(&img, r, delta)` or `oxipix::imgproc::threshold::adaptive_threshold(&img, r, C)` |
 
 ## Performance comparison
 
@@ -248,10 +279,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Otsu binary threshold | 384x303 grey | 0.030 ms | 0.035 ms | 0.036 ms | <span className="perf-slower">1.20x</span> | 0.045 ms |
+| Otsu binary threshold | 384x303 grey | 0.086 ms | 0.097 ms | 0.077 ms | <span className="perf-faster">0.90x</span> | 0.128 ms |
 
-:::warning Slower than OpenCV
+:::tip Faster than OpenCV
 
-- **Otsu binary threshold**: 1.20x of OpenCV's time. `oxipix` and OpenCV both build a histogram first; OpenCV then applies a SIMD compare (`thresh.cpp`). The gap is a few microseconds and has not been profiled.
+- **Otsu binary threshold**: 0.90x of OpenCV's time. `oxipix` and OpenCV both build a histogram first; OpenCV then applies a SIMD compare (`thresh.cpp`). The gap is a few microseconds and has not been profiled.
 
 :::

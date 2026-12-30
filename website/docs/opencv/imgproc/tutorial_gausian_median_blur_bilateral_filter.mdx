@@ -231,10 +231,10 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **Box blur (5x5, r=2):** `opencv` crate 0.251 ms, OpenCV (C++) 0.240 ms.
-- **Gaussian blur (sigma=1.1):** `opencv` crate 0.209 ms, OpenCV (C++) 0.198 ms.
-- **Median filter (5x5, r=2):** `opencv` crate 0.448 ms, OpenCV (C++) 0.435 ms.
-- **Bilateral filter (d=5, r=2, sc=30):** `opencv` crate 0.836 ms, OpenCV (C++) 0.809 ms.
+- **Box blur (5x5, r=2):** `opencv` crate 0.765 ms, OpenCV (C++) 0.670 ms.
+- **Gaussian blur (sigma=1.1):** `opencv` crate 0.770 ms, OpenCV (C++) 0.661 ms.
+- **Median filter (5x5, r=2):** `opencv` crate 1.587 ms, OpenCV (C++) 1.228 ms.
+- **Bilateral filter (d=5, r=2, sc=30):** `opencv` crate 3.529 ms, OpenCV (C++) 3.134 ms.
 
 :::
 
@@ -264,20 +264,16 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Box blur (5x5, r=2) | 451x300 RGB | 0.240 ms | 0.251 ms | 0.230 ms | 0.96x | 1.345 ms |
-| Gaussian blur (sigma=1.1) | 451x300 RGB | 0.198 ms | 0.209 ms | 0.272 ms | <span className="perf-slower">1.37x</span> | 1.732 ms |
-| Median filter (5x5, r=2) | 451x300 RGB | 0.435 ms | 0.448 ms | 3.162 ms | <span className="perf-gap">7.27x</span> | 17.663 ms |
-| Bilateral filter (d=5, r=2, sc=30) | 451x300 RGB | 0.809 ms | 0.836 ms | 2.989 ms | <span className="perf-gap">3.69x</span> | 8.222 ms |
+| Box blur (5x5, r=2) | 451x300 RGB | 0.670 ms | 0.765 ms | 0.229 ms | <span className="perf-faster">0.34x</span> | 7.550 ms |
+| Gaussian blur (sigma=1.1) | 451x300 RGB | 0.661 ms | 0.770 ms | 0.287 ms | <span className="perf-faster">0.43x</span> | 6.153 ms |
+| Median filter (5x5, r=2) | 451x300 RGB | 1.228 ms | 1.587 ms | 0.501 ms | <span className="perf-faster">0.41x</span> | 77.454 ms |
+| Bilateral filter (d=5, r=2, sc=30) | 451x300 RGB | 3.134 ms | 3.529 ms | 2.704 ms | <span className="perf-faster">0.86x</span> | 50.538 ms |
 
-:::danger 3x or more slower than OpenCV
+:::tip Faster than OpenCV
 
-- **Median filter (5x5, r=2)**: 7.27x of OpenCV's time. Both use a sorting-network median, but `oxipix` runs bubble passes (234 compare-exchanges for a 5x5 window on 16 lanes) where OpenCV uses a much shorter network (`median_blur.simd.hpp`).
-- **Bilateral filter (d=5, r=2, sc=30)**: 3.69x of OpenCV's time. `oxipix` uses OpenCV's lookup tables but evaluates the taps one pixel at a time in a scalar `f32` loop, while OpenCV vectorises it.
-
-:::
-
-:::warning Slower than OpenCV
-
-- **Gaussian blur (sigma=1.1)**: 1.37x of OpenCV's time. `oxipix` sums weighted rows into `u16` accumulators, left to the auto-vectoriser; OpenCV's 8-bit 5x5 Gaussian is a hand-written fixed-point SIMD kernel.
+- **Box blur (5x5, r=2)**: 0.34x of OpenCV's time.
+- **Gaussian blur (sigma=1.1)**: 0.43x of OpenCV's time. `oxipix` sums weighted rows into `u16` accumulators, left to the auto-vectoriser; OpenCV's 8-bit 5x5 Gaussian is a hand-written fixed-point SIMD kernel.
+- **Median filter (5x5, r=2)**: 0.41x of OpenCV's time. Both use a sorting-network median, but `oxipix` runs bubble passes (234 compare-exchanges for a 5x5 window on 16 lanes) where OpenCV uses a much shorter network (`median_blur.simd.hpp`).
+- **Bilateral filter (d=5, r=2, sc=30)**: 0.86x of OpenCV's time. `oxipix` uses OpenCV's lookup tables but evaluates the taps one pixel at a time in a scalar `f32` loop, while OpenCV vectorises it.
 
 :::

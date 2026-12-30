@@ -41,7 +41,8 @@ A binary descriptor turns a patch around each keypoint into 256 bits by comparin
 <TabItem value="image + imageproc" label="image + imageproc" default>
 
 ```rust
-//! OpenCV tutorial `tutorial_feature_description` in pure Rust: FAST-9 keypoints + 256-bit BRIEF descriptors.
+//! OpenCV tutorial `tutorial_feature_description` in pure Rust: FAST-9 keypoints + 256-bit BRIEF descriptors,
+//! and single-scale oriented FAST + rotation-steered 256-bit BRIEF.
 //! Run with `cargo run -p cvg-snippets --example brief_match`.
 
 use cvg_snippets::brief::{self, suppress_non_max};
@@ -52,9 +53,12 @@ use imageproc::{
         BinaryDescriptor,
         brief::{BriefDescriptor, TestPair, brief},
     },
-    corners::corners_fast9,
+    corners::{corners_fast9, oriented_fast},
     point::Point,
 };
+
+/// Edge clearance passed to `oriented_fast` so rotated 31x31 BRIEF taps + 5x5 means stay inside the image.
+const ORB_EDGE_RADIUS: u32 = 23;
 
 /// The shared deterministic set of 256 BRIEF test pairs inside the 31x31 patch, as `imageproc` test pairs.
 pub fn fixed_pairs() -> Vec<TestPair> {
@@ -91,6 +95,48 @@ pub fn extract_brief(input: &GrayImage, threshold: u8, max: usize) -> Vec<BriefD
         .0
 }
 
+/// Extracts at most `max` oriented FAST-9 corners and their rotation-steered 256-bit BRIEF descriptors.
+pub fn extract_orb(input: &GrayImage, threshold: u8, max: usize) -> Vec<((f32, f32), [u64; 4])> {
+    let (w, h) = input.dimensions();
+    if w <= ORB_EDGE_RADIUS * 2 || h <= ORB_EDGE_RADIUS * 2 {
+        return Vec::new();
+    }
+    let test_pairs = brief::pairs();
+    let integral = brief::Integral::new(input);
+    oriented_fast(input, Some(threshold), max, ORB_EDGE_RADIUS, Some(1))
+        .into_iter()
+        .map(|c| {
+            let desc = brief::rotated_bits(
+                &integral,
+                c.corner.x,
+                c.corner.y,
+                c.orientation,
+                &test_pairs,
+            );
+            ((c.corner.x as f32, c.corner.y as f32), desc)
+        })
+        .collect()
+}
+
+fn match_descriptors<D>(
+    query: &[((f32, f32), D)],
+    train: &[((f32, f32), D)],
+    max_dist: u32,
+    distance: impl Fn(&D, &D) -> u32,
+) -> ConsensusResult {
+    let pairs: Vec<MatchPair> = query
+        .iter()
+        .filter_map(|(pa, da)| {
+            let (pb, dist) = train
+                .iter()
+                .map(|(pb, db)| (*pb, distance(da, db)))
+                .min_by_key(|&(_, d)| d)?;
+            (dist <= max_dist).then_some((*pa, pb))
+        })
+        .collect();
+    consensus_matches(&pairs, 2.0)
+}
+
 /// Matches each descriptor in `query` to its nearest Hamming neighbour in `train` within `max_dist`.
 pub fn match_two(
     query: &GrayImage,
@@ -99,22 +145,28 @@ pub fn match_two(
     max: usize,
     max_dist: u32,
 ) -> ConsensusResult {
-    let da = extract_brief(query, threshold, max);
-    let db = extract_brief(train, threshold, max);
-    let pairs: Vec<MatchPair> = da
-        .iter()
-        .filter_map(|a| {
-            let (b, dist) = db
-                .iter()
-                .map(|b| (b, a.hamming_distance(b)))
-                .min_by_key(|&(_, d)| d)?;
-            (dist <= max_dist).then_some((
-                (a.corner.x as f32, a.corner.y as f32),
-                (b.corner.x as f32, b.corner.y as f32),
-            ))
-        })
+    let qa: Vec<((f32, f32), BriefDescriptor)> = extract_brief(query, threshold, max)
+        .into_iter()
+        .map(|d| ((d.corner.x as f32, d.corner.y as f32), d))
         .collect();
-    consensus_matches(&pairs, 2.0)
+    let tb: Vec<((f32, f32), BriefDescriptor)> = extract_brief(train, threshold, max)
+        .into_iter()
+        .map(|d| ((d.corner.x as f32, d.corner.y as f32), d))
+        .collect();
+    match_descriptors(&qa, &tb, max_dist, |a, b| a.hamming_distance(b))
+}
+
+/// Matches oriented FAST-9 corners with rotation-steered 256-bit BRIEF descriptors.
+pub fn match_two_orb(
+    query: &GrayImage,
+    train: &GrayImage,
+    threshold: u8,
+    max: usize,
+    max_dist: u32,
+) -> ConsensusResult {
+    let qa = extract_orb(query, threshold, max);
+    let tb = extract_orb(train, threshold, max);
+    match_descriptors(&qa, &tb, max_dist, brief::hamming)
 }
 
 /// Default settings used on the guide page.
@@ -342,7 +394,9 @@ pub fn main() {
 
 ### Shifted views across scenes
 
-<LiveExample fn="match_features" label="image + imageproc (FAST + 31x31 BRIEF)" alt={{fn: "match_features_oxipix", label: "oxipix (FAST + 31x31 BRIEF)"}} readout={{fn: "match_features_readout", label: "Summary"}} altReadout={{fn: "match_features_readout_oxipix", label: "oxipix summary"}} sample="building.jpg" samples={[{file: "building.jpg", label: "Building"}, {file: "astronaut.png", label: "Astronaut"}, {file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coffee.png", label: "Coffee"}, {file: "coins.png", label: "Coins"}, {file: "invoice.png", label: "Invoice"}]} params={[{name: "dx", label: "Shift X (pixels)", min: 0, max: 40, step: 1, value: 12}, {name: "dy", label: "Shift Y (pixels)", min: 0, max: 40, step: 1, value: 7}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} />
+Both sides support both pipelines and can be switched independently or synced: `image + imageproc` offers FAST-9 + BRIEF and single-scale `oriented_fast` + rotated BRIEF, while `oxipix` offers FAST-9 + BRIEF and full multi-scale `cv::ORB`.
+
+<LiveExample fn="match_features" label="image + imageproc" alt={{fn: "match_features_oxipix", label: "oxipix"}} readout={{fn: "match_features_readout", label: "image + imageproc summary"}} altReadout={{fn: "match_features_readout_oxipix", label: "oxipix summary"}} sample="building.jpg" samples={[{file: "building.jpg", label: "Building"}, {file: "astronaut.png", label: "Astronaut"}, {file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coffee.png", label: "Coffee"}, {file: "coins.png", label: "Coins"}, {file: "invoice.png", label: "Invoice"}]} defaultSynced={false} params={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "ORB (oriented FAST + rotated BRIEF)"], value: 0}, {name: "dx", label: "Shift X (pixels)", min: 0, max: 40, step: 1, value: 12}, {name: "dy", label: "Shift Y (pixels)", min: 0, max: 40, step: 1, value: 7}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} altParams={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "ORB"], value: 0}, {name: "dx", label: "Shift X (pixels)", min: 0, max: 40, step: 1, value: 12}, {name: "dy", label: "Shift Y (pixels)", min: 0, max: 40, step: 1, value: 7}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} />
 
 For the four sample images and default settings (`threshold = 20`, `max = 250`, `max_dist = 32`, shift `(12, 7)`), the code prints the numbers below, and a test asserts this exact text:
 
@@ -377,13 +431,13 @@ coins: turned 30 degrees, correct=112/117
 
 ### Turned view: FAST + BRIEF against ORB
 
-<LiveExample fn="match_turned" label="image + imageproc (FAST + BRIEF)" alt={{fn: "match_turned_oxipix", label: "oxipix (ORB)"}} readout={{fn: "match_turned_readout", label: "Summary"}} altReadout={{fn: "match_turned_readout_oxipix", label: "oxipix ORB summary"}} sample="chelsea.png" samples={[{file: "building.jpg", label: "Building"}, {file: "astronaut.png", label: "Astronaut"}, {file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coins.png", label: "Coins"}]} params={[{name: "degrees", label: "Turn (degrees)", min: 0, max: 180, step: 5, value: 30}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} />
+<LiveExample fn="match_turned" label="image + imageproc" alt={{fn: "match_turned_oxipix", label: "oxipix"}} readout={{fn: "match_turned_readout", label: "image + imageproc summary"}} altReadout={{fn: "match_turned_readout_oxipix", label: "oxipix summary"}} sample="chelsea.png" samples={[{file: "building.jpg", label: "Building"}, {file: "astronaut.png", label: "Astronaut"}, {file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coins.png", label: "Coins"}]} defaultSynced={false} params={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "ORB (oriented FAST + rotated BRIEF)"], value: 0}, {name: "degrees", label: "Turn (degrees)", min: 0, max: 180, step: 5, value: 30}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} altParams={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "ORB"], value: 1}, {name: "degrees", label: "Turn (degrees)", min: 0, max: 180, step: 5, value: 30}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} />
 
-The second picture is the first turned about its centre. A green line joins two points where the turn sends the first one (within 4 pixels), a red line is a wrong match. FAST + BRIEF still matches at 10 degrees but has no correct match left from 30 degrees on; ORB keeps most of its matches at every angle.
+The second picture is the first turned about its centre. A green line joins two points where the turn sends the first one (within 4 pixels), a red line is a wrong match. It starts with `image + imageproc` on FAST + BRIEF and `oxipix` on ORB, and you can switch either side independently (or tick **Sync parameters** to move them together). FAST + BRIEF still matches at 10 degrees but has no correct match left from 30 degrees on; ORB keeps most of its matches at every angle.
 
 ### Planar scene with rotation and scale (`box.png` in `box_in_scene.png`)
 
-<LiveExample fn="match_pair" label="image + imageproc (FAST + BRIEF)" alt={{fn: "match_pair_oxipix", label: "oxipix (FAST + BRIEF)"}} sample="box.png" second="box_in_scene.png" params={[{name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} />
+<LiveExample fn="match_pair" label="image + imageproc" alt={{fn: "match_pair_oxipix", label: "oxipix"}} sample="box.png" second="box_in_scene.png" defaultSynced={false} params={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "ORB (oriented FAST + rotated BRIEF)"], value: 0}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} altParams={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "ORB"], value: 0}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} />
 
 :::note OpenCV is not run in the browser
 
@@ -391,7 +445,7 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **FAST + BRIEF matching (t=20, 250 kp, up to 32 bits):** `opencv` crate 2.419 ms, OpenCV (C++) 2.372 ms.
+- **FAST + BRIEF matching (t=20, 250 kp, up to 32 bits):** `opencv` crate 17.687 ms, OpenCV (C++) 25.249 ms.
 
 :::
 
@@ -413,10 +467,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| FAST + BRIEF matching (t=20, 250 kp, up to 32 bits) | 868x600 vs 856x593 grey | 2.372 ms | 2.419 ms | 1.368 ms | <span className="perf-faster">0.58x</span> | 12.211 ms |
+| FAST + BRIEF matching (t=20, 250 kp, up to 32 bits) | 868x600 vs 856x593 grey | 25.249 ms | 17.687 ms | 9.232 ms | <span className="perf-faster">0.37x</span> | 187.597 ms |
 
 :::tip Faster than OpenCV
 
-- **FAST + BRIEF matching (t=20, 250 kp, up to 32 bits)**: 0.58x of OpenCV's time.
+- **FAST + BRIEF matching (t=20, 250 kp, up to 32 bits)**: 0.37x of OpenCV's time.
 
 :::

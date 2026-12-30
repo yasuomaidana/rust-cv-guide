@@ -15,6 +15,7 @@ OpenCV tutorial: [source at 5.1.0](https://github.com/opencv/opencv/blob/5.1.0/d
 
 - [image](https://crates.io/crates/image)
 - [imageproc](https://crates.io/crates/imageproc)
+- [oxipix](https://crates.io/crates/oxipix)
 - [opencv](https://crates.io/crates/opencv)
 
 ## Goal
@@ -33,10 +34,6 @@ decides which position is best:
 - **Masks** weight which pixels inside the template count (`match_template_with_mask`), useful when matching round or irregular objects without background corners.
 
 ## Code
-
-:::note oxipix status
-This page has no `oxipix` tab yet. The pinned `oxipix` revision has `imgproc::template::match_template` (the same four scores as `imageproc`), but the guide has no tested example of it so far (`OXI-92`).
-:::
 
 <Tabs groupId="implementation">
 <TabItem value="image + imageproc" label="image + imageproc" default>
@@ -180,6 +177,103 @@ pub fn main() {
 ```
 
 </TabItem>
+<TabItem value="oxipix" label="oxipix">
+
+```rust
+//! OpenCV tutorial `tutorial_template_matching` with `oxipix` (FFT-accelerated).
+//! Run with `cargo run -p cvg-snippets --example oxipix_template_matching`.
+
+use cvg_snippets::common::gray_sample;
+use image::{GrayImage, imageops};
+use oxipix::imgproc::template::{Method, Scores, match_template};
+
+/// Matching methods offered on the guide page, in menu order.
+pub const METHODS: [Method; 4] = [
+    Method::Sse,
+    Method::SseNormalized,
+    Method::Ccorr,
+    Method::CcorrNormalized,
+];
+
+/// Patch side length and brightness shift matching the `imageproc` example.
+pub const SIZE: u32 = 40;
+pub const BRIGHTEN: i32 = 50;
+
+/// Extracts a `size` x `size` patch slightly above the centre of `grey` alongside its origin.
+pub fn cut_patch(grey: &GrayImage, size: u32) -> (GrayImage, (u32, u32)) {
+    let (w, h) = grey.dimensions();
+    let side = size.min(w).min(h);
+    let origin = (
+        w.saturating_sub(side) / 2,
+        (h * 2 / 5).saturating_sub(side / 2),
+    );
+    let patch = imageops::crop_imm(grey, origin.0, origin.1, side, side).to_image();
+    (patch, origin)
+}
+
+/// Blurs and brightens `grey` to simulate matching under altered lighting.
+pub fn relit(grey: &GrayImage, brighten: i32) -> GrayImage {
+    imageops::brighten(&imageops::blur(grey, 1.5), brighten)
+}
+
+/// Runs `oxipix::imgproc::template::match_template` using FFT correlation and integral energy tables.
+pub fn match_scores(search: &GrayImage, template: &GrayImage, method: Method) -> Scores {
+    match_template(search, template, method).expect("template must be non-empty and fit in image")
+}
+
+/// Error metrics favour the lowest score; correlations favour the highest score.
+pub fn is_error_method(method: Method) -> bool {
+    matches!(method, Method::Sse | Method::SseNormalized)
+}
+
+/// Returns the best-scoring `(x, y)` corner and its score in `scores`.
+pub fn best_match_in(scores: &Scores, method: Method) -> ((u32, u32), f32) {
+    let minimize = is_error_method(method);
+    let init = if minimize {
+        f32::INFINITY
+    } else {
+        f32::NEG_INFINITY
+    };
+    let mut best = ((0, 0), init);
+    for (x, y, pixel) in scores.enumerate_pixels() {
+        let value = pixel.0[0];
+        let better = if minimize {
+            value < best.1
+        } else {
+            value > best.1
+        };
+        if better {
+            best = ((x, y), value);
+        }
+    }
+    best
+}
+
+/// Convenience wrapper returning only the top-left corner of the best match.
+pub fn best_match(search: &GrayImage, template: &GrayImage, method: Method) -> (u32, u32) {
+    best_match_in(&match_scores(search, template, method), method).0
+}
+
+/// Reports where the default patch was cut and where each `oxipix` method finds it in the relit photo.
+pub fn report() -> String {
+    let photo = gray_sample("chelsea.png");
+    let (template, corner) = cut_patch(&photo, SIZE);
+    let search = relit(&photo, BRIGHTEN);
+    let labels = ["sse", "sse_normed", "ccorr", "ccorr_normed"];
+    let mut lines = vec![format!("template = {corner:?}")];
+    for (method, name) in METHODS.iter().zip(labels) {
+        let found = best_match(&search, &template, *method);
+        lines.push(format!("{name} = {found:?}"));
+    }
+    lines.join("\n")
+}
+
+pub fn main() {
+    println!("{}", report());
+}
+```
+
+</TabItem>
 <TabItem value="opencv" label="opencv">
 
 ```rust
@@ -234,11 +328,13 @@ pub fn main() {
 1. `crop_template` (and `cut_template` for the default 40×40 patch) crops a patch from the photo and remembers its top-left corner (drawn in green in the live view).
 2. `relit` blurs the photo slightly and adds `brighten` levels, so the match is not a trivial copy.
 3. `elliptical_mask` (and `circular_mask` for square patches) keeps pixels inside the inscribed ellipse (`255`) and zeros out the corners (`0`), letting `match_template_with_mask` ignore background corners even on non-square mouse selections.
-4. `match_scores` runs either `match_template` or `match_template_with_mask`, and `best_match_in` (`minMaxLoc`) picks the minimum for error measures or the maximum for correlations.
+4. `match_scores` runs either `imageproc::template_matching::match_template` (or `match_template_with_mask`) or `oxipix::imgproc::template::match_template` (FFT cross-correlation with integral-image energy tables, giving the same four unmasked scores in `O(N log N)` time). `best_match_in` (`minMaxLoc`) picks the minimum for error measures or the maximum for correlations.
 5. For the page's default settings (`size = 40`, `brighten = 50`), the patch is cut at `(205, 100)`. Raw `SSE` drifts to `(308, 109)`, raw `CCORR` jumps to the bright corner `(411, 235)`, and `CCORR_NORMED` (both full and circularly masked) finds `(204, 100)`, within one pixel of the cut.
-6. Tests check that every method except raw correlation finds the exact corner in an untouched copy, that raw SSE breaks between `+25` and `+50` brightness shift while `CCORR_NORMED` stays within 2 pixels (with and without a mask), and that `report()` matches the numbers below. `imageproc` has four of OpenCV's six methods (no zero-mean `CCOEFF`) and uses a sliding window, so a large template on a large picture is slow.
+6. Tests check that every method except raw correlation finds the exact corner in an untouched copy, that raw SSE breaks between `+25` and `+50` brightness shift while `CCORR_NORMED` stays within 2 pixels (with and without a mask), that `oxipix` agrees with `imageproc`'s scores and best matches across all four methods, and that `report()` matches the numbers below. Both crates cover four of OpenCV's six methods (no zero-mean `CCOEFF`); `imageproc` uses a sliding window (slow for large templates), whereas `oxipix` uses FFT and integral tables (fast enough for live video tracking).
 
 ## Result
+
+### Still image: relit copy and score map
 
 <LiveExample fn="find_patch" label="Relit copy (green = cut, red = match, inset = template)" alt={{fn: "find_patch_scores", label: "Match score map (bright = best)"}} readout={{fn: "find_patch_readout", label: "Match"}} sample="chelsea.png" samples={[{file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coins.png", label: "Coins"}, {file: "astronaut.png", label: "Astronaut"}, {file: "invoice.png", label: "Invoice"}, {file: "building.jpg", label: "Building"}]} selectableRegion={{width: 40, height: 40}} params={[{name: "method", label: "Method", options: ["Squared error", "Squared error (normalised)", "Cross-correlation", "Cross-correlation (normalised)"], value: 3}, {name: "brighten", label: "Brightness shift", min: 0, max: 100, step: 5, value: 50}, {name: "masked", label: "Mask", options: ["Full rectangle", "Circular mask"], value: 0}]} />
 
@@ -248,7 +344,7 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **Template match (TM_SQDIFF):** `opencv` crate 1.649 ms, OpenCV (C++) 1.628 ms.
+- **Template match (TM_SQDIFF):** `opencv` crate 7.096 ms, OpenCV (C++) 6.614 ms.
 
 :::
 
@@ -263,13 +359,23 @@ ccorr_normed = (204, 100)
 ccorr_normed_masked = (204, 100)
 ```
 
+### Live camera and video tracking (freeze frame to select a template)
+
+<TemplateTrackExample sample="chelsea.png" />
+
+1. Pick **Camera** or **Video file** (everything runs locally in your browser via WebAssembly).
+2. Click **Freeze frame to select template** (or simply click/drag on the **Template frame** panel to auto-freeze).
+3. Drag a rectangle over the object you want to track; click **Use current frame as template** any time you want a fresh reference frame.
+4. Click **Resume live tracking** to watch the red match box, top-left template inset, and score map follow the object in real time.
+5. Switch **Backend** between **oxipix (FFT, fast)** and **image + imageproc** to compare frame times directly.
+
 ## OpenCV to Rust
 
 | OpenCV 5.1 | Rust |
 |---|---|
-| `cv::matchTemplate(img, templ, result, TM_SQDIFF)` | `imageproc::template_matching::match_template(&img, &templ, MatchTemplateMethod::SumOfSquaredErrors)` |
-| `TM_SQDIFF_NORMED` | `SumOfSquaredErrorsNormalized` |
-| `TM_CCORR` / `TM_CCORR_NORMED` | `CrossCorrelation` / `CrossCorrelationNormalized` |
+| `cv::matchTemplate(img, templ, result, TM_SQDIFF)` | `imageproc::template_matching::match_template(&img, &templ, MatchTemplateMethod::SumOfSquaredErrors)` / `oxipix::imgproc::template::match_template(&img, &templ, Method::Sse)` |
+| `TM_SQDIFF_NORMED` | `SumOfSquaredErrorsNormalized` / `Method::SseNormalized` |
+| `TM_CCORR` / `TM_CCORR_NORMED` | `CrossCorrelation` / `CrossCorrelationNormalized` (`Method::Ccorr` / `Method::CcorrNormalized`) |
 | `cv::matchTemplate(img, templ, result, method, mask)` | `imageproc::template_matching::match_template_with_mask(&img, &templ, method, &mask)` |
 | `cv::minMaxLoc(result, &min, &max, &minLoc, &maxLoc)` | `imageproc::template_matching::find_extremes(&scores)` |
 
@@ -279,10 +385,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Template match (TM_SQDIFF) | 451x300 vs 40x40 grey | 1.628 ms | 1.649 ms | 1.067 ms | <span className="perf-faster">0.66x</span> | 121.218 ms |
+| Template match (TM_SQDIFF) | 451x300 vs 40x40 grey | 6.614 ms | 7.096 ms | 2.723 ms | <span className="perf-faster">0.41x</span> | 369.066 ms |
 
 :::tip Faster than OpenCV
 
-- **Template match (TM_SQDIFF)**: 0.66x of OpenCV's time.
+- **Template match (TM_SQDIFF)**: 0.41x of OpenCV's time.
 
 :::

@@ -2,7 +2,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
-import {pixelsOf} from './pixels';
+import {loadImage, picture, show} from './pixels';
 import {InputFigure, RegionSpec, useRegion, withRegion} from './RegionOverlay';
 import {SourceBar, useVideoSource} from './VideoSource';
 import {loadWasm, type Wasm} from './wasm';
@@ -51,26 +51,6 @@ type Props = {
   /** Offers a video file or the camera as the input, run frame by frame; the still picture stays the default. */
   video?: boolean;
 };
-
-/** The pixels of a loaded picture, scaled like every input (or to the given size). */
-const picture = (image: HTMLImageElement, size?: {width: number; height: number}) =>
-  pixelsOf(image, {width: image.naturalWidth, height: image.naturalHeight}, size);
-
-function loadImage(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error(`cannot load ${url}`));
-    image.src = url;
-  });
-}
-
-function show(canvas: HTMLCanvasElement | null, data: ImageData) {
-  if (!canvas) return;
-  canvas.width = data.width;
-  canvas.height = data.height;
-  canvas.getContext('2d')!.putImageData(data, 0, 0);
-}
 
 type Pictures = {first: ImageData; other?: ImageData};
 

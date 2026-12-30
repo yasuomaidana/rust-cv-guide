@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [RUSTCVGUID-204] Pin `oxipix` to GitHub HEAD `af9ca68` with `fft` enabled.
+- [RUSTCVGUID-205] Verified all 54 parity tests on `oxipix` HEAD `af9ca68` and refreshed preliminary benchmark results (`catalog/benchmarks.json`, load `267.42`).
 - [RUSTCVGUID-200] `./run.sh chain`: chains of 1 to 16 operations on the CPU, in OpenCV, with one GPU call per step and as a resident `GpuChain` (`src/chain/`); `oxipix` 0.2.1 with its `gpu` feature.
 - [RUSTCVGUID-197] The OpenCV PSNR row calls `cv::PSNR` and the ORB row times detection only, so both do the same work as the Rust rows; new measurements with `opencv` crate times on every row.
 - [RUSTCVGUID-196] `opencv` crate closures for all 28 rows (`xfeatures2d` for BRIEF).

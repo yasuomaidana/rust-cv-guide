@@ -135,7 +135,7 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **Histogram equalisation:** `opencv` crate 0.268 ms, OpenCV (C++) 0.255 ms.
+- **Histogram equalisation:** `opencv` crate 0.800 ms, OpenCV (C++) 0.740 ms.
 
 :::
 
@@ -162,10 +162,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Histogram equalisation | 640x480 grey | 0.255 ms | 0.268 ms | 0.321 ms | <span className="perf-slower">1.26x</span> | 0.352 ms |
+| Histogram equalisation | 640x480 grey | 0.740 ms | 0.800 ms | 0.484 ms | <span className="perf-faster">0.65x</span> | 1.054 ms |
 
-:::warning Slower than OpenCV
+:::tip Faster than OpenCV
 
-- **Histogram equalisation**: 1.26x of OpenCV's time. `oxipix` builds the histogram and applies the lookup table in scalar loops. The gap to `equalizeHist` has not been profiled.
+- **Histogram equalisation**: 0.65x of OpenCV's time. `oxipix` builds the histogram and applies the lookup table in scalar loops. The gap to `equalizeHist` has not been profiled.
 
 :::

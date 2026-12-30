@@ -4,8 +4,12 @@ use crate::{gray, rgb, rgba};
 use cvg_snippets::vis::{draw_rect_mut, draw_score_heatmap, paste_inset_mut};
 use image::{DynamicImage, GrayImage, Rgb, imageops};
 use imageproc::template_matching::{MatchTemplateMethod, match_template as ip_match_template};
-use oxipix::imgproc::template::{Method as OxiMethod, match_template as oxi_match_template};
+use oxipix::imgproc::template::Method as OxiMethod;
 use wasm_bindgen::prelude::*;
+
+#[allow(dead_code)]
+#[path = "../../snippets/examples/oxipix_imgproc/template_matching.rs"]
+mod oxipix_template_matching;
 
 /// Single-frame output of [`track_template_frame`], keeping overlay, heatmap, and readout in one pass.
 #[wasm_bindgen]
@@ -71,13 +75,8 @@ fn match_backend(
     let idx = method % 4;
     let invert = idx < 2;
     if backend == 0 {
-        let m = match idx {
-            0 => OxiMethod::Sse,
-            1 => OxiMethod::SseNormalized,
-            2 => OxiMethod::Ccorr,
-            _ => OxiMethod::CcorrNormalized,
-        };
-        let scores = oxi_match_template(search, template, m).expect("clamped template fits frame");
+        let m: OxiMethod = oxipix_template_matching::METHODS[idx as usize];
+        let scores = oxipix_template_matching::match_scores(search, template, m);
         let dims = scores.dimensions();
         ("oxipix (FFT)", scores.into_raw(), dims, invert)
     } else {

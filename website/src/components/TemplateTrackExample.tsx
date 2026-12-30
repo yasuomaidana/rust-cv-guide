@@ -2,8 +2,8 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
-import {pixelsOf} from './pixels';
-import {RegionOverlay, useRegion} from './RegionOverlay';
+import {cloneFrame, loadImage, picture, show} from './pixels';
+import {Region, RegionOverlay, useRegion} from './RegionOverlay';
 import {SourceBar, useVideoSource} from './VideoSource';
 import {loadWasm, type Wasm} from './wasm';
 import styles from './LiveExample.module.css';
@@ -14,7 +14,6 @@ const METHOD_OPTIONS = [
   'Cross-correlation',
   'Cross-correlation (normalised)',
 ];
-
 const BACKEND_OPTIONS = ['oxipix (FFT, fast)', 'image + imageproc'];
 const TEMPLATE_SPEC = {width: 48, height: 48};
 
@@ -30,28 +29,105 @@ type Props = {
   sample: string;
 };
 
-function readImage(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`cannot load ${url}`));
-    img.src = url;
-  });
-}
-
-function cloneFrame(frame: ImageData): ImageData {
-  return new ImageData(new Uint8ClampedArray(frame.data), frame.width, frame.height);
-}
-
-function drawFrame(canvas: HTMLCanvasElement | null, data: ImageData) {
-  if (!canvas) return;
-  canvas.width = data.width;
-  canvas.height = data.height;
-  canvas.getContext('2d')!.putImageData(data, 0, 0);
-}
+type TemplatePatch = {bytes: Uint8Array; width: number; height: number};
 
 function drawRgba(canvas: HTMLCanvasElement | null, rgba: Uint8Array, width: number, height: number) {
-  drawFrame(canvas, new ImageData(new Uint8ClampedArray(rgba), width, height));
+  show(canvas, new ImageData(new Uint8ClampedArray(rgba), width, height));
+}
+
+function errorMessage(failure: unknown): string {
+  return failure instanceof Error ? failure.message : String(failure);
+}
+
+function cropTemplate(frame?: ImageData, region?: Region): TemplatePatch | undefined {
+  if (!frame || !region) return undefined;
+  const offscreen = document.createElement('canvas');
+  offscreen.width = region.width;
+  offscreen.height = region.height;
+  const ctx = offscreen.getContext('2d')!;
+  ctx.putImageData(frame, -region.x, -region.y);
+  const cropped = ctx.getImageData(0, 0, region.width, region.height);
+  return {bytes: new Uint8Array(cropped.data.buffer), width: cropped.width, height: cropped.height};
+}
+
+function useTrackerWasm(base: string, version: string) {
+  const [wasm, setWasm] = useState<Wasm>();
+  const [status, setStatus] = useState('Loading…');
+  useEffect(() => {
+    let cancelled = false;
+    loadWasm(base, version)
+      .then((mod) => {
+        if (cancelled) return;
+        setWasm(mod);
+        setStatus('Computed in your browser');
+      })
+      .catch((failure) => setStatus(`Could not load WebAssembly: ${String(failure)}`));
+    return () => {
+      cancelled = true;
+    };
+  }, [base, version]);
+  return {wasm, status};
+}
+
+function runTrackCall(
+  wasm: Wasm,
+  frame: ImageData,
+  template: TemplatePatch,
+  method: number,
+  backend: number,
+  matchCanvas: HTMLCanvasElement | null,
+  mapCanvas: HTMLCanvasElement | null,
+): {readout: string; ms: number} {
+  const started = performance.now();
+  const res = wasm.track_template_frame(
+    new Uint8Array(frame.data.buffer),
+    frame.width,
+    frame.height,
+    template.bytes,
+    template.width,
+    template.height,
+    method,
+    backend,
+  ) as unknown as TemplateTrackResult;
+  try {
+    drawRgba(matchCanvas, res.overlay(), frame.width, frame.height);
+    drawRgba(mapCanvas, res.heatmap(), frame.width, frame.height);
+    return {readout: res.readout(), ms: Math.round(performance.now() - started)};
+  } finally {
+    res.free();
+  }
+}
+
+function useFrameMatch(
+  wasm: Wasm | undefined,
+  liveFrame: ImageData | undefined,
+  template: TemplatePatch | undefined,
+  method: number,
+  backend: number,
+) {
+  const matchCanvas = useRef<HTMLCanvasElement>(null);
+  const mapCanvas = useRef<HTMLCanvasElement>(null);
+  const [readout, setReadout] = useState('');
+  const [ms, setMs] = useState<number>();
+  const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    if (!wasm || !liveFrame || !template) return;
+    if (typeof wasm.track_template_frame !== 'function') {
+      setError('cvg-live has no export "track_template_frame": rebuild the wasm (bun run wasm) and hard-reload');
+      return;
+    }
+    try {
+      const next = runTrackCall(wasm, liveFrame, template, method, backend, matchCanvas.current, mapCanvas.current);
+      setReadout(next.readout);
+      setMs(next.ms);
+      setError(undefined);
+    } catch (failure) {
+      setError(`"track_template_frame" failed: ${errorMessage(failure)}`);
+    }
+  }, [wasm, liveFrame, template, method, backend]);
+
+  return {matchCanvas, mapCanvas, readout, ms, error};
 }
 
 function TrackSelect({
@@ -79,165 +155,180 @@ function TrackSelect({
   );
 }
 
+function TrackActionBar({
+  visible,
+  showResume,
+  frozen,
+  onFreeze,
+  onResume,
+  onUseCurrent,
+}: {
+  visible: boolean;
+  showResume: boolean;
+  frozen: boolean;
+  onFreeze: () => void;
+  onResume: () => void;
+  onUseCurrent: () => void;
+}) {
+  if (!visible) return null;
+  const label = showResume ? 'Resume live tracking' : 'Freeze frame to select template';
+  const action = showResume ? onResume : onFreeze;
+  return (
+    <div className={styles.trackActions}>
+      <button type="button" className={styles.trackPrimary} onClick={action}>
+        {label}
+      </button>
+      <button type="button" onClick={onUseCurrent}>
+        Use current frame as template
+      </button>
+      {frozen && <span className={styles.trackStatus}>Frame frozen — drag a box on the template panel</span>}
+    </div>
+  );
+}
+
+function TrackPanels({
+  templateCanvas,
+  matchCanvas,
+  mapCanvas,
+  frozenFrame,
+  region,
+  onRegionChange,
+  onRegionReset,
+  onTemplatePointerDown,
+  ms,
+  error,
+}: {
+  templateCanvas: React.RefObject<HTMLCanvasElement | null>;
+  matchCanvas: React.RefObject<HTMLCanvasElement | null>;
+  mapCanvas: React.RefObject<HTMLCanvasElement | null>;
+  frozenFrame?: ImageData;
+  region?: Region;
+  onRegionChange: (next: Region) => void;
+  onRegionReset: () => void;
+  onTemplatePointerDown: () => void;
+  ms?: number;
+  error?: string;
+}) {
+  const canvas = <canvas ref={templateCanvas} />;
+  return (
+    <div className={styles.pictures}>
+      <figure onPointerDownCapture={onTemplatePointerDown}>
+        {frozenFrame && region ? (
+          <RegionOverlay size={frozenFrame} region={region} onChange={onRegionChange} onReset={onRegionReset}>
+            {canvas}
+          </RegionOverlay>
+        ) : (
+          canvas
+        )}
+        <figcaption>Template frame (drag to select)</figcaption>
+      </figure>
+      <figure>
+        <canvas ref={matchCanvas} />
+        <figcaption>
+          Live match (red = match, inset = template)
+          {ms !== undefined && <span className={styles.timing}> · {ms} ms</span>}
+          {error && <span className={styles.failure}>{error}</span>}
+        </figcaption>
+      </figure>
+      <figure>
+        <canvas ref={mapCanvas} />
+        <figcaption>Match score map (bright = best)</figcaption>
+      </figure>
+    </div>
+  );
+}
+
+function TrackFooter({
+  status,
+  onUpload,
+  onReset,
+}: {
+  status: string;
+  onUpload: (file?: File) => void;
+  onReset: () => void;
+}) {
+  return (
+    <div className={styles.footer}>
+      <label className={styles.upload}>
+        Use your own image
+        <input type="file" accept="image/*" onChange={(e) => onUpload(e.target.files?.[0])} />
+      </label>
+      <button type="button" onClick={onReset}>
+        Back to the sample
+      </button>
+      <span className={styles.status}>{status}. Your video and camera never leave this page.</span>
+    </div>
+  );
+}
+
 function Tracker({sample}: Props) {
   const base = useBaseUrl('/');
   const version = String(useDocusaurusContext().siteConfig.customFields?.buildTime ?? '');
-  const [wasm, setWasm] = useState<Wasm>();
+  const {wasm, status} = useTrackerWasm(base, version);
   const [method, setMethod] = useState(3);
   const [backend, setBackend] = useState(0);
   const [liveFrame, setLiveFrame] = useState<ImageData>();
   const [frozenFrame, setFrozenFrame] = useState<ImageData>();
   const [frozen, setFrozen] = useState(false);
-  const [readout, setReadout] = useState('');
-  const [ms, setMs] = useState<number>();
-  const [status, setStatus] = useState('Loading…');
-  const [error, setError] = useState<string>();
+  const [loadError, setLoadError] = useState<string>();
 
   const latestLiveRef = useRef<ImageData | undefined>(undefined);
   const templateCanvas = useRef<HTMLCanvasElement>(null);
-  const matchCanvas = useRef<HTMLCanvasElement>(null);
-  const mapCanvas = useRef<HTMLCanvasElement>(null);
-
   const {region, setRegion, reset: resetRegion} = useRegion(frozenFrame, TEMPLATE_SPEC);
+
+  const setStillFrame = useCallback((frame: ImageData) => {
+    latestLiveRef.current = frame;
+    setLiveFrame(frame);
+    setFrozenFrame(cloneFrame(frame));
+    setFrozen(false);
+  }, []);
 
   const applySample = useCallback(async () => {
     try {
-      const img = await readImage(`${base}samples/${sample}`);
-      const frame = pixelsOf(img, {width: img.naturalWidth, height: img.naturalHeight});
-      latestLiveRef.current = frame;
-      setLiveFrame(frame);
-      setFrozenFrame(cloneFrame(frame));
-      setFrozen(false);
-      setError(undefined);
+      setStillFrame(picture(await loadImage(`${base}samples/${sample}`)));
+      setLoadError(undefined);
     } catch (failure) {
-      setError(String(failure));
+      setLoadError(String(failure));
     }
-  }, [base, sample]);
+  }, [base, sample, setStillFrame]);
 
   useEffect(() => {
     void applySample();
   }, [applySample]);
 
   useEffect(() => {
-    let cancelled = false;
-    loadWasm(base, version)
-      .then((mod) => {
-        if (cancelled) return;
-        setWasm(mod);
-        setStatus('Computed in your browser');
-      })
-      .catch((failure) => setStatus(`Could not load WebAssembly: ${String(failure)}`));
-    return () => {
-      cancelled = true;
-    };
-  }, [base, version]);
+    if (frozenFrame) show(templateCanvas.current, frozenFrame);
+  }, [frozenFrame]);
 
   const onFrame = useCallback((frame: ImageData) => {
     latestLiveRef.current = frame;
     setLiveFrame(frame);
   }, []);
-
   const video = useVideoSource(onFrame);
 
   const backToImage = () => {
     video.stop();
     void applySample();
   };
-
-  const freezeCurrent = useCallback(() => {
+  const freezeCurrent = () => {
     video.pause();
-    if (latestLiveRef.current) {
-      setFrozenFrame(cloneFrame(latestLiveRef.current));
-    }
+    if (latestLiveRef.current) setFrozenFrame(cloneFrame(latestLiveRef.current));
     setFrozen(true);
-  }, [video]);
-
-  const resumeTracking = () => {
-    setFrozen(false);
-    video.resume();
   };
-
-  const useCurrentFrame = () => {
-    if (latestLiveRef.current) {
-      setFrozenFrame(cloneFrame(latestLiveRef.current));
-    }
-  };
-
-  const handleTemplatePointerDown = () => {
-    if (video.source !== 'image' && video.playing) {
-      freezeCurrent();
-    }
-  };
-
   const uploadImage = async (file?: File) => {
     if (!file) return;
     const url = URL.createObjectURL(file);
     try {
       video.stop();
-      const img = await readImage(url);
-      const frame = pixelsOf(img, {width: img.naturalWidth, height: img.naturalHeight});
-      latestLiveRef.current = frame;
-      setLiveFrame(frame);
-      setFrozenFrame(cloneFrame(frame));
-      setFrozen(false);
+      setStillFrame(picture(await loadImage(url)));
     } finally {
       URL.revokeObjectURL(url);
     }
   };
 
-  useEffect(() => {
-    if (frozenFrame) drawFrame(templateCanvas.current, frozenFrame);
-  }, [frozenFrame]);
-
-  const template = useMemo(() => {
-    if (!frozenFrame || !region) return undefined;
-    const offscreen = document.createElement('canvas');
-    offscreen.width = region.width;
-    offscreen.height = region.height;
-    const ctx = offscreen.getContext('2d')!;
-    ctx.putImageData(frozenFrame, -region.x, -region.y);
-    const cropped = ctx.getImageData(0, 0, region.width, region.height);
-    return {
-      bytes: new Uint8Array(cropped.data.buffer),
-      width: cropped.width,
-      height: cropped.height,
-    };
-  }, [frozenFrame, region]);
-
-  useEffect(() => {
-    if (!wasm || !liveFrame || !template) return;
-    if (typeof wasm.track_template_frame !== 'function') {
-      setError('cvg-live has no export "track_template_frame": rebuild the wasm (bun run wasm) and hard-reload');
-      return;
-    }
-    const started = performance.now();
-    try {
-      const res = wasm.track_template_frame(
-        new Uint8Array(liveFrame.data.buffer),
-        liveFrame.width,
-        liveFrame.height,
-        template.bytes,
-        template.width,
-        template.height,
-        method,
-        backend,
-      ) as unknown as TemplateTrackResult;
-      try {
-        drawRgba(matchCanvas.current, res.overlay(), liveFrame.width, liveFrame.height);
-        drawRgba(mapCanvas.current, res.heatmap(), liveFrame.width, liveFrame.height);
-        setReadout(res.readout());
-        setMs(Math.round(performance.now() - started));
-        setError(undefined);
-      } finally {
-        res.free();
-      }
-    } catch (failure) {
-      setError(`"track_template_frame" failed: ${failure instanceof Error ? failure.message : String(failure)}`);
-    }
-  }, [wasm, liveFrame, template, method, backend]);
-
+  const template = useMemo(() => cropTemplate(frozenFrame, region), [frozenFrame, region]);
+  const {matchCanvas, mapCanvas, readout, ms, error} = useFrameMatch(wasm, liveFrame, template, method, backend);
   const isStreaming = video.source !== 'image';
-  const showResume = isStreaming && (frozen || !video.playing);
 
   return (
     <div className={styles.live}>
@@ -246,63 +337,36 @@ function Tracker({sample}: Props) {
         <TrackSelect label="Backend" options={BACKEND_OPTIONS} value={backend} onChange={setBackend} />
       </div>
       <SourceBar video={video} onImage={backToImage} />
-      {isStreaming && (
-        <div className={styles.trackActions}>
-          {showResume ? (
-            <button type="button" className={styles.trackPrimary} onClick={resumeTracking}>
-              Resume live tracking
-            </button>
-          ) : (
-            <button type="button" className={styles.trackPrimary} onClick={freezeCurrent}>
-              Freeze frame to select template
-            </button>
-          )}
-          <button type="button" onClick={useCurrentFrame}>
-            Use current frame as template
-          </button>
-          {frozen && <span className={styles.trackStatus}>Frame frozen — drag a box on the template panel</span>}
-        </div>
-      )}
-      <div className={styles.pictures}>
-        <figure onPointerDownCapture={handleTemplatePointerDown}>
-          {frozenFrame && region ? (
-            <RegionOverlay size={frozenFrame} region={region} onChange={setRegion} onReset={resetRegion}>
-              <canvas ref={templateCanvas} />
-            </RegionOverlay>
-          ) : (
-            <canvas ref={templateCanvas} />
-          )}
-          <figcaption>Template frame (drag to select)</figcaption>
-        </figure>
-        <figure>
-          <canvas ref={matchCanvas} />
-          <figcaption>
-            Live match (red = match, inset = template)
-            {ms !== undefined && <span className={styles.timing}> · {ms} ms</span>}
-            {error && <span className={styles.failure}>{error}</span>}
-          </figcaption>
-        </figure>
-        <figure>
-          <canvas ref={mapCanvas} />
-          <figcaption>Match score map (bright = best)</figcaption>
-        </figure>
-      </div>
+      <TrackActionBar
+        visible={isStreaming}
+        showResume={isStreaming && (frozen || !video.playing)}
+        frozen={frozen}
+        onFreeze={freezeCurrent}
+        onResume={() => {
+          setFrozen(false);
+          video.resume();
+        }}
+        onUseCurrent={() => latestLiveRef.current && setFrozenFrame(cloneFrame(latestLiveRef.current))}
+      />
+      <TrackPanels
+        templateCanvas={templateCanvas}
+        matchCanvas={matchCanvas}
+        mapCanvas={mapCanvas}
+        frozenFrame={frozenFrame}
+        region={region}
+        onRegionChange={setRegion}
+        onRegionReset={resetRegion}
+        onTemplatePointerDown={() => isStreaming && video.playing && freezeCurrent()}
+        ms={ms}
+        error={loadError ?? error}
+      />
       {readout && (
         <p className={styles.readout}>
           <strong>Track:</strong> {readout}
           {ms !== undefined && <span className={styles.timing}> · {ms} ms</span>}
         </p>
       )}
-      <div className={styles.footer}>
-        <label className={styles.upload}>
-          Use your own image
-          <input type="file" accept="image/*" onChange={(e) => void uploadImage(e.target.files?.[0])} />
-        </label>
-        <button type="button" onClick={backToImage}>
-          Back to the sample
-        </button>
-        <span className={styles.status}>{status}. Your video and camera never leave this page.</span>
-      </div>
+      <TrackFooter status={status} onUpload={(f) => void uploadImage(f)} onReset={backToImage} />
     </div>
   );
 }

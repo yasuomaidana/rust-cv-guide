@@ -11,7 +11,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 
 [dev-dependencies]
 # OpenCV-style kernels, contour tracing and perspective unwarp. No gpu feature, so it builds for wasm32.
-oxipix = { version = "0.2.1", default-features = false, features = ["imgproc", "vectorize"] }
+oxipix = { git = "https://github.com/yasuomaidana/oxipix", rev = "af9ca68f203fda48ea94b9b2607c8fecb9cc5920", default-features = false, features = ["imgproc", "vectorize", "fft"] }
 imageproc = { version = "0.27", default-features = false }
 rstest = "0.29"
 

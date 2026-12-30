@@ -10,7 +10,7 @@ image = { version = "0.25", default-features = false }
 opencv = { version = "0.102", default-features = false, features = ["imgproc", "geometry", "features", "xfeatures2d"] }
 
 [dev-dependencies]
-oxipix = { version = "0.2.1", default-features = false, features = ["imgproc", "vectorize"] }
+oxipix = { git = "https://github.com/yasuomaidana/oxipix", rev = "af9ca68f203fda48ea94b9b2607c8fecb9cc5920", default-features = false, features = ["imgproc", "vectorize"] }
 cvg-snippets = { path = "../snippets" }
 imageproc = { version = "0.27", default-features = false }
 rstest = "0.29"

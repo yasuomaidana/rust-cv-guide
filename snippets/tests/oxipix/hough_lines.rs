@@ -13,7 +13,7 @@ use rstest::rstest;
 
 #[test]
 fn prints_the_numbers_shown_on_the_page() {
-    assert_eq!(example::report(), "lines = 21");
+    assert_eq!(example::report(), "lines = 22");
 }
 
 #[test]

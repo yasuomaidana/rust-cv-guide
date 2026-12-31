@@ -30,7 +30,7 @@ pub fn features_detect(px: &[u8], w: u32, h: u32, algo: u32, thresh: u32, max: u
 fn select_matcher(algo: u32) -> (&'static str, cvg_snippets::vis::Matcher) {
     match algo {
         0 => ("imageproc FAST+BRIEF", brief_match::match_two),
-        _ => ("imageproc ORB (oriented FAST)", brief_match::match_two_orb),
+        _ => ("imageproc oriented FAST+BRIEF", brief_match::match_two_orb),
     }
 }
 
@@ -63,7 +63,7 @@ mod tests {
 
     #[rstest]
     #[case(0, "imageproc FAST+BRIEF")]
-    #[case(1, "imageproc ORB (oriented FAST)")]
+    #[case(1, "imageproc oriented FAST+BRIEF")]
     fn matching_runs_on_shifted_and_paired_views(#[case] algo: u32, #[case] label: &str) {
         assert_picture(&match_features(&pixels(), SIDE, SIDE, algo, 2, 2, 32));
         assert_picture(&match_pair(&pixels(), &pixels(), SIDE, SIDE, algo, 32));
@@ -85,7 +85,7 @@ mod tests {
 
     #[rstest]
     #[case(0, "imageproc FAST+BRIEF")]
-    #[case(1, "imageproc ORB (oriented FAST)")]
+    #[case(1, "imageproc oriented FAST+BRIEF")]
     fn matching_runs_on_a_turned_view(#[case] algo: u32, #[case] label: &str) {
         crate::testing::assert_turned(match_turned, match_turned_readout, algo, label);
     }

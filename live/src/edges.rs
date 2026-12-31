@@ -31,10 +31,15 @@ pub fn outlines(pixels: &[u8], width: u32, height: u32, level: u32, epsilon: f32
 }
 
 /// Straight lines that at least `votes` Canny edge pixels lie on, drawn in red.
+/// `suppression` is the accumulator neighbourhood radius (0 maps to 1, matching raw `cv::HoughLines`).
 #[wasm_bindgen]
-pub fn lines(pixels: &[u8], width: u32, height: u32, votes: u32) -> Vec<u8> {
+pub fn lines(pixels: &[u8], width: u32, height: u32, votes: u32, suppression: u32) -> Vec<u8> {
     let grey = gray(pixels, width, height);
-    rgba(draw_lines(&grey, &hough_lines::lines(&grey, votes)))
+    let radius = suppression.max(1);
+    rgba(draw_lines(
+        &grey,
+        &hough_lines::lines_with(&grey, votes, radius),
+    ))
 }
 
 #[cfg(test)]
@@ -46,6 +51,7 @@ mod tests {
     fn edges_and_outlines_run() {
         assert_picture(&edges(&pixels(), SIDE, SIDE, 50.0, 150.0));
         assert_picture(&outlines(&pixels(), SIDE, SIDE, 100, 2.0));
-        assert_picture(&lines(&pixels(), SIDE, SIDE, 10));
+        assert_picture(&lines(&pixels(), SIDE, SIDE, 10, 0));
+        assert_picture(&lines(&pixels(), SIDE, SIDE, 10, 8));
     }
 }

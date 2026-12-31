@@ -245,3 +245,41 @@
   font-size: 0.85rem;
   color: var(--ifm-color-emphasis-700);
 }
+
+.backendBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.backendBar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+.swatchCut,
+.swatchIp,
+.swatchOxi {
+  display: inline-block;
+  width: 1.1rem;
+  height: 0;
+  vertical-align: middle;
+  margin-right: 0.3rem;
+}
+
+.swatchCut {
+  border-top: 2px solid #22c55e;
+}
+
+.swatchIp {
+  border-top: 2px solid #00d4ff;
+}
+
+.swatchOxi {
+  border-top: 2px dashed #ff2828;
+}

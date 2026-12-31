@@ -61,13 +61,22 @@ pub fn grad_y(input: &GrayImage) -> GrayImage {
     to_u8(&vertical_sobel(input))
 }
 
-/// The gradient magnitude, as an 8-bit picture.
+/// The gradient magnitude `sqrt(Gx^2 + Gy^2)`, as an 8-bit picture.
 pub fn magnitude(input: &GrayImage) -> GrayImage {
     to_u8(&sobel_gradients(input))
 }
 
-/// The x, y, and magnitude functions bundled for `cvg-live`.
-pub const OPS: SobelOps = (grad_x, grad_y, magnitude);
+/// The OpenCV tutorial's approximate gradient: half of `|x|` plus half of `|y|` (`cv::addWeighted`).
+pub fn blended(input: &GrayImage) -> GrayImage {
+    let (gx, gy) = (grad_x(input), grad_y(input));
+    GrayImage::from_fn(input.width(), input.height(), |x, y| {
+        let sum = f32::from(gx.get_pixel(x, y)[0]) + f32::from(gy.get_pixel(x, y)[0]);
+        Luma([(sum * 0.5).round() as u8])
+    })
+}
+
+/// The x, y, Euclidean magnitude, and OpenCV 50/50 blend functions bundled for `cvg-live`.
+pub const OPS: SobelOps = (grad_x, grad_y, magnitude, blended);
 
 /// The photo's x and y Sobel derivatives and the gradient magnitude.
 pub fn figures() -> Vec<Figure> {
@@ -108,15 +117,30 @@ pub fn grad_y(input: &GrayImage) -> GrayImage {
     scale_abs(&sobel_y(input))
 }
 
-/// The OpenCV tutorial's approximate gradient: half of `|x|` plus half of `|y|` (`addWeighted`).
+/// The Euclidean gradient magnitude `sqrt(Gx^2 + Gy^2)` from signed 16-bit derivatives, saturated to 255.
 pub fn magnitude(input: &GrayImage) -> GrayImage {
+    let (gx, gy) = (sobel_x(input), sobel_y(input));
+    let data = gx
+        .as_raw()
+        .iter()
+        .zip(gy.as_raw())
+        .map(|(&x, &y)| {
+            let (fx, fy) = (f32::from(x), f32::from(y));
+            ((fx * fx + fy * fy).sqrt() as u16).min(255) as u8
+        })
+        .collect();
+    GrayImage::from_raw(input.width(), input.height(), data).expect("one byte per pixel")
+}
+
+/// The OpenCV tutorial's approximate gradient: half of `|x|` plus half of `|y|` (`addWeighted`).
+pub fn blended(input: &GrayImage) -> GrayImage {
     add_weighted(&grad_x(input), &grad_y(input), (0.5, 0.5, 0.0)).expect("same size")
 }
 
-/// The x, y, and magnitude functions bundled for `cvg-live`.
-pub const OPS: SobelOps = (grad_x, grad_y, magnitude);
+/// The x, y, Euclidean magnitude, and OpenCV 50/50 blend functions bundled for `cvg-live`.
+pub const OPS: SobelOps = (grad_x, grad_y, magnitude, blended);
 
-/// The photo's x and y Sobel derivatives and the blended gradient.
+/// The photo's x and y Sobel derivatives and the Euclidean gradient magnitude.
 pub fn figures() -> Vec<Figure> {
     sobel_figures(OPS)
 }
@@ -179,11 +203,11 @@ pub fn main() {
 
 1. `horizontal_sobel` / `vertical_sobel` (`imageproc`) and `gradient::sobel_x` / `sobel_y` (`oxipix`) return signed 16-bit images, because derivatives can be negative.
 2. `to_u8` (`imageproc` version) and `gradient::scale_abs` (`oxipix`) take the absolute value and saturate at 255, matching `cv::convertScaleAbs`.
-3. The third picture is not the same in the two versions. `imageproc`'s `sobel_gradients` computes the magnitude `√(Gx² + Gy²)`; the `oxipix` version follows the OpenCV tutorial and blends `0.5 · |Gx| + 0.5 · |Gy|` with `arith::add_weighted`.
+3. Both versions expose the same two ways to combine `Gx` and `Gy`: the **Euclidean magnitude** `√(Gx² + Gy²)` computed from the signed 16-bit derivatives (full contrast up to 255), and the OpenCV tutorial's **50/50 blend** `0.5 · |Gx| + 0.5 · |Gy|` (`addWeighted` on already-clamped 8-bit derivatives, which looks softer and caps axis-aligned edges at 128).
 
 ## Result
 
-<LiveExample fn="sobel_gradient" label="image + imageproc" alt={{fn: "sobel_oxipix", label: "oxipix"}} sample="building.jpg" params={[{name: "kind", label: "Output", options: ["x derivative", "y derivative", "Combined gradient"], value: 2}]} />
+<LiveExample fn="sobel_gradient" label="image + imageproc" alt={{fn: "sobel_oxipix", label: "oxipix"}} sample="building.jpg" params={[{name: "kind", label: "Output", options: ["x derivative", "y derivative", "Euclidean magnitude √(Gx² + Gy²)", "OpenCV blend (0.5|Gx| + 0.5|Gy|)"], value: 2}]} />
 
 :::note OpenCV is not run in the browser
 
@@ -195,8 +219,7 @@ Measured natively (see [Performance comparison](#performance-comparison)):
 
 :::
 
-Move the controls, or use your own image: both implementations run in your browser as WebAssembly. For the sample photo and the
-settings this page starts with, the `imageproc` code prints the numbers below, and a test asserts this exact text:
+Move the controls, or use your own image: both implementations run in your browser as WebAssembly and now compute the same formula for every option. For the sample photo and the settings this page starts with, both crates print the numbers below, and tests assert this exact text:
 
 ```text
 grad_x(430,300) = 22
@@ -205,7 +228,7 @@ magnitude(430,300) = 197
 input(430,300) = 235
 ```
 
-`oxipix` prints the same derivatives and `109` for its blended gradient, which is half the sum `22 + 196`.
+Switch **Output** to **OpenCV blend (0.5|Gx| + 0.5|Gy|)** to see the softer tutorial approximation: both crates output `109` at `(430, 300)` (half of `22 + 196`), capping pure horizontal or vertical edges at `128`.
 
 This point lies on a horizontal ledge: the x derivative is small and the y derivative large, so the magnitude is dominated by `Gy`.
 

@@ -25,13 +25,22 @@ pub fn grad_y(input: &GrayImage) -> GrayImage {
     to_u8(&vertical_sobel(input))
 }
 
-/// The gradient magnitude, as an 8-bit picture.
+/// The gradient magnitude `sqrt(Gx^2 + Gy^2)`, as an 8-bit picture.
 pub fn magnitude(input: &GrayImage) -> GrayImage {
     to_u8(&sobel_gradients(input))
 }
 
-/// The x, y, and magnitude functions bundled for `cvg-live`.
-pub const OPS: SobelOps = (grad_x, grad_y, magnitude);
+/// The OpenCV tutorial's approximate gradient: half of `|x|` plus half of `|y|` (`cv::addWeighted`).
+pub fn blended(input: &GrayImage) -> GrayImage {
+    let (gx, gy) = (grad_x(input), grad_y(input));
+    GrayImage::from_fn(input.width(), input.height(), |x, y| {
+        let sum = f32::from(gx.get_pixel(x, y)[0]) + f32::from(gy.get_pixel(x, y)[0]);
+        Luma([(sum * 0.5).round() as u8])
+    })
+}
+
+/// The x, y, Euclidean magnitude, and OpenCV 50/50 blend functions bundled for `cvg-live`.
+pub const OPS: SobelOps = (grad_x, grad_y, magnitude, blended);
 
 /// The photo's x and y Sobel derivatives and the gradient magnitude.
 pub fn figures() -> Vec<Figure> {

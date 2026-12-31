@@ -18,15 +18,30 @@ pub fn grad_y(input: &GrayImage) -> GrayImage {
     scale_abs(&sobel_y(input))
 }
 
-/// The OpenCV tutorial's approximate gradient: half of `|x|` plus half of `|y|` (`addWeighted`).
+/// The Euclidean gradient magnitude `sqrt(Gx^2 + Gy^2)` from signed 16-bit derivatives, saturated to 255.
 pub fn magnitude(input: &GrayImage) -> GrayImage {
+    let (gx, gy) = (sobel_x(input), sobel_y(input));
+    let data = gx
+        .as_raw()
+        .iter()
+        .zip(gy.as_raw())
+        .map(|(&x, &y)| {
+            let (fx, fy) = (f32::from(x), f32::from(y));
+            ((fx * fx + fy * fy).sqrt() as u16).min(255) as u8
+        })
+        .collect();
+    GrayImage::from_raw(input.width(), input.height(), data).expect("one byte per pixel")
+}
+
+/// The OpenCV tutorial's approximate gradient: half of `|x|` plus half of `|y|` (`addWeighted`).
+pub fn blended(input: &GrayImage) -> GrayImage {
     add_weighted(&grad_x(input), &grad_y(input), (0.5, 0.5, 0.0)).expect("same size")
 }
 
-/// The x, y, and magnitude functions bundled for `cvg-live`.
-pub const OPS: SobelOps = (grad_x, grad_y, magnitude);
+/// The x, y, Euclidean magnitude, and OpenCV 50/50 blend functions bundled for `cvg-live`.
+pub const OPS: SobelOps = (grad_x, grad_y, magnitude, blended);
 
-/// The photo's x and y Sobel derivatives and the blended gradient.
+/// The photo's x and y Sobel derivatives and the Euclidean gradient magnitude.
 pub fn figures() -> Vec<Figure> {
     sobel_figures(OPS)
 }

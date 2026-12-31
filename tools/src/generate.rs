@@ -119,9 +119,12 @@ fn render_body(key: &str, entry: Option<&Entry>, sources: &Sources) -> String {
 /// Says why the live view has no OpenCV column, under the last live example of a page that has an `opencv` tab.
 fn with_browser_note(body: String, entry: Option<&Entry>, id: &str, bench: &Benchmarks) -> String {
     let has_opencv = entry.is_some_and(|e| e.alternatives.iter().any(|a| a.crate_name == OPENCV));
-    let end = body
+    let start = body
         .rfind("<LiveExample")
-        .and_then(|start| body[start..].find("/>").map(|at| start + at + 2));
+        .into_iter()
+        .chain(body.rfind("<TemplateTrackExample"))
+        .max();
+    let end = start.and_then(|s| body[s..].find("/>").map(|at| s + at + 2));
     match end {
         Some(end) if has_opencv => {
             let mut out = body;
@@ -304,14 +307,16 @@ mod tests {
     }
 
     #[rstest]
-    #[case("opencv", Some(1.5), true, true)]
-    #[case("opencv", None, true, false)]
-    #[case("oxipix", Some(1.5), false, false)]
+    #[case("opencv", Some(1.5), true, true, "<LiveExample")]
+    #[case("opencv", None, true, false, "<LiveExample")]
+    #[case("opencv", Some(1.5), true, true, "<TemplateTrackExample")]
+    #[case("oxipix", Some(1.5), false, false, "<LiveExample")]
     fn the_browser_note_follows_the_live_example(
         #[case] alternative: &str,
         #[case] crate_ms: Option<f64>,
         #[case] noted: bool,
         #[case] timed: bool,
+        #[case] tag: &str,
     ) {
         let bench = Benchmarks {
             benchmarks: vec![crate::benchmarks::BenchRow {
@@ -324,7 +329,7 @@ mod tests {
             ..Benchmarks::default()
         };
         let entry = entry_with_alternative(alternative, "alt/blend");
-        let body = "A\n<LiveExample fn=\"f\" />\nB".to_string();
+        let body = format!("A\n{tag} fn=\"f\" />\nB");
         let out = with_browser_note(body.clone(), Some(&entry), "t", &bench);
         assert_eq!(
             out.contains("/>\n\n:::note OpenCV is not run"),

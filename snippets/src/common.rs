@@ -15,8 +15,8 @@ pub type MorphOp = fn(&GrayImage, u8) -> GrayImage;
 /// The mask, erode, and dilate functions bundled for `cvg-live`.
 pub type MorphOps = (GrayOp, MorphOp, MorphOp);
 
-/// The x, y, and magnitude Sobel functions bundled for `cvg-live`.
-pub type SobelOps = (GrayOp, GrayOp, GrayOp);
+/// The x, y, Euclidean magnitude, and OpenCV 50/50 blended Sobel functions bundled for `cvg-live`.
+pub type SobelOps = (GrayOp, GrayOp, GrayOp, GrayOp);
 
 /// A colour-image operation such as one `pyrDown` or `pyrUp` step.
 pub type RgbOp = fn(&RgbImage) -> RgbImage;
@@ -160,8 +160,18 @@ pub fn mask_keep(input: &RgbImage, mask: &GrayImage) -> RgbImage {
     })
 }
 
+/// The `coffee.png` photo and its contrast/brightness-adjusted copy (`alpha = 1.3`, `beta = 40.0`).
+pub fn linear_transform_figures(transform: fn(&RgbImage, f32, f32) -> RgbImage) -> Vec<Figure> {
+    let original = sample("coffee.png");
+    let adjusted = transform(&original, 1.3, 40.0);
+    vec![
+        ("original", DynamicImage::ImageRgb8(original)),
+        ("adjusted", DynamicImage::ImageRgb8(adjusted)),
+    ]
+}
+
 /// The `building.jpg` x/y Sobel derivatives, gradient magnitude, and greyscale input.
-pub fn sobel_figures((gx, gy, mag): SobelOps) -> Vec<Figure> {
+pub fn sobel_figures((gx, gy, mag, _): SobelOps) -> Vec<Figure> {
     let input = gray_sample("building.jpg");
     [
         ("grad_x", gx(&input)),
@@ -638,7 +648,12 @@ mod tests {
         assert_eq!(kept.get_pixel(0, 0).0, [7, 8, 9]);
         assert_eq!(kept.get_pixel(1, 0).0, [0, 0, 0]);
         assert_eq!(
+            names(linear_transform_figures(|img, _, _| img.clone())),
+            ["original", "adjusted"]
+        );
+        assert_eq!(
             names(sobel_figures((
+                GrayImage::clone,
                 GrayImage::clone,
                 GrayImage::clone,
                 GrayImage::clone,

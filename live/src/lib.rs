@@ -7,7 +7,7 @@
 use cvg_snippets::common::{
     FeatureAlgorithm, Outlines, draw_outlines, draw_points, ink_mask, invoice_quad,
 };
-use cvg_snippets::rotate::{match_turned, rotated_view};
+use cvg_snippets::rotate::{match_turned, match_turned_view, rotated_view};
 use cvg_snippets::vis::{Matcher, draw_matches, shifted_view};
 use image::{DynamicImage, GrayImage, RgbImage};
 
@@ -94,19 +94,20 @@ fn morph_op(
     })
 }
 
-/// Runs Sobel x (`kind` 0), y (`kind` 1), or gradient magnitude on `pixels`.
+/// Runs Sobel x (`kind` 0), y (`kind` 1), Euclidean magnitude (`kind` 2), or OpenCV 50/50 blend on `pixels`.
 fn sobel_op(
     pixels: &[u8],
     width: u32,
     height: u32,
     kind: u32,
-    (gx, gy, mag): cvg_snippets::common::SobelOps,
+    (gx, gy, mag, blend): cvg_snippets::common::SobelOps,
 ) -> Vec<u8> {
     let image = gray(pixels, width, height);
     rgba(match kind {
         0 => gx(&image),
         1 => gy(&image),
-        _ => mag(&image),
+        2 => mag(&image),
+        _ => blend(&image),
     })
 }
 
@@ -274,8 +275,8 @@ fn matched_turned(
     matcher: Matcher,
 ) -> Vec<u8> {
     let left = gray(pixels, width, height);
-    let (_, pairs) = match_turned(&left, degrees, matcher, (20, 250, max_dist));
     let right = rotated_view(&left, degrees);
+    let (_, pairs) = match_turned_view(&left, &right, degrees, matcher, (20, 250, max_dist));
     rgba(draw_matches(&left, &right, &pairs, (width, height)))
 }
 

@@ -336,7 +336,7 @@ pub fn main() {
 
 ### Still image: relit copy and score map
 
-<LiveExample fn="find_patch" label="Relit copy (green = cut, red = match, inset = template)" alt={{fn: "find_patch_scores", label: "Match score map (bright = best)"}} readout={{fn: "find_patch_readout", label: "Match"}} sample="chelsea.png" samples={[{file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coins.png", label: "Coins"}, {file: "astronaut.png", label: "Astronaut"}, {file: "invoice.png", label: "Invoice"}, {file: "building.jpg", label: "Building"}]} selectableRegion={{width: 40, height: 40}} params={[{name: "method", label: "Method", options: ["Squared error", "Squared error (normalised)", "Cross-correlation", "Cross-correlation (normalised)"], value: 3}, {name: "brighten", label: "Brightness shift", min: 0, max: 100, step: 5, value: 50}, {name: "masked", label: "Mask", options: ["Full rectangle", "Circular mask"], value: 0}]} />
+<TemplateTrackExample fn="match_template_imageproc" alt={{fn: "match_template_oxipix", label: "oxipix"}} sample="chelsea.png" samples={[{file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coins.png", label: "Coins"}, {file: "astronaut.png", label: "Astronaut"}, {file: "invoice.png", label: "Invoice"}, {file: "building.jpg", label: "Building"}]} />
 
 :::note OpenCV is not run in the browser
 
@@ -348,7 +348,12 @@ Measured natively (see [Performance comparison](#performance-comparison)):
 
 :::
 
-Drag a rectangle (or click to recenter) directly on the **Input** photo to select any template patch, click **Reset region** to return to the centre patch, or switch between **Squared error** and **Cross-correlation (normalised)** and drag **Brightness shift** to see raw error and raw correlation drift while normalised cross-correlation keeps the red box aligned on the green cut and shows a sharp bright peak in the score map. For `chelsea.png` and the default settings (`size = 40`, `brighten = 50`), the code prints the numbers below, and a test asserts this exact text:
+- **Both backends run on the same three images** with distinct box styles so overlapping matches stay visible: **green corner brackets** mark the ground-truth cut (still mode), a **solid cyan rectangle** (and cyan `+` on the score map) marks **image + imageproc**, and a **dashed red rectangle** (and red `×` on the score map) marks **oxipix (FFT)**. When both agree on the exact pixel, the border alternates red and cyan dashes.
+- **Still image mode**: drag a rectangle (or click to recenter) directly on **Input**, switch **Method**, **Mask**, or **Sample image**, and drag **Brightness shift** to see raw error and raw correlation drift while normalised cross-correlation stays locked on the green cut.
+- **Video file and Camera mode**: pick **Video file** or **Camera** (everything runs locally in your browser via WebAssembly), click **Freeze frame to select template** (or click/drag on **Template frame** to auto-freeze), select any object, and click **Resume live tracking**. `image + imageproc` runs asynchronously in a Web Worker with latest-wins coalescing, so its slower sliding-window pass never freezes `oxipix`'s real-time tracking or UI controls; you can still uncheck it whenever you want only `oxipix`.
+- **Circular mask**: `oxipix` does not yet support masked template matching, so selecting **Circular mask** skips `oxipix` and displays the masked `image + imageproc` result.
+
+For `chelsea.png` and the default still-image settings (`size = 40`, `brighten = 50`), the code prints the numbers below, and a test asserts this exact text:
 
 ```text
 template = (205, 100)
@@ -358,16 +363,6 @@ ccorr = (411, 235)
 ccorr_normed = (204, 100)
 ccorr_normed_masked = (204, 100)
 ```
-
-### Live camera and video tracking (freeze frame to select a template)
-
-<TemplateTrackExample sample="chelsea.png" />
-
-1. Pick **Camera** or **Video file** (everything runs locally in your browser via WebAssembly).
-2. Click **Freeze frame to select template** (or simply click/drag on the **Template frame** panel to auto-freeze).
-3. Drag a rectangle over the object you want to track; click **Use current frame as template** any time you want a fresh reference frame.
-4. Click **Resume live tracking** to watch the red match box, top-left template inset, and score map follow the object in real time.
-5. Switch **Backend** between **oxipix (FFT, fast)** and **image + imageproc** to compare frame times directly.
 
 ## OpenCV to Rust
 

@@ -36,6 +36,10 @@ mod smoothing;
 mod adding_images;
 
 #[allow(dead_code)]
+#[path = "../../snippets/examples/oxipix_core/basic_linear_transform.rs"]
+mod basic_linear_transform;
+
+#[allow(dead_code)]
 #[path = "../../snippets/examples/oxipix_imgproc/erosion.rs"]
 mod erosion;
 
@@ -96,6 +100,22 @@ mod orb_match;
 pub fn blend_oxipix(first: &[u8], second: &[u8], width: u32, height: u32, alpha: f32) -> Vec<u8> {
     let (a, b) = (rgb(first, width, height), rgb(second, width, height));
     rgba(adding_images::add_weighted(&a, &b, alpha).expect("same size"))
+}
+
+/// `cv::convertTo` with scale `alpha` and offset `beta`, by `oxipix`.
+#[wasm_bindgen]
+pub fn contrast_brightness_oxipix(
+    pixels: &[u8],
+    width: u32,
+    height: u32,
+    alpha: f32,
+    beta: f32,
+) -> Vec<u8> {
+    rgba(basic_linear_transform::linear_transform(
+        &rgb(pixels, width, height),
+        alpha,
+        beta,
+    ))
 }
 
 /// Same `kind` and `amount` as `smooth`: 0 box, 1 Gaussian, 3 bilateral, anything else median.
@@ -196,11 +216,21 @@ pub fn laplace_oxipix(pixels: &[u8], width: u32, height: u32, sigma: f32) -> Vec
     rgba(laplacian::laplacian(&gray(pixels, width, height), sigma))
 }
 
-/// As `lines`, by oxipix.
+/// As `lines`, by oxipix. `suppression` 0 keeps OpenCV's raw 4-neighbour peaks; >0 suppresses lines
+/// within `suppression` pixels and degrees.
 #[wasm_bindgen]
-pub fn lines_oxipix(pixels: &[u8], width: u32, height: u32, votes: u32) -> Vec<u8> {
+pub fn lines_oxipix(
+    pixels: &[u8],
+    width: u32,
+    height: u32,
+    votes: u32,
+    suppression: u32,
+) -> Vec<u8> {
     let grey = gray(pixels, width, height);
-    rgba(draw_lines(&grey, &hough_lines::lines(&grey, votes)))
+    rgba(draw_lines(
+        &grey,
+        &hough_lines::lines_with(&grey, votes, suppression),
+    ))
 }
 
 /// As `outlines`, traced by oxipix (Moore neighbour, then Ramer-Douglas-Peucker).
@@ -304,7 +334,15 @@ mod tests {
     #[test]
     fn blend_and_imgproc_alternatives_run() {
         assert_picture(&blend_oxipix(&pixels(), &pixels(), SIDE, SIDE, 0.5));
-        assert_picture(&lines_oxipix(&pixels(), SIDE, SIDE, 10));
+        assert_picture(&contrast_brightness_oxipix(
+            &pixels(),
+            SIDE,
+            SIDE,
+            1.3,
+            40.0,
+        ));
+        assert_picture(&lines_oxipix(&pixels(), SIDE, SIDE, 10, 0));
+        assert_picture(&lines_oxipix(&pixels(), SIDE, SIDE, 10, 8));
         assert_picture(&laplace_oxipix(&pixels(), SIDE, SIDE, 1.0));
         assert_picture(&hats_oxipix(&pixels(), SIDE, SIDE, 2, 1));
         assert_picture(&circles_oxipix(&pixels(), SIDE, SIDE, 4.0, 8.0, 10));
@@ -332,6 +370,11 @@ mod tests {
         assert_picture(&filter_2d_oxipix(&pixels(), SIDE, SIDE, kind, 4));
         assert_picture(&pyramid_oxipix(&pixels(), SIDE, SIDE, kind, 0));
         assert_picture(&pyramid_oxipix(&pixels(), SIDE, SIDE, kind, 1));
+    }
+
+    #[test]
+    fn sobel_blend_variant_keeps_the_size() {
+        assert_picture(&sobel_oxipix(&pixels(), SIDE, SIDE, 3));
     }
 
     #[rstest]

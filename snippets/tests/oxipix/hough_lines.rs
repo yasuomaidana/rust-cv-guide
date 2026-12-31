@@ -21,6 +21,20 @@ fn main_prints_the_report() {
     example::main();
 }
 
+#[test]
+fn lines_with_suppresses_near_duplicates() {
+    let photo = gray_sample("building.jpg");
+    let raw = example::lines_with(&photo, example::VOTES, 0);
+    let thin = example::lines_with(&photo, example::VOTES, 8);
+    assert_eq!(raw.len(), 22);
+    assert!(
+        thin.len() < raw.len(),
+        "thin={} raw={}",
+        thin.len(),
+        raw.len()
+    );
+}
+
 /// The edge between a dark left half and a bright right half is the vertical line x = 50: rho 50, theta 0; both crates find it.
 #[rstest]
 #[case::oxipix(example::lines)]

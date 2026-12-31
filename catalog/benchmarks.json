@@ -88,7 +88,7 @@
       "oxipix_vs_rust": 0.05,
       "rust_vs_opencv": 11.88,
       "oxipix_vs_opencv": 0.57,
-      "oxipix_ticket": "OXI-88",
+      "oxipix_ticket": null,
       "warning_note": "`oxipix` computes each value in `f32`, then clamps and rounds it, in a loop left to the auto-vectoriser; OpenCV uses a hand-written SIMD saturating loop.",
       "opencv_fresh_ms": 0.182,
       "opencv_mt_ms": 0.217,

@@ -28,16 +28,16 @@ pub fn rotated_view(grey: &GrayImage, degrees: f32) -> GrayImage {
     })
 }
 
-/// Matches `grey` with its copy turned by `degrees`, then tags each match with whether its second point lies
-/// within [`TURN_TOLERANCE`] of where the turn sends its first point; returns the count of those and the matches.
-pub fn match_turned(
+/// Matches `grey` with a pre-rotated copy `turned` turned by `degrees`, then tags each match with whether its second
+/// point lies within [`TURN_TOLERANCE`] of where the turn sends its first point; returns the count of those and the matches.
+pub fn match_turned_view(
     grey: &GrayImage,
+    turned: &GrayImage,
     degrees: f32,
     matcher: Matcher,
     (threshold, max, max_dist): (u8, usize, u32),
 ) -> (usize, Vec<TaggedMatch>) {
-    let turned = rotated_view(grey, degrees);
-    let (_, matches) = matcher(grey, &turned, threshold, max, max_dist);
+    let (_, matches) = matcher(grey, turned, threshold, max, max_dist);
     let tagged: Vec<TaggedMatch> = matches
         .into_iter()
         .map(|(a, b, _)| {
@@ -46,6 +46,18 @@ pub fn match_turned(
         })
         .collect();
     (tagged.iter().filter(|m| m.2).count(), tagged)
+}
+
+/// Matches `grey` with its copy turned by `degrees`, then tags each match with whether its second point lies
+/// within [`TURN_TOLERANCE`] of where the turn sends its first point; returns the count of those and the matches.
+pub fn match_turned(
+    grey: &GrayImage,
+    degrees: f32,
+    matcher: Matcher,
+    settings: (u8, usize, u32),
+) -> (usize, Vec<TaggedMatch>) {
+    let turned = rotated_view(grey, degrees);
+    match_turned_view(grey, &turned, degrees, matcher, settings)
 }
 
 /// One line per sample photograph: the correct matches out of all against its copy turned by `degrees`.

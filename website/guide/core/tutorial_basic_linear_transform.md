@@ -16,11 +16,7 @@ A linear transform modifies each pixel independently with a gain factor `α` and
 
 ## Code
 
-Pure Rust uses `image::RgbImage::from_fn` to iterate over every coordinate and evaluate the transformation per channel.
-
-:::note oxipix status
-This page has no `oxipix` tab yet. The pinned `oxipix` revision has `imgproc::arith::convert_scale(image, alpha, beta)`, which is this operator, but the guide has no tested example of it so far (`OXI-88`).
-:::
+Pure Rust uses `image::RgbImage::from_fn` to iterate over every coordinate and evaluate the transformation per channel; `oxipix` provides `oxipix::imgproc::arith::convert_scale` as a vectorised equivalent.
 
 {{snippet}}
 
@@ -37,7 +33,7 @@ mid-grey by `((100 + c) / 100)²`, which is a different curve from `α`). Use th
 
 ## Result
 
-<LiveExample fn="contrast_brightness" label="image (pure Rust)" sample="coffee.png" params={[{name: "alpha", label: "α (contrast)", min: 0, max: 3, step: 0.1, value: 1.3}, {name: "beta", label: "β (brightness)", min: -100, max: 100, step: 1, value: 40}]} />
+<LiveExample fn="contrast_brightness" label="image (pure Rust)" alt={{fn: "contrast_brightness_oxipix", label: "oxipix"}} sample="coffee.png" params={[{name: "alpha", label: "α (contrast)", min: 0, max: 3, step: 0.1, value: 1.3}, {name: "beta", label: "β (brightness)", min: -100, max: 100, step: 1, value: 40}]} />
 
 Move the controls, or use your own image: the code above runs in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the code prints the numbers below, and a test asserts this exact text:
@@ -54,7 +50,7 @@ raising `α` and `β` together.
 
 | OpenCV 5.1 | Rust |
 |---|---|
-| `image.convertTo(dst, -1, α, β)` | `linear_transform(&image, α, β)` using `image::RgbImage::from_fn` (`oxipix::imgproc::arith::convert_scale`, not yet shown here, `OXI-88`) |
+| `image.convertTo(dst, -1, α, β)` | `linear_transform(&image, α, β)` using `image::RgbImage::from_fn` or `oxipix::imgproc::arith::convert_scale` |
 | `cv::saturate_cast<uchar>(α * p + β)` | `(alpha * f32::from(c) + beta).clamp(0.0, 255.0).round() as u8` |
 | `cv::imread` / `cv::imwrite` | `image::open` / `RgbImage::save` |
 | `cv::Mat` of 8-bit BGR | `image::RgbImage` (RGB order, not BGR) |

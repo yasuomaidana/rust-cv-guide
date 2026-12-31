@@ -59,7 +59,7 @@ pub fn collect(a: &Assets) -> Vec<BenchSpec<'_>> {
             "Contrast + brightness (a=1.3, b=40)",
             "600x400 RGB",
             30,
-            Some("OXI-88"),
+            None,
             op_closures!(basic_linear_transform::linear_transform(
                 &a.coffee, 1.3, 40.0
             ))

@@ -304,6 +304,14 @@ name = "oxipix_adding_images"
 path = "tests/oxipix_core/adding_images.rs"
 
 [[example]]
+name = "oxipix_basic_linear_transform"
+path = "examples/oxipix_core/basic_linear_transform.rs"
+
+[[test]]
+name = "oxipix_basic_linear_transform"
+path = "tests/oxipix_core/basic_linear_transform.rs"
+
+[[example]]
 name = "oxipix_erosion"
 path = "examples/oxipix_imgproc/erosion.rs"
 

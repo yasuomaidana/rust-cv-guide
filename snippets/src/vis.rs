@@ -68,13 +68,13 @@ pub fn false_color(t: f32) -> Rgb<u8> {
     ])
 }
 
-/// Renders a row-major `f32` score grid centred on `canvas_size` with a red crosshair at `peak`.
+/// Renders a row-major `f32` score grid centred on `canvas_size` with an optional red crosshair at `peak`.
 /// When `invert` is true (error metrics), smaller scores map to brighter colours.
 pub fn draw_score_heatmap(
     scores: &[f32],
     (sw, sh): (u32, u32),
     invert: bool,
-    peak: (u32, u32),
+    peak: Option<(u32, u32)>,
     (cw, ch): (u32, u32),
 ) -> RgbImage {
     let mut canvas = RgbImage::new(cw, ch);
@@ -95,19 +95,21 @@ pub fn draw_score_heatmap(
             canvas.put_pixel(ox + sx, oy + sy, false_color(weight));
         }
     }
-    let (px, py) = ((ox + peak.0) as f32, (oy + peak.1) as f32);
-    draw_line_mut(
-        &mut canvas,
-        (px - 6.0, py),
-        (px + 6.0, py),
-        Rgb([255, 40, 40]),
-    );
-    draw_line_mut(
-        &mut canvas,
-        (px, py - 6.0),
-        (px, py + 6.0),
-        Rgb([255, 40, 40]),
-    );
+    if let Some(peak) = peak {
+        let (px, py) = ((ox + peak.0) as f32, (oy + peak.1) as f32);
+        draw_line_mut(
+            &mut canvas,
+            (px - 6.0, py),
+            (px + 6.0, py),
+            Rgb([255, 40, 40]),
+        );
+        draw_line_mut(
+            &mut canvas,
+            (px, py - 6.0),
+            (px, py + 6.0),
+            Rgb([255, 40, 40]),
+        );
+    }
     canvas
 }
 
@@ -280,11 +282,11 @@ mod tests {
     #[test]
     fn score_heatmap_normalizes_and_inverts() {
         let scores = [0.0, 5.0, 10.0, 2.0];
-        let map = draw_score_heatmap(&scores, (2, 2), true, (0, 0), (20, 20));
+        let map = draw_score_heatmap(&scores, (2, 2), true, Some((0, 0)), (20, 20));
         assert_eq!(map.dimensions(), (20, 20));
         assert_eq!(map.get_pixel(9, 10).0, [255, 40, 40]);
 
-        let non_inv = draw_score_heatmap(&scores, (2, 2), false, (1, 1), (20, 20));
+        let non_inv = draw_score_heatmap(&scores, (2, 2), false, None, (20, 20));
         assert_eq!(non_inv.get_pixel(9, 9).0, false_color(0.0).0);
     }
 

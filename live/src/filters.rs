@@ -32,7 +32,7 @@ pub fn smooth(pixels: &[u8], width: u32, height: u32, kind: u32, amount: f32) ->
     })
 }
 
-/// Sobel x derivative (`kind` 0), y derivative (1) or gradient magnitude (anything else), as 8-bit grey.
+/// Sobel x derivative (`kind` 0), y derivative (1), Euclidean magnitude (2), or OpenCV 50/50 blend (anything else), as 8-bit grey.
 #[wasm_bindgen]
 pub fn sobel_gradient(px: &[u8], w: u32, h: u32, kind: u32) -> Vec<u8> {
     sobel_op(px, w, h, kind, sobel::OPS)
@@ -89,6 +89,7 @@ mod tests {
     #[case(0)]
     #[case(1)]
     #[case(2)]
+    #[case(3)]
     fn sobel_runs(#[case] kind: u32) {
         assert_picture(&sobel_gradient(&pixels(), SIDE, SIDE, kind));
     }

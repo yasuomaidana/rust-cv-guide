@@ -1,9 +1,7 @@
 //! The same live examples computed by `oxipix`, shown beside the `image` + `imageproc` result.
 
 use crate::{
-    BILATERAL_SIGMA_COLOR, gray, marked, match_readout, matched_pair, matched_shifted,
-    matched_turned, morph_op, outlined, rgb, rgba, shifted_pair, sobel_op, straightened,
-    turn_readout,
+    BILATERAL_SIGMA_COLOR, gray, marked, morph_op, outlined, rgb, rgba, sobel_op, straightened,
 };
 use cvg_snippets::common::{FeatureAlgorithm, draw_circles, draw_lines, hat, on_canvas};
 use image::GrayImage;
@@ -225,10 +223,15 @@ pub fn unwarp_oxipix(pixels: &[u8], width: u32, height: u32, shrink: f32) -> Vec
     straightened(pixels, width, height, shrink, homography::unwarp)
 }
 
-/// As `binarize`, using `oxipix::vectorize::otsu_threshold` for Otsu mode (kind 5).
+/// As `binarize`, using `oxipix::vectorize::otsu_threshold` for Otsu mode (kind 5) and
+/// `oxipix::imgproc::threshold::adaptive_threshold` for adaptive mean (kind 6).
 #[wasm_bindgen]
 pub fn binarize_oxipix(pixels: &[u8], width: u32, height: u32, kind: u32, level: u32) -> Vec<u8> {
     let grey = gray(pixels, width, height);
+    if kind == 6 {
+        let radius = (level / 8).clamp(1, 31);
+        return rgba(threshold::adaptive(&grey, radius));
+    }
     let chosen = (kind < 5).then_some(level.min(255) as u8);
     let mode = if kind < 5 {
         threshold::Mode::from_index(kind)
@@ -249,37 +252,21 @@ pub fn features_detect_oxipix(px: &[u8], w: u32, h: u32, algo: u32, t: u32, max:
     marked(px, w, h, algo, t, max, fast_or_orb)
 }
 
-/// As `match_features`, by `oxipix` (`fast`, `brief`, `match_nearest`).
-#[wasm_bindgen]
-pub fn match_features_oxipix(p: &[u8], w: u32, h: u32, dx: u32, dy: u32, d: u32) -> Vec<u8> {
-    matched_shifted(p, w, h, dx, dy, d, brief_match::match_two)
+fn select_matcher(algo: u32) -> (&'static str, cvg_snippets::vis::Matcher) {
+    match algo {
+        0 => ("oxipix FAST+BRIEF", brief_match::match_two),
+        _ => ("oxipix ORB", orb_match::match_two),
+    }
 }
 
-/// As `match_pair`, by `oxipix`.
-#[wasm_bindgen]
-pub fn match_pair_oxipix(a: &[u8], b: &[u8], w: u32, h: u32, d: u32) -> Vec<u8> {
-    matched_pair(a, b, w, h, d, brief_match::match_two)
-}
-
-/// As `match_features_readout`, by `oxipix`.
-#[wasm_bindgen]
-pub fn match_features_readout_oxipix(p: &[u8], w: u32, h: u32, dx: u32, dy: u32, d: u32) -> String {
-    let views = shifted_pair(p, w, h, dx, dy);
-    match_readout("oxipix FAST+BRIEF", views, d, brief_match::match_two)
-}
-
-/// As `match_turned`, by `oxipix` ORB (`orb_detect_and_compute`, `match_nearest`).
-#[wasm_bindgen]
-pub fn match_turned_oxipix(p: &[u8], w: u32, h: u32, degrees: f32, d: u32) -> Vec<u8> {
-    matched_turned(p, w, h, degrees, d, orb_match::match_two)
-}
-
-/// As `match_turned_readout`, by `oxipix` ORB.
-#[wasm_bindgen]
-pub fn match_turned_readout_oxipix(p: &[u8], w: u32, h: u32, degrees: f32, d: u32) -> String {
-    let grey = gray(p, w, h);
-    turn_readout("oxipix ORB", &grey, degrees, d, orb_match::match_two)
-}
+crate::feature_match_exports!(
+    select = select_matcher,
+    shifted = match_features_oxipix,
+    pair = match_pair_oxipix,
+    readout = match_features_readout_oxipix,
+    turned = match_turned_oxipix,
+    turned_readout = match_turned_readout_oxipix,
+);
 
 #[cfg(test)]
 mod tests {
@@ -300,6 +287,7 @@ mod tests {
     #[case(3, 100)]
     #[case(4, 100)]
     #[case(5, 0)]
+    #[case(6, 100)]
     fn binarize_oxipix_keeps_the_size(#[case] kind: u32, #[case] level: u32) {
         assert_picture(&binarize_oxipix(&pixels(), SIDE, SIDE, kind, level));
     }
@@ -347,22 +335,40 @@ mod tests {
     }
 
     #[rstest]
-    #[case(0)]
-    #[case(1)]
-    fn feature_alternatives_keep_the_size(#[case] algo: u32) {
+    #[case(0, "oxipix FAST+BRIEF")]
+    #[case(1, "oxipix ORB")]
+    fn feature_alternatives_keep_the_size(#[case] algo: u32, #[case] label: &str) {
         assert_picture(&features_detect_oxipix(&pixels(), SIDE, SIDE, algo, 20, 50));
-        assert_picture(&match_features_oxipix(&pixels(), SIDE, SIDE, 2, 2, 32));
-        assert_picture(&match_pair_oxipix(&pixels(), &pixels(), SIDE, SIDE, 32));
-        let readout = match_features_readout_oxipix(&pixels(), SIDE, SIDE, 2, 2, 32);
-        assert_eq!(readout, "oxipix FAST+BRIEF: no matches");
+        assert_picture(&match_features_oxipix(
+            &pixels(),
+            SIDE,
+            SIDE,
+            algo,
+            2,
+            2,
+            32,
+        ));
+        assert_picture(&match_pair_oxipix(
+            &pixels(),
+            &pixels(),
+            SIDE,
+            SIDE,
+            algo,
+            32,
+        ));
+        let readout = match_features_readout_oxipix(&pixels(), SIDE, SIDE, algo, 2, 2, 32);
+        assert_eq!(readout, format!("{label}: no matches"));
     }
 
-    #[test]
-    fn orb_runs_on_a_turned_view() {
+    #[rstest]
+    #[case(0, "oxipix FAST+BRIEF")]
+    #[case(1, "oxipix ORB")]
+    fn matcher_runs_on_a_turned_view(#[case] algo: u32, #[case] label: &str) {
         crate::testing::assert_turned(
             match_turned_oxipix,
             match_turned_readout_oxipix,
-            "oxipix ORB",
+            algo,
+            label,
         );
     }
 }

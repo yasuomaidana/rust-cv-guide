@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- [RUSTCVGUID-204] Pin `oxipix` to GitHub HEAD `af9ca68` across all manifests (enabling the new `fft` feature in `snippets`, `live`, and `comparisons/opencv`, including `wasm32-unknown-unknown`).
+- [RUSTCVGUID-205] Refresh preliminary benchmark results on `oxipix` HEAD `af9ca68` (indicative run, load `267.42`), adding the first `oxipix` `feature_detection_orb` timing and updating `catalog/perf_queue.yaml` and `docs/oximedia-to-oxipix.md`.
+- [RUSTCVGUID-206] Update `oxipix` contour and Hough line tests/docs for `OXI-212`/`OXI-219`, document `hough_lines_with`, extend `tutorial_threshold` with `adaptive_threshold` (`OXI-191`), and update `catalog/crates.yaml`.
+- [RUSTCVGUID-207] Add independent FAST+BRIEF / ORB pipeline selectors on `tutorial_feature_description` and `tutorial_feature_detection` with pure-Rust `oriented_fast` + rotated BRIEF and `LiveExample` `defaultSynced`.
+- [RUSTCVGUID-208] Add tested `oxipix_imgproc/template_matching` snippet (removing `OXI-92`) and interactive camera/video freeze-frame template tracking (`TemplateTrackExample`) to `tutorial_template_matching`.
 - [RUSTCVGUID-199] Camera and video input for the PSNR/SSIM tutorial's live view.
 - [RUSTCVGUID-197] Benchmarks re-measured with the `opencv` crate on every row; every row slower than OpenCV says why.
 - [RUSTCVGUID-196] Every tutorial has an `opencv` crate tab, with parity tests in `snippets-opencv` and a benchmark row each.

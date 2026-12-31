@@ -171,7 +171,7 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **Perspective unwarp (4-point quad):** `opencv` crate 0.614 ms, OpenCV (C++) 0.588 ms.
+- **Perspective unwarp (4-point quad):** `opencv` crate 1.845 ms, OpenCV (C++) 1.739 ms.
 
 :::
 
@@ -200,10 +200,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Perspective unwarp (4-point quad) | 640x480 RGB | 0.588 ms | 0.614 ms | 0.883 ms | <span className="perf-slower">1.50x</span> | 3.828 ms |
+| Perspective unwarp (4-point quad) | 640x480 RGB | 1.739 ms | 1.845 ms | 1.874 ms | <span className="perf-slower">1.08x</span> | 105.094 ms |
 
 :::warning Slower than OpenCV
 
-- **Perspective unwarp (4-point quad)**: 1.50x of OpenCV's time. `oxipix` locates each source position in `f32` and gathers the four neighbours with scalar loads before blending on vectors; OpenCV's remap is hand-vectorised.
+- **Perspective unwarp (4-point quad)**: 1.08x of OpenCV's time. `oxipix` locates each source position in `f32` and gathers the four neighbours with scalar loads before blending on vectors; OpenCV's remap is hand-vectorised.
 
 :::

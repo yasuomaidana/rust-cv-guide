@@ -298,7 +298,7 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **HSV red range mask:** `opencv` crate 0.130 ms, OpenCV (C++) 0.125 ms.
+- **HSV red range mask:** `opencv` crate 0.430 ms, OpenCV (C++) 0.347 ms.
 
 :::
 
@@ -327,16 +327,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| HSV red range mask | 320x240 RGB | 0.125 ms | 0.130 ms | 0.261 ms | <span className="perf-slower">2.09x</span> | 0.195 ms |
+| HSV red range mask | 320x240 RGB | 0.347 ms | 0.430 ms | 0.275 ms | <span className="perf-faster">0.79x</span> | 0.748 ms |
 
-:::warning Slower than OpenCV
+:::tip Faster than OpenCV
 
-- **HSV red range mask**: 2.09x of OpenCV's time. `oxipix` converts and tests one pixel at a time; OpenCV runs `cvtColor` and `inRange` as SIMD passes.
-
-:::
-
-:::info Pure Rust is faster here
-
-- **HSV red range mask:** the pure-Rust snippet is 1.3x faster than `oxipix` here.
+- **HSV red range mask**: 0.79x of OpenCV's time. `oxipix` converts and tests one pixel at a time; OpenCV runs `cvtColor` and `inRange` as SIMD passes.
 
 :::

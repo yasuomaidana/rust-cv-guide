@@ -20,6 +20,7 @@ mod filters;
 mod geom;
 mod morph;
 mod oxipix;
+mod template_track;
 
 /// How different two levels may be and still mix in the bilateral filter, for both implementations.
 const BILATERAL_SIGMA_COLOR: f32 = 30.0;
@@ -149,6 +150,86 @@ fn matched_shifted(
     rgba(draw_matches(&left, &right, &pairs, (width, height)))
 }
 
+/// Generates the five `#[wasm_bindgen]` feature-matching entry points for a backend's `select_matcher`.
+macro_rules! feature_match_exports {
+    (
+        select = $select:ident,
+        shifted = $shifted:ident,
+        pair = $pair:ident,
+        readout = $readout:ident,
+        turned = $turned:ident,
+        turned_readout = $turned_readout:ident,
+    ) => {
+        /// Descriptor matches against a copy cropped by `(dx, dy)` (`algo`: 0 = FAST+BRIEF, 1 = ORB).
+        #[wasm_bindgen]
+        pub fn $shifted(p: &[u8], w: u32, h: u32, algo: u32, dx: u32, dy: u32, d: u32) -> Vec<u8> {
+            let (_, matcher) = $select(algo);
+            crate::matched_shifted(p, w, h, dx, dy, d, matcher)
+        }
+
+        /// Descriptor matches between two separate images `a` and `b` (`algo`: 0 = FAST+BRIEF, 1 = ORB).
+        #[wasm_bindgen]
+        pub fn $pair(a: &[u8], b: &[u8], w: u32, h: u32, algo: u32, d: u32) -> Vec<u8> {
+            let (_, matcher) = $select(algo);
+            crate::matched_pair(a, b, w, h, d, matcher)
+        }
+
+        /// Text summary of matching on the shifted view (`algo`: 0 = FAST+BRIEF, 1 = ORB).
+        #[wasm_bindgen]
+        pub fn $readout(p: &[u8], w: u32, h: u32, algo: u32, dx: u32, dy: u32, d: u32) -> String {
+            crate::readout_shifted_by(p, w, h, dx, dy, d, $select(algo))
+        }
+
+        /// Matches against a copy turned by `degrees` (`algo`: 0 = FAST+BRIEF, 1 = ORB).
+        #[wasm_bindgen]
+        pub fn $turned(p: &[u8], w: u32, h: u32, algo: u32, degrees: f32, d: u32) -> Vec<u8> {
+            let (_, matcher) = $select(algo);
+            crate::matched_turned(p, w, h, degrees, d, matcher)
+        }
+
+        /// Text summary of matching on the turned view (`algo`: 0 = FAST+BRIEF, 1 = ORB).
+        #[wasm_bindgen]
+        pub fn $turned_readout(
+            p: &[u8],
+            w: u32,
+            h: u32,
+            algo: u32,
+            degrees: f32,
+            d: u32,
+        ) -> String {
+            crate::readout_turned_by(p, w, h, degrees, d, $select(algo))
+        }
+    };
+}
+pub(crate) use feature_match_exports;
+
+type NamedMatcher = (&'static str, Matcher);
+
+/// One line on the consensus shift of `chosen` on a shifted copy of `pixels`.
+fn readout_shifted_by(
+    p: &[u8],
+    w: u32,
+    h: u32,
+    dx: u32,
+    dy: u32,
+    d: u32,
+    (label, matcher): NamedMatcher,
+) -> String {
+    match_readout(label, shifted_pair(p, w, h, dx, dy), d, matcher)
+}
+
+/// One line on how many matches of `chosen` land where turning `pixels` by `degrees` puts them.
+fn readout_turned_by(
+    p: &[u8],
+    w: u32,
+    h: u32,
+    degrees: f32,
+    d: u32,
+    (label, matcher): NamedMatcher,
+) -> String {
+    turn_readout(label, &gray(p, w, h), degrees, d, matcher)
+}
+
 /// One line on the shift most matches agree on, prefixed by `label`.
 fn match_readout(
     label: &str,
@@ -229,14 +310,13 @@ mod testing {
         assert!(output.as_chunks::<4>().0.iter().all(|p| p[3] == 255));
     }
 
+    type TurnedPicture = fn(&[u8], u32, u32, u32, f32, u32) -> Vec<u8>;
+    type TurnedReadout = fn(&[u8], u32, u32, u32, f32, u32) -> String;
+
     /// A turned-view export and its readout run on the flat test picture, where nothing matches.
-    pub fn assert_turned(
-        picture: fn(&[u8], u32, u32, f32, u32) -> Vec<u8>,
-        readout: fn(&[u8], u32, u32, f32, u32) -> String,
-        label: &str,
-    ) {
-        assert_picture(&picture(&pixels(), SIDE, SIDE, 30.0, 32));
-        let text = readout(&pixels(), SIDE, SIDE, 30.0, 32);
+    pub fn assert_turned(picture: TurnedPicture, readout: TurnedReadout, algo: u32, label: &str) {
+        assert_picture(&picture(&pixels(), SIDE, SIDE, algo, 30.0, 32));
+        let text = readout(&pixels(), SIDE, SIDE, algo, 30.0, 32);
         assert_eq!(
             text,
             format!("{label}: 0/0 matches where the turn puts them")

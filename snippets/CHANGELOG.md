@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [RUSTCVGUID-204] Pin `oxipix` to GitHub HEAD `af9ca68` with `fft` enabled.
+- [RUSTCVGUID-206] Add `adaptive_threshold` to `imgproc_color/threshold`, `oxipix_imgproc/threshold`, and `opencv_color/threshold`; update `oxipix_contours` (`OXI-212` strict parity) and `oxipix_hough_lines` (`OXI-219`) test expectations.
+- [RUSTCVGUID-207] Add rotated BRIEF (`brief::rotated_bits`, `brief::hamming`) and `match_two_orb` in `features/brief_match`.
+- [RUSTCVGUID-208] Add `oxipix_imgproc/template_matching` example and parity tests.
 - Shared helpers: `common::gradient`, `common::fnv1a`, `common::sample`, `common::describe`.
 - Examples expose parameterised functions that the `live/` crate runs in the browser; output pictures are no longer committed.
 - [RUSTCVGUID-184] `brief` module: shared BRIEF sampling and FAST non-max suppression; imageproc canny snippet no longer blurs twice; Hough snippets take a suppression radius.

@@ -9,27 +9,27 @@ OpenCV runs on all the threads it finds by default, while the algorithm tables o
 
 | Operation | Picture | OpenCV, 1 thread | OpenCV, all threads | imageproc | oxipix, 1 thread | oxipix, all threads | Best 1-thread Rust vs OpenCV 1 thread | Best Rust vs OpenCV all threads |
 |---|---|---|---|---|---|---|---|---|
-| Gaussian blur (sigma=1.1, RGB) | small (640x480) | 0.43 ms | 0.17 ms (2.6x faster) | 3.93 ms | 0.59 ms | 0.24 ms | 1.4x | 1.5x |
-| Gaussian blur (sigma=1.1, RGB) | medium (1920x1080) | 2.90 ms | 0.83 ms (3.5x faster) | 26.56 ms | 4.09 ms | 1.01 ms | 1.4x | 1.2x |
-| Gaussian blur (sigma=1.1, RGB) | big (3840x2160) | 11.58 ms | 3.08 ms (3.8x faster) | 106.71 ms | 16.62 ms | 3.96 ms | 1.4x | 1.3x |
-| Sobel x (grey) | small (640x480) | 0.09 ms | 0.09 ms (1.0x faster) | 1.93 ms | 0.06 ms | 0.06 ms | 0.7x | 0.7x |
-| Sobel x (grey) | medium (1920x1080) | 0.54 ms | 0.38 ms (1.4x faster) | 13.06 ms | 0.37 ms | 0.37 ms | 0.7x | 1.0x |
-| Sobel x (grey) | big (3840x2160) | 2.24 ms | 1.58 ms (1.4x faster) | 52.12 ms | 2.10 ms | 2.06 ms | 0.9x | 1.3x |
-| Canny 50/150 (grey) | small (640x480) | 1.29 ms | 0.45 ms (2.9x faster) | 10.61 ms | 1.01 ms | 1.00 ms | 0.8x | 2.2x |
-| Canny 50/150 (grey) | medium (1920x1080) | 6.71 ms | 1.72 ms (3.9x faster) | 68.37 ms | 5.98 ms | 5.17 ms | 0.9x | 3.0x |
-| Canny 50/150 (grey) | big (3840x2160) | 18.49 ms | 5.02 ms (3.7x faster) | 258.86 ms | 20.73 ms | 16.76 ms | 1.1x | 3.3x |
-| Median 5x5 (RGB) | small (640x480) | 0.93 ms | 0.20 ms (4.6x faster) | 40.23 ms | 7.18 ms | 2.44 ms | 7.8x | 12.2x |
-| Median 5x5 (RGB) | medium (1920x1080) | 5.64 ms | 1.10 ms (5.1x faster) | 310.87 ms | 48.28 ms | 14.75 ms | 8.6x | 13.4x |
-| Median 5x5 (RGB) | big (3840x2160) | 21.69 ms | 4.35 ms (5.0x faster) | 1178.66 ms | 196.01 ms | 63.38 ms | 9.0x | 14.6x |
-| Erode 5x5 (grey) | small (640x480) | 0.03 ms | 0.03 ms (1.0x faster) | 0.17 ms | 0.07 ms | 0.08 ms | 3.0x | 2.9x |
-| Erode 5x5 (grey) | medium (1920x1080) | 0.17 ms | 0.17 ms (1.0x faster) | 0.96 ms | 0.46 ms | 0.46 ms | 2.8x | 2.7x |
-| Erode 5x5 (grey) | big (3840x2160) | 0.66 ms | 0.66 ms (1.0x faster) | 3.83 ms | 2.08 ms | 2.07 ms | 3.2x | 3.2x |
-| Bilateral r=2 (RGB) | small (640x480) | 1.82 ms | 0.67 ms (2.7x faster) | 18.68 ms | 6.76 ms | 1.46 ms | 3.7x | 2.2x |
-| Bilateral r=2 (RGB) | medium (1920x1080) | 12.38 ms | 2.68 ms (4.6x faster) | 126.03 ms | 45.74 ms | 10.21 ms | 3.7x | 3.8x |
-| Bilateral r=2 (RGB) | big (3840x2160) | 50.04 ms | 10.74 ms (4.7x faster) | 505.30 ms | 200.93 ms | 40.12 ms | 4.0x | 3.7x |
-| Rotate 30 deg, scale 0.6 (RGB) | small (640x480) | 0.31 ms | 0.07 ms (4.1x faster) | 2.96 ms | 0.74 ms | 0.23 ms | 2.4x | 3.1x |
-| Rotate 30 deg, scale 0.6 (RGB) | medium (1920x1080) | 2.01 ms | 0.45 ms (4.5x faster) | 20.05 ms | 5.04 ms | 1.14 ms | 2.5x | 2.6x |
-| Rotate 30 deg, scale 0.6 (RGB) | big (3840x2160) | 8.82 ms | 2.02 ms (4.4x faster) | 83.14 ms | 20.83 ms | 4.74 ms | 2.4x | 2.3x |
-| pyrDown (RGB) | small (640x480) | 0.07 ms | 0.03 ms (2.4x faster) | 3.13 ms | 0.06 ms | 0.06 ms | 0.8x | 1.8x |
-| pyrDown (RGB) | medium (1920x1080) | 0.49 ms | 0.13 ms (3.9x faster) | 21.64 ms | 0.34 ms | 0.11 ms | 0.7x | 0.9x |
-| pyrDown (RGB) | big (3840x2160) | 2.26 ms | 0.50 ms (4.5x faster) | 84.96 ms | 1.57 ms | 0.44 ms | 0.7x | 0.9x |
+| Gaussian blur (sigma=1.1, RGB) | small (640x480) | 1.93 ms | 1.27 ms (1.5x faster) | 15.64 ms | 0.72 ms | 0.74 ms | 0.4x | 0.6x |
+| Gaussian blur (sigma=1.1, RGB) | medium (1920x1080) | 71.45 ms | 9.57 ms (7.5x faster) | 355.58 ms | 7.42 ms | 7.91 ms | 0.1x | 0.8x |
+| Gaussian blur (sigma=1.1, RGB) | big (3840x2160) | 150.96 ms | 22.82 ms (6.6x faster) | 638.18 ms | 19.27 ms | 9.98 ms | 0.1x | 0.4x |
+| Sobel x (grey) | small (640x480) | 0.29 ms | 0.28 ms (1.0x faster) | 6.01 ms | 0.08 ms | 0.08 ms | 0.3x | 0.3x |
+| Sobel x (grey) | medium (1920x1080) | 4.99 ms | 14.18 ms (0.4x faster) | 173.02 ms | 0.53 ms | 0.56 ms | 0.1x | 0.0x |
+| Sobel x (grey) | big (3840x2160) | 7.89 ms | 25.72 ms (0.3x faster) | 280.11 ms | 3.08 ms | 2.78 ms | 0.4x | 0.1x |
+| Canny 50/150 (grey) | small (640x480) | 11.26 ms | 5.69 ms (2.0x faster) | 33.08 ms | 1.58 ms | 1.67 ms | 0.1x | 0.3x |
+| Canny 50/150 (grey) | medium (1920x1080) | 157.73 ms | 29.97 ms (5.3x faster) | 704.25 ms | 26.81 ms | 3.70 ms | 0.2x | 0.1x |
+| Canny 50/150 (grey) | big (3840x2160) | 161.94 ms | 60.57 ms (2.7x faster) | 1135.36 ms | 29.97 ms | 39.07 ms | 0.2x | 0.5x |
+| Median 5x5 (RGB) | small (640x480) | 2.94 ms | 3.29 ms (0.9x faster) | 160.66 ms | 1.06 ms | 0.55 ms | 0.4x | 0.2x |
+| Median 5x5 (RGB) | medium (1920x1080) | 94.39 ms | 25.35 ms (3.7x faster) | 1954.69 ms | 6.68 ms | 3.76 ms | 0.1x | 0.1x |
+| Median 5x5 (RGB) | big (3840x2160) | 273.29 ms | 35.95 ms (7.6x faster) | 6360.34 ms | 31.21 ms | 15.35 ms | 0.1x | 0.4x |
+| Erode 5x5 (grey) | small (640x480) | 0.08 ms | 0.08 ms (1.0x faster) | 0.55 ms | 0.06 ms | 0.07 ms | 0.8x | 0.8x |
+| Erode 5x5 (grey) | medium (1920x1080) | 0.47 ms | 0.48 ms (1.0x faster) | 5.18 ms | 0.40 ms | 0.64 ms | 0.9x | 0.8x |
+| Erode 5x5 (grey) | big (3840x2160) | 1.88 ms | 2.35 ms (0.8x faster) | 13.88 ms | 1.99 ms | 1.47 ms | 1.1x | 0.6x |
+| Bilateral r=2 (RGB) | small (640x480) | 16.48 ms | 17.43 ms (0.9x faster) | 92.53 ms | 5.70 ms | 6.21 ms | 0.3x | 0.3x |
+| Bilateral r=2 (RGB) | medium (1920x1080) | 148.76 ms | 20.79 ms (7.2x faster) | 2117.14 ms | 157.92 ms | 45.75 ms | 1.1x | 2.2x |
+| Bilateral r=2 (RGB) | big (3840x2160) | 1178.34 ms | 183.69 ms (6.4x faster) | 4943.52 ms | 167.44 ms | 82.75 ms | 0.1x | 0.5x |
+| Rotate 30 deg, scale 0.6 (RGB) | small (640x480) | 0.87 ms | 1.07 ms (0.8x faster) | 10.67 ms | 0.58 ms | 0.80 ms | 0.7x | 0.5x |
+| Rotate 30 deg, scale 0.6 (RGB) | medium (1920x1080) | 11.76 ms | 2.93 ms (4.0x faster) | 449.09 ms | 3.40 ms | 5.23 ms | 0.3x | 1.2x |
+| Rotate 30 deg, scale 0.6 (RGB) | big (3840x2160) | 74.56 ms | 23.29 ms (3.2x faster) | 684.43 ms | 37.91 ms | 11.49 ms | 0.5x | 0.5x |
+| pyrDown (RGB) | small (640x480) | 0.20 ms | 0.29 ms (0.7x faster) | 11.99 ms | 0.14 ms | 0.15 ms | 0.7x | 0.5x |
+| pyrDown (RGB) | medium (1920x1080) | 2.01 ms | 0.80 ms (2.5x faster) | 151.38 ms | 1.23 ms | 1.20 ms | 0.6x | 1.5x |
+| pyrDown (RGB) | big (3840x2160) | 6.16 ms | 6.42 ms (1.0x faster) | 504.16 ms | 6.76 ms | 18.01 ms | 1.1x | 1.1x |

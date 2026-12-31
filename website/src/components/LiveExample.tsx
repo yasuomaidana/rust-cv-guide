@@ -2,9 +2,10 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
-import {pixelsOf} from './pixels';
+import {loadImage, picture, show} from './pixels';
 import {InputFigure, RegionSpec, useRegion, withRegion} from './RegionOverlay';
 import {SourceBar, useVideoSource} from './VideoSource';
+import {loadWasm, type Wasm} from './wasm';
 import styles from './LiveExample.module.css';
 
 /** A control above the pictures. With `options` it is a drop-down whose value is the option's index. */
@@ -35,6 +36,8 @@ type Props = {
   params?: Param[];
   /** Optional independent controls for `alt.fn`; when omitted, `params` drives both. */
   altParams?: Param[];
+  /** Initial state of the parameter sync toggle when `altParams` is provided. */
+  defaultSynced?: boolean;
   /** Optional interactive rectangular region selector overlaid on the Input image, appended as (x, y, width, height). */
   selectableRegion?: RegionSpec;
   /** Caption of the output of `fn`; defaults to "Output". */
@@ -48,39 +51,6 @@ type Props = {
   /** Offers a video file or the camera as the input, run frame by frame; the still picture stays the default. */
   video?: boolean;
 };
-
-type Wasm = Record<string, (...args: unknown[]) => Uint8Array & string>;
-let wasmLoading: Promise<Wasm> | undefined;
-
-/** `version` changes with every build, so a rebuilt bundle is never served from the browser cache. */
-function loadWasm(base: string, version: string): Promise<Wasm> {
-  wasmLoading ??= import(/* webpackIgnore: true */ `${base}wasm/cvg_live.js?v=${version}`).then(async (module) => {
-    // The glue resolves the .wasm without our query, so it is given explicitly.
-    await module.default({module_or_path: `${base}wasm/cvg_live_bg.wasm?v=${version}`});
-    return module as Wasm;
-  });
-  return wasmLoading;
-}
-
-/** The pixels of a loaded picture, scaled like every input (or to the given size). */
-const picture = (image: HTMLImageElement, size?: {width: number; height: number}) =>
-  pixelsOf(image, {width: image.naturalWidth, height: image.naturalHeight}, size);
-
-function loadImage(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error(`cannot load ${url}`));
-    image.src = url;
-  });
-}
-
-function show(canvas: HTMLCanvasElement | null, data: ImageData) {
-  if (!canvas) return;
-  canvas.width = data.width;
-  canvas.height = data.height;
-  canvas.getContext('2d')!.putImageData(data, 0, 0);
-}
 
 type Pictures = {first: ImageData; other?: ImageData};
 
@@ -429,6 +399,7 @@ function Live({
   second,
   params = [],
   altParams,
+  defaultSynced,
   selectableRegion,
   label = 'Output',
   alt,
@@ -441,7 +412,12 @@ function Live({
   const [activeSample, setActiveSample] = useState(sample);
   const [values, setValues] = useState(params.map((p) => p.value));
   const [altValues, setAltValues] = useState((altParams ?? params).map((p) => p.value));
-  const [synced, setSynced] = useState(Boolean(altParams && params.length === altParams.length));
+  const sameDefaults = Boolean(
+    altParams &&
+      params.length === altParams.length &&
+      params.every((p, i) => p.value === altParams[i].value),
+  );
+  const [synced, setSynced] = useState(defaultSynced ?? sameDefaults);
   const {pictures, setPictures, error, reload} = useSamples(base, activeSample, second);
   const showFrame = useCallback((first: ImageData) => setPictures({first}), [setPictures]);
   const video = useVideoSource(showFrame);

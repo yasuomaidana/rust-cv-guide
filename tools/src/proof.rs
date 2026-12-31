@@ -68,11 +68,23 @@ fn example_problems(id: &str, name: &str, sources: &Sources) -> Vec<String> {
     untested.into_iter().chain(not_live).collect()
 }
 
+fn is_exported(live: &str, name: &str) -> bool {
+    let direct = format!("pub fn {name}(");
+    if live.contains(&direct) {
+        return true;
+    }
+    let field = format!("= {name},");
+    live.split("feature_match_exports!(")
+        .skip(1)
+        .filter_map(|block| block.split(");").next())
+        .any(|block| block.contains(&field))
+}
+
 fn page_problems(id: &str, body: &str, main: Option<&str>, sources: &Sources) -> Vec<String> {
     let exports = live_functions(body);
     let mut out: Vec<String> = exports
         .iter()
-        .filter(|f| !sources.live.contains(&format!("pub fn {f}(")))
+        .filter(|f| !is_exported(&sources.live, f))
         .map(|f| {
             format!("tutorial {id} page runs live function {f}, which cvg-live does not export")
         })
@@ -249,5 +261,21 @@ mod tests {
             .insert("core/lonely".into(), "fn main() {}".into());
         let found = check(full_entry(Status::Covered), &s);
         assert!(found.contains(&"example core/lonely is named by no coverage entry".to_string()));
+    }
+
+    #[rstest]
+    #[case("pub fn blend() {}", "blend", true)]
+    #[case(
+        "feature_match_exports!(\n    shifted = match_features,\n);",
+        "match_features",
+        true
+    )]
+    #[case("let x = match_features;", "match_features", false)]
+    fn recognizes_direct_and_macro_live_exports(
+        #[case] live: &str,
+        #[case] name: &str,
+        #[case] expected: bool,
+    ) {
+        assert_eq!(is_exported(live, name), expected);
     }
 }

@@ -3,6 +3,7 @@
 
 use cvg_snippets::common::{Figure, describe, threshold_figures};
 use image::{GrayImage, Luma};
+use oxipix::imgproc::threshold::adaptive_threshold;
 use oxipix::vectorize::otsu_threshold;
 
 /// Threshold mode matching OpenCV's five basic types (`0..=4`).
@@ -69,6 +70,11 @@ pub fn binarize(input: &GrayImage, level: Option<u8>, mode: Mode) -> GrayImage {
     GrayImage::from_fn(input.width(), input.height(), |x, y| {
         Luma([apply_mode(input.get_pixel(x, y).0[0], t, mode)])
     })
+}
+
+/// `cv::adaptiveThreshold` (`ADAPTIVE_THRESH_MEAN_C`, `THRESH_BINARY`, `blockSize = 2 * radius + 1`, `C = 0.0`).
+pub fn adaptive(input: &GrayImage, radius: u32) -> GrayImage {
+    adaptive_threshold(input, radius, 0.0)
 }
 
 /// The coins, split at a fixed level and at `oxipix`'s Otsu level, plus `ToZero`.

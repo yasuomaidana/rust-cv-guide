@@ -18,7 +18,7 @@ lines. A threshold on the number of votes decides which peaks count, and a neigh
 
 1. `canny(input, 50.0, 150.0)` gives the edges, from `imageproc` in one version and from `oxipix` in the other.
 2. `imageproc::hough::detect_lines` takes the edge image and `LineDetectionOptions`: the votes needed and a suppression radius (`8`, a `17×17` block), keeping only strict local maxima. Its angles are whole degrees `0°..=179°`.
-3. `oxipix::imgproc::hough::hough_lines(&edges, votes)` follows `cv::HoughLines`: one pixel and one degree of resolution, keeping the cells with more than `votes` votes that are local maxima of their four neighbours, strongest first.
+3. `oxipix::imgproc::hough::hough_lines(&edges, votes)` follows `cv::HoughLines`: one pixel and one degree of resolution, keeping the cells with more than `votes` votes that are local maxima of their four neighbours, strongest first. For custom distance/angle steps or angle bounds, `oxipix::imgproc::hough::hough_lines_with(&edges, &LineParams { rho, theta, min_theta, max_theta, threshold })` accepts the full `cv::HoughLines` parameters.
 4. The suppression is much narrower than `imageproc`'s `17×17` block and the edge maps differ, so the counts differ: near-duplicates of a strong line can survive in `oxipix` (as they do in OpenCV).
 5. Tests check that both find a synthetic vertical edge at `(ρ = 50, θ = 0)`, that at vote thresholds `100`, `150` and `200` at least 60 % of the `imageproc` lines have an `oxipix` line within 10 pixels and 10 degrees, and that `oxipix` returns no line at `θ = π`.
 
@@ -28,7 +28,7 @@ lines. A threshold on the number of votes decides which peaks count, and a neigh
 
 Move the control, switch samples, or use your own image: the code above runs in your browser as WebAssembly. For the sample photo and the
 settings this page starts with, the `imageproc` code prints the number below, and a test asserts this exact text
-(`oxipix` finds 21 lines):
+(`oxipix` finds 22 lines):
 
 ```text
 lines = 13
@@ -40,4 +40,5 @@ lines = 13
 |---|---|
 | `cv::Canny(src, edges, 50, 150)` | `imageproc::edges::canny`, or `oxipix::imgproc::canny::canny` |
 | `cv::HoughLines(edges, lines, 1, CV_PI/180, votes)` | `imageproc::hough::detect_lines`, or `oxipix::imgproc::hough::hough_lines` |
+| `cv::HoughLines(edges, lines, rho, theta, votes, 0, 0, min_theta, max_theta)` | `oxipix::imgproc::hough::hough_lines_with(&edges, &LineParams { rho, theta, min_theta, max_theta, threshold })` |
 | `cv::line` over the polar lines | `common::draw_lines`, a few lines |

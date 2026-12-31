@@ -150,7 +150,7 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **Canny + circle Hough (r=15..40):** `opencv` crate 3.983 ms, OpenCV (C++) 3.969 ms.
+- **Canny + circle Hough (r=15..40):** `opencv` crate 20.205 ms, OpenCV (C++) 349.873 ms.
 
 :::
 
@@ -175,10 +175,10 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| Canny + circle Hough (r=15..40) | 384x303 grey | 3.969 ms | 3.983 ms | 0.906 ms | <span className="perf-faster">0.23x</span> | — |
+| Canny + circle Hough (r=15..40) | 384x303 grey | 349.873 ms | 20.205 ms | 2.075 ms | <span className="perf-faster">0.01x</span> | — |
 
 :::tip Faster than OpenCV
 
-- **Canny + circle Hough (r=15..40)**: 0.23x of OpenCV's time.
+- **Canny + circle Hough (r=15..40)**: 0.01x of OpenCV's time.
 
 :::

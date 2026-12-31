@@ -311,8 +311,8 @@ The live view runs the Rust code as WebAssembly. The `opencv` crate links a nati
 
 Measured natively (see [Performance comparison](#performance-comparison)):
 
-- **PSNR:** `opencv` crate 0.026 ms, OpenCV (C++) 0.013 ms.
-- **SSIM (11x11 Gaussian):** `opencv` crate 3.238 ms, OpenCV (C++) 3.075 ms.
+- **PSNR:** `opencv` crate 0.073 ms, OpenCV (C++) 0.031 ms.
+- **SSIM (11x11 Gaussian):** `opencv` crate 106.839 ms, OpenCV (C++) 51.816 ms.
 
 :::
 
@@ -341,12 +341,12 @@ OpenCV is the reference. The ratio is green when `oxipix` is at least 5% faster 
 
 | Operation | Input | OpenCV (C++) | `opencv` crate | oxipix | oxipix / OpenCV | Pure Rust |
 |---|---|---|---|---|---|---|
-| PSNR | 640x480 grey | 0.013 ms | 0.026 ms | 0.018 ms | <span className="perf-slower">1.38x</span> | 0.389 ms |
-| SSIM (11x11 Gaussian) | 640x480 grey | 3.075 ms | 3.238 ms | 5.813 ms | <span className="perf-slower">1.89x</span> | 5.889 ms |
+| PSNR | 640x480 grey | 0.031 ms | 0.073 ms | 0.044 ms | <span className="perf-slower">1.42x</span> | 1.173 ms |
+| SSIM (11x11 Gaussian) | 640x480 grey | 51.816 ms | 106.839 ms | 63.103 ms | <span className="perf-slower">1.22x</span> | 163.792 ms |
 
 :::warning Slower than OpenCV
 
-- **PSNR**: 1.38x of OpenCV's time. `oxipix` sums the squared differences in a plain block loop left to the auto-vectoriser; `cv::PSNR` is hand-written SIMD. Both calls take under 0.02 ms here.
-- **SSIM (11x11 Gaussian)**: 1.89x of OpenCV's time. `oxipix` blurs five `f32` planes tap by tap and then computes the map one window at a time in `f64`; OpenCV's blurs and element-wise operations are vectorised in `f32`.
+- **PSNR**: 1.42x of OpenCV's time. `oxipix` sums the squared differences in a plain block loop left to the auto-vectoriser; `cv::PSNR` is hand-written SIMD. Both calls take under 0.02 ms here.
+- **SSIM (11x11 Gaussian)**: 1.22x of OpenCV's time. `oxipix` blurs five `f32` planes tap by tap and then computes the map one window at a time in `f64`; OpenCV's blurs and element-wise operations are vectorised in `f32`.
 
 :::

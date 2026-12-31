@@ -34,7 +34,7 @@ A binary descriptor turns a patch around each keypoint into 256 bits by comparin
 
 Both sides support both pipelines and can be switched independently or synced: `image + imageproc` offers FAST-9 + BRIEF and single-scale `oriented_fast` + rotated BRIEF, while `oxipix` offers FAST-9 + BRIEF and full multi-scale `cv::ORB`.
 
-<LiveExample fn="match_features" label="image + imageproc" alt={{fn: "match_features_oxipix", label: "oxipix"}} readout={{fn: "match_features_readout", label: "image + imageproc summary"}} altReadout={{fn: "match_features_readout_oxipix", label: "oxipix summary"}} sample="building.jpg" samples={[{file: "building.jpg", label: "Building"}, {file: "astronaut.png", label: "Astronaut"}, {file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coffee.png", label: "Coffee"}, {file: "coins.png", label: "Coins"}, {file: "invoice.png", label: "Invoice"}]} defaultSynced={false} params={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "ORB (oriented FAST + rotated BRIEF)"], value: 0}, {name: "dx", label: "Shift X (pixels)", min: 0, max: 40, step: 1, value: 12}, {name: "dy", label: "Shift Y (pixels)", min: 0, max: 40, step: 1, value: 7}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} altParams={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "ORB"], value: 0}, {name: "dx", label: "Shift X (pixels)", min: 0, max: 40, step: 1, value: 12}, {name: "dy", label: "Shift Y (pixels)", min: 0, max: 40, step: 1, value: 7}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} />
+<LiveExample fn="match_features" label="image + imageproc" alt={{fn: "match_features_oxipix", label: "oxipix"}} readout={{fn: "match_features_readout", label: "image + imageproc summary"}} altReadout={{fn: "match_features_readout_oxipix", label: "oxipix summary"}} sample="building.jpg" samples={[{file: "building.jpg", label: "Building"}, {file: "astronaut.png", label: "Astronaut"}, {file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coffee.png", label: "Coffee"}, {file: "coins.png", label: "Coins"}, {file: "invoice.png", label: "Invoice"}]} defaultSynced={false} params={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "Oriented FAST + rotated BRIEF (single-scale)"], value: 0}, {name: "dx", label: "Shift X (pixels)", min: 0, max: 40, step: 1, value: 12}, {name: "dy", label: "Shift Y (pixels)", min: 0, max: 40, step: 1, value: 7}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} altParams={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "ORB (8-level cv::ORB)"], value: 0}, {name: "dx", label: "Shift X (pixels)", min: 0, max: 40, step: 1, value: 12}, {name: "dy", label: "Shift Y (pixels)", min: 0, max: 40, step: 1, value: 7}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} />
 
 For the four sample images and default settings (`threshold = 20`, `max = 250`, `max_dist = 32`, shift `(12, 7)`), the code prints the numbers below, and a test asserts this exact text:
 
@@ -51,16 +51,16 @@ The `oxipix` version keeps a slightly different set of corners (OpenCV's FAST re
 building: shift=(12, 7) inliers=220/221
 astronaut: shift=(12, 7) inliers=248/248
 chelsea: shift=(12, 7) inliers=234/234
-coins: shift=(12, 7) inliers=240/245
+coins: shift=(12, 7) inliers=241/245
 ```
 
-The `oxipix` ORB version matches every view too, with fewer inliers within the 2-pixel tolerance: keypoints of the smaller pyramid levels sit on a coarser grid (up to 3.6 px per step on the 8th level). Against copies turned by 30 degrees, it keeps most matches where the turn puts them (within 4 pixels):
+The `oxipix` ORB version uses a 4-pixel shift tolerance (matching `TURN_TOLERANCE` for rotated views) because keypoints on the smaller pyramid levels sit on a coarser grid (up to 3.58 px per step on octave 7). It recovers the `(12, 7)` shift cleanly across all four scenes — with every match inside tolerance on `astronaut`, `chelsea`, and `coins` — and against copies turned by 30 degrees it keeps most matches where the turn puts them (within 4 pixels):
 
 ```text
-building: shift=(12, 7) inliers=132/210
-astronaut: shift=(12, 7) inliers=142/211
-chelsea: shift=(12, 7) inliers=133/190
-coins: shift=(12, 7) inliers=105/190
+building: shift=(12, 7) inliers=193/210
+astronaut: shift=(12, 7) inliers=211/211
+chelsea: shift=(12, 7) inliers=190/190
+coins: shift=(12, 7) inliers=190/190
 building: turned 30 degrees, correct=106/140
 astronaut: turned 30 degrees, correct=122/132
 chelsea: turned 30 degrees, correct=102/103
@@ -69,15 +69,15 @@ coins: turned 30 degrees, correct=112/117
 
 ### Turned view: FAST + BRIEF against ORB
 
-<LiveExample fn="match_turned" label="image + imageproc" alt={{fn: "match_turned_oxipix", label: "oxipix"}} readout={{fn: "match_turned_readout", label: "image + imageproc summary"}} altReadout={{fn: "match_turned_readout_oxipix", label: "oxipix summary"}} sample="chelsea.png" samples={[{file: "building.jpg", label: "Building"}, {file: "astronaut.png", label: "Astronaut"}, {file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coins.png", label: "Coins"}]} defaultSynced={false} params={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "ORB (oriented FAST + rotated BRIEF)"], value: 0}, {name: "degrees", label: "Turn (degrees)", min: 0, max: 180, step: 5, value: 30}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} altParams={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "ORB"], value: 1}, {name: "degrees", label: "Turn (degrees)", min: 0, max: 180, step: 5, value: 30}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} />
+<LiveExample fn="match_turned" label="image + imageproc" alt={{fn: "match_turned_oxipix", label: "oxipix"}} readout={{fn: "match_turned_readout", label: "image + imageproc summary"}} altReadout={{fn: "match_turned_readout_oxipix", label: "oxipix summary"}} sample="chelsea.png" samples={[{file: "building.jpg", label: "Building"}, {file: "astronaut.png", label: "Astronaut"}, {file: "chelsea.png", label: "Cat (chelsea)"}, {file: "coins.png", label: "Coins"}]} defaultSynced={false} params={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "Oriented FAST + rotated BRIEF (single-scale)"], value: 0}, {name: "degrees", label: "Turn (degrees)", min: 0, max: 180, step: 5, value: 30}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} altParams={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "ORB (8-level cv::ORB)"], value: 1}, {name: "degrees", label: "Turn (degrees)", min: 0, max: 180, step: 5, value: 30}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} />
 
 The second picture is the first turned about its centre. A green line joins two points where the turn sends the first one (within 4 pixels), a red line is a wrong match. It starts with `image + imageproc` on FAST + BRIEF and `oxipix` on ORB, and you can switch either side independently (or tick **Sync parameters** to move them together). FAST + BRIEF still matches at 10 degrees but has no correct match left from 30 degrees on; ORB keeps most of its matches at every angle.
 
 ### Planar scene with rotation and scale (`box.png` in `box_in_scene.png`)
 
-<LiveExample fn="match_pair" label="image + imageproc" alt={{fn: "match_pair_oxipix", label: "oxipix"}} sample="box.png" second="box_in_scene.png" defaultSynced={false} params={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "ORB (oriented FAST + rotated BRIEF)"], value: 0}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} altParams={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "ORB"], value: 0}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} />
+<LiveExample fn="match_pair" label="image + imageproc" alt={{fn: "match_pair_oxipix", label: "oxipix"}} sample="box.png" second="box_in_scene.png" defaultSynced={false} params={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "Oriented FAST + rotated BRIEF (single-scale)"], value: 0}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} altParams={[{name: "algo", label: "Pipeline", options: ["FAST + BRIEF", "ORB (8-level cv::ORB)"], value: 0}, {name: "max_dist", label: "Max Hamming distance", min: 8, max: 64, step: 2, value: 32}]} />
 
-Because `box.png` is rotated and scaled inside `box_in_scene.png`, non-invariant binary descriptors cannot agree on the true correspondence (mostly red outlier lines). OpenCV's `ORB`/`SIFT` avoids this with keypoint orientation assignment and scale-space pyramids; the turned view above shows `oxipix` ORB doing so.
+This live preview colours lines green or red using 2D translation consensus (`consensus_matches`), which only marks a match green when it agrees with a single global `(dx, dy)` pixel shift. Because `box.png` is both rotated and scaled inside `box_in_scene.png`, even true correspondences have different `(dx, dy)` displacements across the box, so both single-scale **Oriented FAST + rotated BRIEF** and full **ORB (8-level cv::ORB)** colour matches red under pure shift consensus. Verifying a rotated, scaled planar object needs a homography fit (such as RANSAC) rather than translation voting; the turned view above already shows `oxipix` ORB keeping its descriptor matches under a rotation.
 
 ## OpenCV to Rust
 

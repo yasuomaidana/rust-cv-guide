@@ -1,7 +1,7 @@
 //! OpenCV tutorial `tutorial_distance_transform` in pure Rust: how far every coin pixel is from the background.
 //! Run with `cargo run -p cvg-snippets --example distance`.
 
-use cvg_snippets::common::gray_sample;
+use cvg_snippets::common::{distance_report, gray_sample, normalize_distances};
 use image::{GrayImage, Luma};
 use imageproc::{
     contrast::{ThresholdType, otsu_level, threshold},
@@ -41,11 +41,7 @@ pub fn distances(mask: &GrayImage, kind: u32) -> Vec<f32> {
 
 /// The distances scaled so the largest is 255, like the tutorial's `normalize(.., 0, 1)` before showing it.
 pub fn normalized(mask: &GrayImage, kind: u32) -> GrayImage {
-    let found = distances(mask, kind);
-    let peak = found.iter().copied().fold(1.0, f32::max);
-    GrayImage::from_fn(mask.width(), mask.height(), |x, y| {
-        Luma([(found[(y * mask.width() + x) as usize] / peak * 255.0) as u8])
-    })
+    normalize_distances(&distances(mask, kind), mask.width(), mask.height())
 }
 
 /// The largest distance, which is how far the deepest coin pixel is from the background.
@@ -55,12 +51,7 @@ pub fn peak(mask: &GrayImage, kind: u32) -> f32 {
 
 /// The deepest point of the coins under each norm.
 pub fn report() -> String {
-    let mask = coin_mask(&gray_sample("coins.png"));
-    let peaks: Vec<String> = [("L1", 0), ("L2", 1), ("LInf", 2)]
-        .iter()
-        .map(|(name, kind)| format!("{name} = {:.1}", peak(&mask, *kind)))
-        .collect();
-    format!("peak {}", peaks.join(", "))
+    distance_report(&coin_mask(&gray_sample("coins.png")), distances)
 }
 
 pub fn main() {

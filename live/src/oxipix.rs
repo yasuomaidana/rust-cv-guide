@@ -44,6 +44,10 @@ mod basic_linear_transform;
 mod erosion;
 
 #[allow(dead_code)]
+#[path = "../../snippets/examples/oxipix_imgproc/distance.rs"]
+mod distance;
+
+#[allow(dead_code)]
 #[path = "../../snippets/examples/oxipix_imgproc/sobel.rs"]
 mod sobel;
 
@@ -156,6 +160,13 @@ pub fn circles_oxipix(
 #[wasm_bindgen]
 pub fn morphology_oxipix(px: &[u8], w: u32, h: u32, kind: u32, radius: u32) -> Vec<u8> {
     morph_op(px, w, h, kind, radius, erosion::OPS)
+}
+
+/// As `distance_map`, by `oxipix`.
+#[wasm_bindgen]
+pub fn distance_map_oxipix(pixels: &[u8], width: u32, height: u32, kind: u32) -> Vec<u8> {
+    let mask = distance::coin_mask(&gray(pixels, width, height));
+    rgba(distance::normalized(&mask, kind))
 }
 
 /// As `morph_hats`, by oxipix.
@@ -366,6 +377,7 @@ mod tests {
     #[case(2)]
     fn mode_variants_keep_the_size(#[case] kind: u32) {
         assert_picture(&morphology_oxipix(&pixels(), SIDE, SIDE, kind, 2));
+        assert_picture(&distance_map_oxipix(&pixels(), SIDE, SIDE, kind));
         assert_picture(&sobel_oxipix(&pixels(), SIDE, SIDE, kind));
         assert_picture(&filter_2d_oxipix(&pixels(), SIDE, SIDE, kind, 4));
         assert_picture(&pyramid_oxipix(&pixels(), SIDE, SIDE, kind, 0));

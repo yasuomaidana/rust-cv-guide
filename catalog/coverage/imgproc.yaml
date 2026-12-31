@@ -14,7 +14,7 @@ tutorials:
   tutorial_hitOrMiss: {status: unreviewed, crates: []}
   tutorial_canny_detector: {status: covered, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_edges/canny, alternatives: [{crate: oxipix, snippet: oxipix/canny}, {crate: opencv, snippet: opencv_filters/canny}]}
   tutorial_copyMakeBorder: {status: unreviewed, crates: []}
-  tutorial_distance_transform: {status: covered, crates: [image, imageproc, opencv], oxipix_ticket: OXI-91, snippet: imgproc_morph/distance, alternatives: [{crate: opencv, snippet: opencv_morph/distance}]}
+  tutorial_distance_transform: {status: covered, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_morph/distance, alternatives: [{crate: oxipix, snippet: oxipix_imgproc/distance}, {crate: opencv, snippet: opencv_morph/distance}]}
   tutorial_filter_2d: {status: covered, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_filters/filter2d, alternatives: [{crate: oxipix, snippet: oxipix_imgproc/filter2d}, {crate: opencv, snippet: opencv_filters/filter2d}]}
   tutorial_hough_circle: {status: partial, crates: [image, oxipix, opencv], snippet: oxipix/hough_circles, reason: "imageproc has no circle Hough transform, so only oxipix is shown; it follows the gradient method with one set of settings (no HOUGH_GRADIENT_ALT)", alternatives: [{crate: opencv, snippet: opencv_edges/hough_circle}]}
   tutorial_hough_lines: {status: partial, crates: [image, imageproc, oxipix, opencv], snippet: imgproc_edges/hough_lines, alternatives: [{crate: oxipix, snippet: oxipix/hough_lines}, {crate: opencv, snippet: opencv_edges/hough_lines}], reason: "Standard Hough transform only; no probabilistic HoughLinesP with segments"}

@@ -181,10 +181,14 @@ fn row_problems<'a>(
     bench: &'a Benchmarks,
     known: &BTreeSet<&str>,
     by_tutorial: &mut BTreeSet<&'a str>,
+    oxipix_measured: &mut BTreeSet<&'a str>,
 ) -> Vec<String> {
     let mut out = Vec::new();
     for row in &bench.benchmarks {
         by_tutorial.insert(row.tutorial.as_str());
+        if row.oxipix_ms.is_some() {
+            oxipix_measured.insert(row.tutorial.as_str());
+        }
         if !known.contains(row.tutorial.as_str()) {
             out.push(format!(
                 "benchmark row {} references unknown tutorial {}",
@@ -201,7 +205,11 @@ fn row_problems<'a>(
     out
 }
 
-fn coverage_problems(coverage: &Coverage, by_tutorial: &BTreeSet<&str>) -> Vec<String> {
+fn coverage_problems(
+    coverage: &Coverage,
+    by_tutorial: &BTreeSet<&str>,
+    oxipix_measured: &BTreeSet<&str>,
+) -> Vec<String> {
     let mut out = Vec::new();
     for (id, entry) in &coverage.tutorials {
         if let Some(ticket) = entry.oxipix_ticket.as_deref()
@@ -224,6 +232,11 @@ fn coverage_problems(coverage: &Coverage, by_tutorial: &BTreeSet<&str>) -> Vec<S
                 "tutorial {id} lacks oxipix and has no oxipix_ticket"
             ));
         }
+        if oxipix_measured.contains(id.as_str()) && !has_oxipix(entry) {
+            out.push(format!(
+                "tutorial {id} has measured oxipix_ms in catalog/benchmarks.json but omits oxipix in catalog/coverage"
+            ));
+        }
     }
     out
 }
@@ -231,9 +244,9 @@ fn coverage_problems(coverage: &Coverage, by_tutorial: &BTreeSet<&str>) -> Vec<S
 /// Checks parity between `catalog/coverage/*.yaml` and `catalog/benchmarks.json`.
 pub fn problems(catalog: &Catalog, coverage: &Coverage, bench: &Benchmarks) -> Vec<String> {
     let known: BTreeSet<&str> = catalog.tutorials.iter().map(|t| t.id.as_str()).collect();
-    let mut by_tutorial = BTreeSet::new();
-    let mut out = row_problems(bench, &known, &mut by_tutorial);
-    out.extend(coverage_problems(coverage, &by_tutorial));
+    let (mut by_tutorial, mut oxipix_measured) = (BTreeSet::new(), BTreeSet::new());
+    let mut out = row_problems(bench, &known, &mut by_tutorial, &mut oxipix_measured);
+    out.extend(coverage_problems(coverage, &by_tutorial, &oxipix_measured));
     out
 }
 
@@ -438,6 +451,22 @@ mod tests {
                 .any(|p| p.contains("unknown tutorial unknown"))
         );
         assert!(found2.iter().any(|p| p.contains("without a warning_note")));
+
+        let mut stale = coverage(Status::Covered, &["image"]);
+        stale
+            .tutorials
+            .get_mut("tutorial_mat")
+            .unwrap()
+            .oxipix_ticket = Some("OXI-91".into());
+        let measured = Benchmarks {
+            benchmarks: vec![sample_row("d", "tutorial_mat", Some(1.0), Some(1.1), None)],
+            ..Benchmarks::default()
+        };
+        assert!(
+            problems(&catalog(), &stale, &measured)
+                .iter()
+                .any(|p| p.contains("omits oxipix in catalog/coverage"))
+        );
     }
 
     #[test]

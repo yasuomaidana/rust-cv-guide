@@ -183,7 +183,7 @@ pub fn collect(a: &Assets) -> Vec<BenchSpec<'_>> {
             "Distance transform (L2)",
             "384x303 mask",
             20,
-            Some("OXI-91"),
+            None,
             op_closures!(distance::distances(&a.coins_mask, 1))
         ),
         bench_spec!(

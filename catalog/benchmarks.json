@@ -688,7 +688,7 @@
       "oxipix_vs_rust": 0.39,
       "rust_vs_opencv": 4.19,
       "oxipix_vs_opencv": 1.65,
-      "oxipix_ticket": "OXI-91",
+      "oxipix_ticket": null,
       "warning_note": "The two calls do different work: OpenCV `DIST_L2` with a 3x3 mask is a two-pass chamfer approximation, while `oxipix` computes the exact Euclidean transform (Felzenszwalb and Huttenlocher) in `f32`.",
       "opencv_fresh_ms": 0.694,
       "opencv_mt_ms": 0.774,

@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useMemo, useRef, useState} from 'react';
 import styles from './LiveExample.module.css';
 
 export type Region = {x: number; y: number; width: number; height: number};
@@ -134,15 +134,18 @@ export function withRegion(base: number[], region?: Region): number[] {
   return region ? [...base, region.x, region.y, region.width, region.height] : base;
 }
 
-/** Tracks the active image region, resetting to default when the input photo changes. */
+/** Tracks the active image region, computing the default synchronously so no stale render runs. */
 export function useRegion(size?: Size, spec?: RegionSpec) {
-  const [region, setRegion] = useState<Region>();
-  useEffect(() => {
-    setRegion(size && spec ? defaultRegion(size, spec) : undefined);
-  }, [size, spec?.width, spec?.height]);
-  const reset = () => {
-    if (size && spec) setRegion(defaultRegion(size, spec));
+  const fallback = useMemo(
+    () => (size && spec ? defaultRegion(size, spec) : undefined),
+    [size, spec?.width, spec?.height],
+  );
+  const [custom, setCustom] = useState<{size: Size; region: Region}>();
+  const region = custom && custom.size === size ? custom.region : fallback;
+  const setRegion = (next: Region) => {
+    if (size) setCustom({size, region: next});
   };
+  const reset = () => setCustom(undefined);
   return {region, setRegion, reset};
 }
 

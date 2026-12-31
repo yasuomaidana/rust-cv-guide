@@ -2,7 +2,7 @@
 
 use crate::{gray, rgb, rgba};
 use cvg_snippets::vis::{draw_rect_mut, draw_score_heatmap, paste_inset_mut};
-use image::{DynamicImage, GrayImage, Rgb, imageops};
+use image::{GrayImage, Rgb, imageops};
 use imageproc::template_matching::{MatchTemplateMethod, match_template as ip_match_template};
 use oxipix::imgproc::template::Method as OxiMethod;
 use wasm_bindgen::prelude::*;
@@ -37,7 +37,7 @@ impl TemplateTrackResult {
     }
 }
 
-fn best_score(raw: &[f32], width: u32, minimize: bool) -> ((u32, u32), f32) {
+pub(crate) fn best_score(raw: &[f32], width: u32, minimize: bool) -> ((u32, u32), f32) {
     let init = if minimize {
         f32::INFINITY
     } else {
@@ -66,7 +66,7 @@ fn clamp_template(tmpl: GrayImage, fw: u32, fh: u32) -> GrayImage {
     }
 }
 
-fn match_backend(
+pub(crate) fn match_backend(
     search: &GrayImage,
     template: &GrayImage,
     method: u32,
@@ -115,7 +115,7 @@ pub fn track_template_frame(
         };
     }
 
-    let search = DynamicImage::ImageRgb8(overlay_img.clone()).to_luma8();
+    let search = imageops::colorops::grayscale(&overlay_img);
     let template = clamp_template(gray(tmpl, tw, th), fw, fh);
     let (eff_tw, eff_th) = template.dimensions();
 

@@ -1,11 +1,12 @@
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
-import {cloneFrame, loadImage, picture, show} from './pixels';
+import {cloneFrame, imageDataFromBytes, loadImage, picture, show} from './pixels';
 import {Region, RegionOverlay, useRegion} from './RegionOverlay';
 import {SourceBar, useVideoSource} from './VideoSource';
-import {loadWasm, type Wasm} from './wasm';
+import {useBusyTracker, useInView} from './viewport';
+import {runTrackWasm, type TrackOutcome} from './wasm';
 import styles from './LiveExample.module.css';
 
 const METHOD_OPTIONS = [
@@ -17,13 +18,6 @@ const METHOD_OPTIONS = [
 const BACKEND_OPTIONS = ['oxipix (FFT, fast)', 'image + imageproc'];
 const TEMPLATE_SPEC = {width: 48, height: 48};
 
-interface TemplateTrackResult {
-  overlay(): Uint8Array;
-  heatmap(): Uint8Array;
-  readout(): string;
-  free(): void;
-}
-
 type Props = {
   /** Sample photo in `snippets/assets`, served from `/samples/`. */
   sample: string;
@@ -31,103 +25,94 @@ type Props = {
 
 type TemplatePatch = {bytes: Uint8Array; width: number; height: number};
 
-function drawRgba(canvas: HTMLCanvasElement | null, rgba: Uint8Array, width: number, height: number) {
-  show(canvas, new ImageData(new Uint8ClampedArray(rgba), width, height));
-}
-
-function errorMessage(failure: unknown): string {
-  return failure instanceof Error ? failure.message : String(failure);
-}
-
 function cropTemplate(frame?: ImageData, region?: Region): TemplatePatch | undefined {
   if (!frame || !region) return undefined;
-  const offscreen = document.createElement('canvas');
-  offscreen.width = region.width;
-  offscreen.height = region.height;
-  const ctx = offscreen.getContext('2d')!;
-  ctx.putImageData(frame, -region.x, -region.y);
-  const cropped = ctx.getImageData(0, 0, region.width, region.height);
-  return {bytes: new Uint8Array(cropped.data.buffer), width: cropped.width, height: cropped.height};
+  const {x, y, width, height} = region;
+  const src = frame.data;
+  const srcStride = frame.width * 4;
+  const rowBytes = width * 4;
+  const out = new Uint8Array(rowBytes * height);
+  for (let row = 0; row < height; row++) {
+    const start = (y + row) * srcStride + x * 4;
+    out.set(src.subarray(start, start + rowBytes), row * rowBytes);
+  }
+  return {bytes: out, width, height};
 }
 
-function useTrackerWasm(base: string, version: string) {
-  const [wasm, setWasm] = useState<Wasm>();
-  const [status, setStatus] = useState('Loading…');
-  useEffect(() => {
-    let cancelled = false;
-    loadWasm(base, version)
-      .then((mod) => {
-        if (cancelled) return;
-        setWasm(mod);
-        setStatus('Computed in your browser');
-      })
-      .catch((failure) => setStatus(`Could not load WebAssembly: ${String(failure)}`));
-    return () => {
-      cancelled = true;
-    };
-  }, [base, version]);
-  return {wasm, status};
-}
-
-function runTrackCall(
-  wasm: Wasm,
+function applyTrackResult(
+  res: Exclude<TrackOutcome, {superseded: true}>,
   frame: ImageData,
-  template: TemplatePatch,
-  method: number,
-  backend: number,
   matchCanvas: HTMLCanvasElement | null,
   mapCanvas: HTMLCanvasElement | null,
-): {readout: string; ms: number} {
-  const started = performance.now();
-  const res = wasm.track_template_frame(
-    new Uint8Array(frame.data.buffer),
-    frame.width,
-    frame.height,
-    template.bytes,
-    template.width,
-    template.height,
-    method,
-    backend,
-  ) as unknown as TemplateTrackResult;
-  try {
-    drawRgba(matchCanvas, res.overlay(), frame.width, frame.height);
-    drawRgba(mapCanvas, res.heatmap(), frame.width, frame.height);
-    return {readout: res.readout(), ms: Math.round(performance.now() - started)};
-  } finally {
-    res.free();
+  setReadout: (text: string) => void,
+  setMs: (ms?: number) => void,
+  setError: (err?: string) => void,
+  setStatus: (s: string) => void,
+) {
+  if (res.error) {
+    setError(res.error);
+    return;
   }
+  if (res.overlay) show(matchCanvas, imageDataFromBytes(res.overlay, frame.width, frame.height));
+  if (res.heatmap) show(mapCanvas, imageDataFromBytes(res.heatmap, frame.width, frame.height));
+  setReadout(res.readout ?? '');
+  setMs(res.ms);
+  setError(undefined);
+  setStatus('Computed in your browser');
 }
 
-function useFrameMatch(
-  wasm: Wasm | undefined,
-  liveFrame: ImageData | undefined,
-  template: TemplatePatch | undefined,
-  method: number,
-  backend: number,
-) {
+function useFrameMatch({
+  slot,
+  base,
+  version,
+  liveFrame,
+  template,
+  method,
+  backend,
+  trackBusy,
+}: {
+  slot: string;
+  base: string;
+  version: string;
+  liveFrame: ImageData | undefined;
+  template: TemplatePatch | undefined;
+  method: number;
+  backend: number;
+  trackBusy: (delta: number) => void;
+}) {
   const matchCanvas = useRef<HTMLCanvasElement>(null);
   const mapCanvas = useRef<HTMLCanvasElement>(null);
   const [readout, setReadout] = useState('');
   const [ms, setMs] = useState<number>();
   const [error, setError] = useState<string>();
+  const [status, setStatus] = useState('Loading…');
 
   useEffect(() => {
-    if (!wasm || !liveFrame || !template) return;
-    if (typeof wasm.track_template_frame !== 'function') {
-      setError('cvg-live has no export "track_template_frame": rebuild the wasm (bun run wasm) and hard-reload');
-      return;
-    }
-    try {
-      const next = runTrackCall(wasm, liveFrame, template, method, backend, matchCanvas.current, mapCanvas.current);
-      setReadout(next.readout);
-      setMs(next.ms);
-      setError(undefined);
-    } catch (failure) {
-      setError(`"track_template_frame" failed: ${errorMessage(failure)}`);
-    }
-  }, [wasm, liveFrame, template, method, backend]);
+    if (!liveFrame || !template) return;
+    let cancelled = false;
+    trackBusy(1);
+    const args = [
+      new Uint8Array(liveFrame.data.buffer),
+      liveFrame.width,
+      liveFrame.height,
+      template.bytes,
+      template.width,
+      template.height,
+      method,
+      backend,
+    ];
+    runTrackWasm(slot, base, version, args)
+      .then((res) => {
+        if (cancelled || res.superseded) return;
+        applyTrackResult(res, liveFrame, matchCanvas.current, mapCanvas.current, setReadout, setMs, setError, setStatus);
+      })
+      .finally(() => trackBusy(-1));
+    return () => {
+      cancelled = true;
+    };
+  }, [slot, base, version, liveFrame, template, method, backend, trackBusy]);
 
-  return {matchCanvas, mapCanvas, readout, ms, error};
+  return {matchCanvas, mapCanvas, readout, ms, error, status};
 }
 
 function TrackSelect({
@@ -238,6 +223,16 @@ function TrackPanels({
   );
 }
 
+function TrackReadout({readout, ms}: {readout: string; ms?: number}) {
+  if (!readout) return null;
+  return (
+    <p className={styles.readout}>
+      <strong>Track:</strong> {readout}
+      {ms !== undefined && <span className={styles.timing}> · {ms} ms</span>}
+    </p>
+  );
+}
+
 function TrackFooter({
   status,
   onUpload,
@@ -264,7 +259,11 @@ function TrackFooter({
 function Tracker({sample}: Props) {
   const base = useBaseUrl('/');
   const version = String(useDocusaurusContext().siteConfig.customFields?.buildTime ?? '');
-  const {wasm, status} = useTrackerWasm(base, version);
+  const id = useId();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const {inView, hasEntered} = useInView(containerRef);
+  const {busyRef, trackBusy} = useBusyTracker();
+
   const [method, setMethod] = useState(3);
   const [backend, setBackend] = useState(0);
   const [liveFrame, setLiveFrame] = useState<ImageData>();
@@ -293,8 +292,8 @@ function Tracker({sample}: Props) {
   }, [base, sample, setStillFrame]);
 
   useEffect(() => {
-    void applySample();
-  }, [applySample]);
+    if (hasEntered) void applySample();
+  }, [hasEntered, applySample]);
 
   useEffect(() => {
     if (frozenFrame) show(templateCanvas.current, frozenFrame);
@@ -304,7 +303,7 @@ function Tracker({sample}: Props) {
     latestLiveRef.current = frame;
     setLiveFrame(frame);
   }, []);
-  const video = useVideoSource(onFrame);
+  const video = useVideoSource(onFrame, {active: inView, busyRef});
 
   const backToImage = () => {
     video.stop();
@@ -327,11 +326,20 @@ function Tracker({sample}: Props) {
   };
 
   const template = useMemo(() => cropTemplate(frozenFrame, region), [frozenFrame, region]);
-  const {matchCanvas, mapCanvas, readout, ms, error} = useFrameMatch(wasm, liveFrame, template, method, backend);
+  const {matchCanvas, mapCanvas, readout, ms, error, status} = useFrameMatch({
+    slot: `track-${id}`,
+    base,
+    version,
+    liveFrame,
+    template,
+    method,
+    backend,
+    trackBusy,
+  });
   const isStreaming = video.source !== 'image';
 
   return (
-    <div className={styles.live}>
+    <div ref={containerRef} className={styles.live}>
       <div className={styles.controls}>
         <TrackSelect label="Method" options={METHOD_OPTIONS} value={method} onChange={setMethod} />
         <TrackSelect label="Backend" options={BACKEND_OPTIONS} value={backend} onChange={setBackend} />
@@ -360,12 +368,7 @@ function Tracker({sample}: Props) {
         ms={ms}
         error={loadError ?? error}
       />
-      {readout && (
-        <p className={styles.readout}>
-          <strong>Track:</strong> {readout}
-          {ms !== undefined && <span className={styles.timing}> · {ms} ms</span>}
-        </p>
-      )}
+      <TrackReadout readout={readout} ms={ms} />
       <TrackFooter status={status} onUpload={(f) => void uploadImage(f)} onReset={backToImage} />
     </div>
   );

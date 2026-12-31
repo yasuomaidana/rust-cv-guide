@@ -1,28 +1,25 @@
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
-import {loadImage, picture, show} from './pixels';
+import {
+  Caption,
+  ControlsSection,
+  Footer,
+  ReadoutCards,
+  type Outcome,
+  type Param,
+  type ReadoutResult,
+  type SampleOption,
+} from './LiveControls';
+import {imageDataFromBytes, loadImage, picture, show} from './pixels';
 import {InputFigure, RegionSpec, useRegion, withRegion} from './RegionOverlay';
 import {SourceBar, useVideoSource} from './VideoSource';
-import {loadWasm, type Wasm} from './wasm';
+import {useBusyTracker, useInView} from './viewport';
+import {runSlotWasm, type SlotOutcome} from './wasm';
 import styles from './LiveExample.module.css';
 
-/** A control above the pictures. With `options` it is a drop-down whose value is the option's index. */
-export type Param = {
-  name: string;
-  label: string;
-  value: number;
-  min?: number;
-  max?: number;
-  step?: number;
-  options?: string[];
-};
-
-type SampleOption = {
-  file: string;
-  label: string;
-};
+export type {Param};
 
 type Props = {
   /** Exported function of the `cvg-live` crate, called as `fn(pixels, [secondPixels,] width, height, ...params)`. */
@@ -54,8 +51,8 @@ type Props = {
 
 type Pictures = {first: ImageData; other?: ImageData};
 
-/** The sample photo(s), reloadable; `setPictures` swaps in the reader's own image. */
-function useSamples(base: string, sample: string, second?: string) {
+/** The sample photo(s), loaded lazily once near the viewport and reloadable on reset. */
+function useSamples(base: string, sample: string, second: string | undefined, enabled: boolean) {
   const [pictures, setPictures] = useState<Pictures>();
   const [error, setError] = useState<string>();
   const reload = useCallback(async () => {
@@ -69,327 +66,102 @@ function useSamples(base: string, sample: string, second?: string) {
     }
   }, [base, sample, second]);
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    if (enabled) void reload();
+  }, [enabled, reload]);
   return {pictures, setPictures, error, reload};
 }
 
 const bytes = (data: ImageData) => new Uint8Array(data.data.buffer);
 
-/** How long one solution took, or why it could not run. */
-type Outcome = {ms: number} | {error: string};
-type Outcomes = {main?: Outcome; alt?: Outcome};
-type ReadoutResult = {text: string; ms: number} | {error: string};
-type Readouts = {main?: ReadoutResult; alt?: ReadoutResult};
-
-const describe = (failure: unknown) => String(failure instanceof Error ? failure.message : failure);
-
-/** What a wasm function is called with: the pictures' bytes, their size and the controls' values. */
-type Call = {wasm: Wasm; images: Uint8Array[]; size: {width: number; height: number}; values: number[]};
-
-const invoke = ({wasm, images, size, values}: Call, name: string) => wasm[name](...images, size.width, size.height, ...values);
-
-/** Draws the result of one exported function and times it; a missing export or a failure is reported, not thrown. */
-function runOne(call: Call, name: string, canvas: HTMLCanvasElement | null): Outcome {
-  if (typeof call.wasm[name] !== 'function') {
-    return {error: `cvg-live has no export "${name}": rebuild the wasm (bun run wasm) and hard-reload`};
-  }
-  try {
-    const started = performance.now();
-    show(canvas, new ImageData(new Uint8ClampedArray(invoke(call, name)), call.size.width, call.size.height));
-    return {ms: Math.round(performance.now() - started)};
-  } catch (failure) {
-    return {error: `"${name}" failed: ${describe(failure)}`};
-  }
-}
-
-/** Runs a text readout export and times it independently. */
-function readoutOf(call: Call, name: string): ReadoutResult {
-  if (typeof call.wasm[name] !== 'function') {
-    return {error: `no export "${name}"`};
-  }
-  try {
-    const started = performance.now();
-    const text = String(invoke(call, name));
-    return {text, ms: Math.round(performance.now() - started)};
-  } catch (failure) {
-    return {error: `"${name}" failed: ${describe(failure)}`};
-  }
-}
-
-function evaluateRun(
-  wasm: Wasm,
-  pictures: Pictures,
-  fn: string,
-  extra: {altFn?: string; readoutFn?: string; altReadoutFn?: string},
-  canvases: {input: HTMLCanvasElement | null; output: HTMLCanvasElement | null; altOutput: HTMLCanvasElement | null},
-  mainValues: number[],
-  altValues: number[],
+function applySlotResult(
+  result: Exclude<SlotOutcome, {superseded: true}>,
+  canvas: HTMLCanvasElement | null,
+  size: {width: number; height: number},
+  setOutcome: (o?: Outcome) => void,
+  setReadout: (r?: ReadoutResult) => void,
 ) {
-  const {first, other} = pictures;
-  const images = other ? [bytes(first), bytes(other)] : [bytes(first)];
-  const mainCall: Call = {wasm, images, size: first, values: mainValues};
-  const altCall: Call = {wasm, images, size: first, values: altValues};
-  show(canvases.input, first);
-  return {
-    outcomes: {
-      main: runOne(mainCall, fn, canvases.output),
-      alt: extra.altFn ? runOne(altCall, extra.altFn, canvases.altOutput) : undefined,
-    },
-    readouts: {
-      main: extra.readoutFn ? readoutOf(mainCall, extra.readoutFn) : undefined,
-      alt: extra.altReadoutFn ? readoutOf(altCall, extra.altReadoutFn) : undefined,
-    },
-  };
+  if (result.imageError) {
+    setOutcome({error: result.imageError});
+  } else if (result.image) {
+    show(canvas, imageDataFromBytes(result.image, size.width, size.height));
+    setOutcome({ms: result.imageMs ?? 0});
+  }
+  if (result.readoutError) {
+    setReadout({error: result.readoutError});
+  } else if (result.readoutText !== undefined) {
+    setReadout({text: result.readoutText, ms: result.readoutMs ?? 0});
+  }
 }
 
-/** Runs the wasm function whenever the pictures or the controls change and draws both canvases, timing each one on its own. */
-function useRun(
-  base: string,
-  version: string,
-  fn: string,
-  extra: {altFn?: string; readoutFn?: string; altReadoutFn?: string},
-  pictures: Pictures | undefined,
-  mainValues: number[],
-  altValues: number[],
-) {
-  const input = useRef<HTMLCanvasElement>(null);
-  const output = useRef<HTMLCanvasElement>(null);
-  const altOutput = useRef<HTMLCanvasElement>(null);
+/** Runs one panel (image + optional readout) in the Web Worker whenever its own inputs change. */
+function useSlotRun({
+  slot,
+  base,
+  version,
+  fn,
+  readoutFn,
+  pictures,
+  values,
+  ready,
+  trackBusy,
+}: {
+  slot: string;
+  base: string;
+  version: string;
+  fn?: string;
+  readoutFn?: string;
+  pictures: Pictures | undefined;
+  values: number[];
+  ready: boolean;
+  trackBusy: (delta: number) => void;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [outcome, setOutcome] = useState<Outcome>();
+  const [readout, setReadout] = useState<ReadoutResult>();
   const [status, setStatus] = useState('Loading…');
-  const [outcomes, setOutcomes] = useState<Outcomes>({});
-  const [readouts, setReadouts] = useState<Readouts>({});
+
   useEffect(() => {
-    if (!pictures) return;
+    if (!ready || !pictures || (!fn && !readoutFn)) return;
     let cancelled = false;
-    loadWasm(base, version)
-      .then((wasm) => {
-        if (cancelled) return;
-        const next = evaluateRun(
-          wasm,
-          pictures,
-          fn,
-          extra,
-          {input: input.current, output: output.current, altOutput: altOutput.current},
-          mainValues,
-          altValues,
-        );
-        setOutcomes(next.outcomes);
-        setReadouts(next.readouts);
+    const {first, other} = pictures;
+    const images = other ? [bytes(first), bytes(other)] : [bytes(first)];
+    const args = [...images, first.width, first.height, ...values];
+    trackBusy(1);
+    runSlotWasm(slot, base, version, {fn, args, readoutFn, readoutArgs: args})
+      .then((res) => {
+        if (cancelled || res.superseded) return;
+        applySlotResult(res, canvas.current, first, setOutcome, setReadout);
         setStatus('Computed in your browser');
       })
-      .catch((failure) => setStatus(`Could not run the example: ${describe(failure)}`));
+      .finally(() => trackBusy(-1));
     return () => {
       cancelled = true;
     };
-  }, [base, version, fn, extra.altFn, extra.readoutFn, extra.altReadoutFn, pictures, mainValues, altValues]);
-  return {input, output, altOutput, status, outcomes, readouts};
+  }, [slot, base, version, fn, readoutFn, pictures, values, ready, trackBusy]);
+
+  return {canvas, outcome, readout, status};
 }
 
-/** The caption of one output with its own time (or the reason it did not run). */
-function Caption({label, outcome}: {label: string; outcome?: Outcome}) {
-  return (
-    <figcaption>
-      {label}
-      {outcome && 'ms' in outcome && <span className={styles.timing}> · {outcome.ms} ms</span>}
-      {outcome && 'error' in outcome && <span className={styles.failure}>{outcome.error}</span>}
-    </figcaption>
+function altDefaultsMatch(params: Param[], altParams?: Param[]): boolean {
+  return Boolean(
+    altParams && params.length === altParams.length && params.every((p, i) => p.value === altParams[i].value),
   );
 }
 
-function Control({param, value, onChange}: {param: Param; value: number; onChange: (value: number) => void}) {
-  const choose = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => onChange(Number(e.target.value));
-  const field = param.options ? (
-    <select value={value} onChange={choose}>
-      {param.options.map((option, i) => (
-        <option key={option} value={i}>
-          {option}
-        </option>
-      ))}
-    </select>
-  ) : (
-    <input type="range" min={param.min} max={param.max} step={param.step} value={value} onChange={choose} />
-  );
-  return (
-    <label className={styles.control}>
-      <span>
-        {param.label}
-        {!param.options && <strong> {value}</strong>}
-      </span>
-      {field}
-    </label>
-  );
-}
-
-function SamplePicker({
-  samples,
-  value,
-  onChange,
-}: {
-  samples?: SampleOption[];
-  value: string;
-  onChange: (file: string) => void;
-}) {
-  if (!samples || samples.length <= 1) return null;
-  return (
-    <label className={styles.control}>
-      <span>Sample image</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
-        {samples.map((s) => (
-          <option key={s.file} value={s.file}>
-            {s.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function ControlRow({
-  params,
-  values,
-  onChange,
-  leading,
-}: {
-  params: Param[];
-  values: number[];
-  onChange: (i: number, v: number) => void;
-  leading?: React.ReactNode;
-}) {
-  return (
-    <div className={styles.controls}>
-      {leading}
-      {params.map((param, index) => (
-        <Control key={param.name} param={param} value={values[index]} onChange={(v) => onChange(index, v)} />
-      ))}
-    </div>
-  );
-}
-
-function ControlsSection({
-  samples,
-  activeSample,
-  onSampleChange,
-  params,
-  altParams,
-  label,
-  alt,
-  values,
-  altValues,
-  synced,
-  onToggleSync,
-  onChangeMain,
-  onChangeAlt,
-}: {
-  samples?: SampleOption[];
-  activeSample: string;
-  onSampleChange: (file: string) => void;
-  params: Param[];
-  altParams?: Param[];
-  label: string;
-  alt?: {fn: string; label: string};
-  values: number[];
-  altValues: number[];
-  synced: boolean;
-  onToggleSync: (next: boolean) => void;
-  onChangeMain: (i: number, v: number) => void;
-  onChangeAlt: (i: number, v: number) => void;
-}) {
-  const picker = <SamplePicker samples={samples} value={activeSample} onChange={onSampleChange} />;
-  const split = Boolean(altParams && alt);
-  if (!split) {
-    return <ControlRow params={params} values={values} onChange={onChangeMain} leading={picker} />;
-  }
-  return (
-    <>
-      <div className={styles.syncBar}>
-        <label>
-          <input type="checkbox" checked={synced} onChange={(e) => onToggleSync(e.target.checked)} /> Sync parameters
-          between {label} and {alt!.label}
-        </label>
-      </div>
-      {synced ? (
-        <ControlRow params={params} values={values} onChange={onChangeMain} leading={picker} />
-      ) : (
-        <>
-          {samples && samples.length > 1 && <div className={styles.controls}>{picker}</div>}
-          <div className={styles.splitControls}>
-            <div className={styles.controlGroup}>
-              <div className={styles.groupTitle}>{label}</div>
-              <ControlRow params={params} values={values} onChange={onChangeMain} />
-            </div>
-            <div className={styles.controlGroup}>
-              <div className={styles.groupTitle}>{alt!.label}</div>
-              <ControlRow params={altParams!} values={altValues} onChange={onChangeAlt} />
-            </div>
-          </div>
-        </>
-      )}
-    </>
-  );
-}
-
-function ReadoutBody({result}: {result?: ReadoutResult}) {
-  if (!result) return <>…</>;
-  if ('error' in result) return <span className={styles.failure}>{result.error}</span>;
-  return <>{result.text}</>;
-}
-
-function ReadoutCard({label, result}: {label: string; result?: ReadoutResult}) {
-  return (
-    <div className={styles.readoutCard}>
-      <div className={styles.readoutHeader}>
-        <strong>{label}</strong>
-        {result && 'ms' in result && <span className={styles.timing}> · {result.ms} ms</span>}
-      </div>
-      <div className={styles.readoutValue}>
-        <ReadoutBody result={result} />
-      </div>
-    </div>
-  );
-}
-
-function ReadoutCards({
-  readoutSpec,
-  altReadoutSpec,
-  readouts,
-}: {
-  readoutSpec?: {fn: string; label: string};
-  altReadoutSpec?: {fn: string; label: string};
-  readouts: Readouts;
-}) {
-  if (!readoutSpec) return null;
-  if (!altReadoutSpec) {
-    const r = readouts.main;
-    return (
-      <p className={styles.readout}>
-        <strong>{readoutSpec.label}:</strong> <ReadoutBody result={r} />
-        {r && 'ms' in r && <span className={styles.timing}> · {r.ms} ms</span>}
-      </p>
-    );
-  }
-  return (
-    <div className={styles.readoutGrid}>
-      <ReadoutCard label={readoutSpec.label} result={readouts.main} />
-      <ReadoutCard label={altReadoutSpec.label} result={readouts.alt} />
-    </div>
-  );
-}
-
-function Footer({status, second, onFile, onReset}: {status: string; second: boolean; onFile: (f?: File) => void; onReset: () => void}) {
-  return (
-    <div className={styles.footer}>
-      <label className={styles.upload}>
-        Use your own image
-        <input type="file" accept="image/*" onChange={(e) => onFile(e.target.files?.[0])} />
-      </label>
-      {second ? <span>(the second picture stays the sample)</span> : null}
-      <button type="button" onClick={onReset}>
-        Back to the sample
-      </button>
-      <span className={styles.status}>{status}. Your image never leaves this page.</span>
-    </div>
-  );
+function useLiveParams(params: Param[], altParams?: Param[], defaultSynced?: boolean) {
+  const [values, setValues] = useState(() => params.map((p) => p.value));
+  const [altValues, setAltValues] = useState(() => (altParams ?? params).map((p) => p.value));
+  const [synced, setSynced] = useState(() => defaultSynced ?? altDefaultsMatch(params, altParams));
+  const effectiveAltValues = altParams ? (synced ? values : altValues) : values;
+  const changeMain = (index: number, value: number) =>
+    setValues((current) => current.map((old, i) => (i === index ? value : old)));
+  const changeAlt = (index: number, value: number) =>
+    setAltValues((current) => current.map((old, i) => (i === index ? value : old)));
+  const toggleSync = (next: boolean) => {
+    setSynced(next);
+    if (next) setAltValues(values);
+  };
+  return {values, altValues, effectiveAltValues, synced, changeMain, changeAlt, toggleSync};
 }
 
 function Live({
@@ -409,35 +181,54 @@ function Live({
 }: Props) {
   const base = useBaseUrl('/');
   const version = String(useDocusaurusContext().siteConfig.customFields?.buildTime ?? '');
+  const id = useId();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const {inView, hasEntered} = useInView(containerRef);
+  const {busyRef, trackBusy} = useBusyTracker();
+
   const [activeSample, setActiveSample] = useState(sample);
-  const [values, setValues] = useState(params.map((p) => p.value));
-  const [altValues, setAltValues] = useState((altParams ?? params).map((p) => p.value));
-  const sameDefaults = Boolean(
-    altParams &&
-      params.length === altParams.length &&
-      params.every((p, i) => p.value === altParams[i].value),
-  );
-  const [synced, setSynced] = useState(defaultSynced ?? sameDefaults);
-  const {pictures, setPictures, error, reload} = useSamples(base, activeSample, second);
+  const state = useLiveParams(params, altParams, defaultSynced);
+
+  const {pictures, setPictures, error, reload} = useSamples(base, activeSample, second, hasEntered);
   const showFrame = useCallback((first: ImageData) => setPictures({first}), [setPictures]);
-  const video = useVideoSource(showFrame);
+  const video = useVideoSource(showFrame, {active: inView, busyRef});
   const backToImage = () => {
     video.stop();
     void reload();
   };
+
+  const inputCanvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (pictures) show(inputCanvas.current, pictures.first);
+  }, [pictures]);
+
   const {region, setRegion, reset: resetRegion} = useRegion(pictures?.first, selectableRegion);
-  const effectiveAltValues = altParams ? (synced ? values : altValues) : values;
-  const runMainValues = useMemo(() => withRegion(values, region), [values, region]);
-  const runAltValues = useMemo(() => withRegion(effectiveAltValues, region), [effectiveAltValues, region]);
-  const {input, output, altOutput, status, outcomes, readouts} = useRun(
+  const runMainValues = useMemo(() => withRegion(state.values, region), [state.values, region]);
+  const runAltValues = useMemo(() => withRegion(state.effectiveAltValues, region), [state.effectiveAltValues, region]);
+  const ready = Boolean(hasEntered && pictures && (!selectableRegion || region));
+
+  const mainRun = useSlotRun({
+    slot: `${id}-main`,
     base,
     version,
     fn,
-    {altFn: alt?.fn, readoutFn: readoutSpec?.fn, altReadoutFn: altReadout?.fn},
+    readoutFn: readoutSpec?.fn,
     pictures,
-    runMainValues,
-    runAltValues,
-  );
+    values: runMainValues,
+    ready,
+    trackBusy,
+  });
+  const altRun = useSlotRun({
+    slot: `${id}-alt`,
+    base,
+    version,
+    fn: alt?.fn,
+    readoutFn: altReadout?.fn,
+    pictures,
+    values: runAltValues,
+    ready: ready && Boolean(alt?.fn || altReadout?.fn),
+    trackBusy,
+  });
 
   const upload = async (file?: File) => {
     if (!file) return;
@@ -449,17 +240,9 @@ function Live({
       URL.revokeObjectURL(url);
     }
   };
-  const changeMain = (index: number, value: number) =>
-    setValues((current) => current.map((old, i) => (i === index ? value : old)));
-  const changeAlt = (index: number, value: number) =>
-    setAltValues((current) => current.map((old, i) => (i === index ? value : old)));
-  const toggleSync = (next: boolean) => {
-    setSynced(next);
-    if (next) setAltValues(values);
-  };
 
   return (
-    <div className={styles.live}>
+    <div ref={containerRef} className={styles.live}>
       <ControlsSection
         samples={samples}
         activeSample={activeSample}
@@ -468,29 +251,34 @@ function Live({
         altParams={altParams}
         label={label}
         alt={alt}
-        values={values}
-        altValues={altValues}
-        synced={synced}
-        onToggleSync={toggleSync}
-        onChangeMain={changeMain}
-        onChangeAlt={changeAlt}
+        values={state.values}
+        altValues={state.altValues}
+        synced={state.synced}
+        onToggleSync={state.toggleSync}
+        onChangeMain={state.changeMain}
+        onChangeAlt={state.changeAlt}
       />
       {offersVideo && <SourceBar video={video} onImage={backToImage} />}
       <div className={styles.pictures}>
-        <InputFigure canvasRef={input} size={pictures?.first} region={region} onChange={setRegion} onReset={resetRegion} />
+        <InputFigure canvasRef={inputCanvas} size={pictures?.first} region={region} onChange={setRegion} onReset={resetRegion} />
         <figure>
-          <canvas ref={output} />
-          <Caption label={label} outcome={outcomes.main} />
+          <canvas ref={mainRun.canvas} />
+          <Caption label={label} outcome={mainRun.outcome} />
         </figure>
         {alt && (
           <figure>
-            <canvas ref={altOutput} />
-            <Caption label={alt.label} outcome={outcomes.alt} />
+            <canvas ref={altRun.canvas} />
+            <Caption label={alt.label} outcome={altRun.outcome} />
           </figure>
         )}
       </div>
-      <ReadoutCards readoutSpec={readoutSpec} altReadoutSpec={altReadout} readouts={readouts} />
-      <Footer status={error ?? status} second={Boolean(second)} onFile={(f) => void upload(f)} onReset={backToImage} />
+      <ReadoutCards
+        readoutSpec={readoutSpec}
+        altReadoutSpec={altReadout}
+        mainReadout={mainRun.readout}
+        altReadout={altRun.readout}
+      />
+      <Footer status={error ?? mainRun.status} second={Boolean(second)} onFile={(f) => void upload(f)} onReset={backToImage} />
     </div>
   );
 }

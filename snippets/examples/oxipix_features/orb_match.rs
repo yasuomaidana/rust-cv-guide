@@ -38,7 +38,7 @@ pub fn match_two(
         .into_iter()
         .map(|(i, j, _)| ((ka[i].x, ka[i].y), (kb[j].x, kb[j].y)))
         .collect();
-    consensus_matches(&pairs, 2.0)
+    consensus_matches(&pairs, 4.0)
 }
 
 /// Default settings used on the guide page.

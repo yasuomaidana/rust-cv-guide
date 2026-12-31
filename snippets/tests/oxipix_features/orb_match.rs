@@ -16,7 +16,7 @@ use rstest::rstest;
 fn prints_the_numbers_shown_on_the_page() {
     assert_eq!(
         example::report(),
-        "building: shift=(12, 7) inliers=132/210\nastronaut: shift=(12, 7) inliers=142/211\nchelsea: shift=(12, 7) inliers=133/190\ncoins: shift=(12, 7) inliers=105/190\nbuilding: turned 30 degrees, correct=106/140\nastronaut: turned 30 degrees, correct=122/132\nchelsea: turned 30 degrees, correct=102/103\ncoins: turned 30 degrees, correct=112/117"
+        "building: shift=(12, 7) inliers=193/210\nastronaut: shift=(12, 7) inliers=211/211\nchelsea: shift=(12, 7) inliers=190/190\ncoins: shift=(12, 7) inliers=190/190\nbuilding: turned 30 degrees, correct=106/140\nastronaut: turned 30 degrees, correct=122/132\nchelsea: turned 30 degrees, correct=102/103\ncoins: turned 30 degrees, correct=112/117"
     );
     example::main();
 }

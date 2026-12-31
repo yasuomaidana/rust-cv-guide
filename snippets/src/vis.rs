@@ -166,7 +166,7 @@ pub fn consensus_matches(pairs: &[MatchPair], tolerance: f32) -> ConsensusResult
         *votes.entry(shift).or_default() += 1;
     }
     let best = votes.into_iter().max_by_key(|(_, count)| *count);
-    let tagged = pairs
+    let tagged: Vec<TaggedMatch> = pairs
         .iter()
         .map(|&(a, b)| {
             let ok = best.is_some_and(|((sx, sy), _)| {
@@ -176,7 +176,8 @@ pub fn consensus_matches(pairs: &[MatchPair], tolerance: f32) -> ConsensusResult
             (a, b, ok)
         })
         .collect();
-    (best, tagged)
+    let inliers = tagged.iter().filter(|m| m.2).count();
+    (best.map(|(shift, _)| (shift, inliers)), tagged)
 }
 
 struct PanelFit {
@@ -293,13 +294,15 @@ mod tests {
         let pairs = vec![
             ((20.0, 15.0), (8.0, 8.0)),
             ((30.0, 25.0), (18.0, 18.0)),
+            ((43.0, 37.0), (30.0, 30.0)),
             ((50.0, 50.0), (10.0, 10.0)),
         ];
         let (best, tagged) = consensus_matches(&pairs, 1.0);
-        assert_eq!(best, Some(((12, 7), 2)));
+        assert_eq!(best, Some(((12, 7), 3)));
         assert!(tagged[0].2);
         assert!(tagged[1].2);
-        assert!(!tagged[2].2);
+        assert!(tagged[2].2);
+        assert!(!tagged[3].2);
         assert_eq!(consensus_matches(&[], 1.0).0, None);
     }
 

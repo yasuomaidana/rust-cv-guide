@@ -23,15 +23,30 @@ const fromCamera: Attach = async (element) => {
   return () => stream.getTracks().forEach((track) => track.stop());
 };
 
+type VideoOptions = {
+  /** Stops pulling frames while offscreen or while the browser tab is hidden. */
+  active?: boolean;
+  /** Skips canvas readback while a previous frame is still running in the worker. */
+  busyRef?: React.RefObject<boolean>;
+};
+
 /** Hands each new frame of the playing element to `onFrame`, at most once per repaint. */
-function useFrames(element: React.RefObject<HTMLVideoElement | undefined>, playing: boolean, onFrame: (frame: ImageData) => void) {
+function useFrames(
+  element: React.RefObject<HTMLVideoElement | undefined>,
+  playing: boolean,
+  onFrame: (frame: ImageData) => void,
+  options?: VideoOptions,
+) {
+  const active = options?.active ?? true;
+  const busyRef = options?.busyRef;
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !active) return;
     let handle = 0;
     let shown = -1;
     const tick = () => {
       const video = element.current;
-      if (video && video.readyState >= video.HAVE_CURRENT_DATA && video.currentTime !== shown) {
+      const ready = video && video.readyState >= video.HAVE_CURRENT_DATA && video.currentTime !== shown;
+      if (ready && !busyRef?.current) {
         shown = video.currentTime;
         onFrame(pixelsOf(video, {width: video.videoWidth, height: video.videoHeight}));
       }
@@ -39,11 +54,11 @@ function useFrames(element: React.RefObject<HTMLVideoElement | undefined>, playi
     };
     handle = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(handle);
-  }, [element, playing, onFrame]);
+  }, [element, playing, active, busyRef, onFrame]);
 }
 
 /** A video file or the camera as the input, released on `stop`, on a new choice and when the page closes. */
-export function useVideoSource(onFrame: (frame: ImageData) => void) {
+export function useVideoSource(onFrame: (frame: ImageData) => void, options?: VideoOptions) {
   const [source, setSource] = useState<Source>('image');
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState<string>();
@@ -101,7 +116,7 @@ export function useVideoSource(onFrame: (frame: ImageData) => void) {
     else resume();
   };
 
-  useFrames(element, playing, onFrame);
+  useFrames(element, playing, onFrame, options);
 
   return {
     source,

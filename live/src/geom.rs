@@ -1,11 +1,9 @@
 //! Image processing: geometric transforms and resampling.
 
-use crate::{gray, rgb, rgba};
+use crate::{LastCache, gray, rgb, rgba};
 use cvg_snippets::common::{dim_gray, on_canvas};
 use cvg_snippets::vis::{draw_rect_mut, draw_score_heatmap, paste_inset_mut};
-use image::{GrayImage, Luma, Rgb};
-use imageproc::definitions::Image;
-use imageproc::template_matching::MatchTemplateMethod;
+use image::{GrayImage, Rgb};
 use wasm_bindgen::prelude::*;
 
 #[allow(dead_code)]
@@ -39,11 +37,26 @@ struct PatchMatch {
     template: GrayImage,
     corner: (u32, u32),
     search: GrayImage,
-    scores: Image<Luma<f32>>,
-    method: MatchTemplateMethod,
+    scores: Vec<f32>,
+    score_dims: (u32, u32),
+    invert: bool,
     found: (u32, u32),
     score: f32,
     box_size: (u32, u32),
+}
+
+#[derive(PartialEq)]
+struct PatchKey {
+    pixels: Vec<u8>,
+    width: u32,
+    height: u32,
+    method: u32,
+    brighten: i32,
+    masked: u32,
+    rx: u32,
+    ry: u32,
+    rw: u32,
+    rh: u32,
 }
 
 struct PatchQuery<'a> {
@@ -59,25 +72,56 @@ struct PatchQuery<'a> {
     rh: u32,
 }
 
-fn run_patch(q: PatchQuery<'_>) -> PatchMatch {
+thread_local! {
+    static LAST_PATCH: LastCache<PatchKey, PatchMatch> = const { LastCache::new() };
+}
+
+fn compute_patch(q: &PatchQuery<'_>) -> PatchMatch {
     let grey = gray(q.pixels, q.width, q.height);
     let (template, corner) = template_matching::crop_template(&grey, q.rx, q.ry, q.rw, q.rh);
     let box_size = template.dimensions();
     let search = template_matching::relit(&grey, q.brighten);
-    let methods = template_matching::METHODS;
-    let chosen = methods[q.method as usize % methods.len()];
-    let scores = template_matching::match_scores(&search, &template, chosen, q.masked != 0);
-    let (found, score) = template_matching::best_match_in(&scores, chosen);
+    let (scores, score_dims, invert, found, score) = if q.masked == 0 {
+        let (_, raw, dims, invert) =
+            crate::template_track::match_backend(&search, &template, q.method, 0);
+        let (found, score) = crate::template_track::best_score(&raw, dims.0, invert);
+        (raw, dims, invert, found, score)
+    } else {
+        let methods = template_matching::METHODS;
+        let chosen = methods[q.method as usize % methods.len()];
+        let scores = template_matching::match_scores(&search, &template, chosen, true);
+        let (found, score) = template_matching::best_match_in(&scores, chosen);
+        let dims = scores.dimensions();
+        let invert = template_matching::is_error_method(chosen);
+        (scores.into_raw(), dims, invert, found, score)
+    };
     PatchMatch {
         template,
         corner,
         search,
         scores,
-        method: chosen,
+        score_dims,
+        invert,
         found,
         score,
         box_size,
     }
+}
+
+fn with_patch<R>(q: PatchQuery<'_>, use_val: impl FnOnce(&PatchMatch) -> R) -> R {
+    let key = PatchKey {
+        pixels: q.pixels.to_vec(),
+        width: q.width,
+        height: q.height,
+        method: q.method,
+        brighten: q.brighten,
+        masked: q.masked,
+        rx: q.rx,
+        ry: q.ry,
+        rw: q.rw,
+        rh: q.rh,
+    };
+    LAST_PATCH.with(|cache| cache.get_or_compute(key, || compute_patch(&q), use_val))
 }
 
 /// Crops a `(rw x rh)` patch at `(rx, ry)` (clamped to bounds), looks for it in a relit copy with `method` (0 to 3),
@@ -108,12 +152,13 @@ pub fn find_patch(
         rw,
         rh,
     };
-    let res = run_patch(q);
-    let mut canvas = dim_gray(&res.search, 2);
-    draw_rect_mut(&mut canvas, res.corner, res.box_size, Rgb([40, 220, 80]), 2);
-    draw_rect_mut(&mut canvas, res.found, res.box_size, Rgb([255, 40, 40]), 2);
-    paste_inset_mut(&mut canvas, &res.template, Rgb([255, 255, 255]));
-    rgba(canvas)
+    with_patch(q, |res| {
+        let mut canvas = dim_gray(&res.search, 2);
+        draw_rect_mut(&mut canvas, res.corner, res.box_size, Rgb([40, 220, 80]), 2);
+        draw_rect_mut(&mut canvas, res.found, res.box_size, Rgb([255, 40, 40]), 2);
+        paste_inset_mut(&mut canvas, &res.template, Rgb([255, 255, 255]));
+        rgba(canvas)
+    })
 }
 
 /// Normalized false-colour score heatmap for `find_patch` (bright = best match, red crosshair at peak).
@@ -143,14 +188,15 @@ pub fn find_patch_scores(
         rw,
         rh,
     };
-    let res = run_patch(q);
-    rgba(draw_score_heatmap(
-        res.scores.as_raw(),
-        res.scores.dimensions(),
-        template_matching::is_error_method(res.method),
-        res.found,
-        (width, height),
-    ))
+    with_patch(q, |res| {
+        rgba(draw_score_heatmap(
+            &res.scores,
+            res.score_dims,
+            res.invert,
+            res.found,
+            (width, height),
+        ))
+    })
 }
 
 /// Text readout of cut corner & size, matched corner, pixel error, and score.
@@ -180,14 +226,15 @@ pub fn find_patch_readout(
         rw,
         rh,
     };
-    let res = run_patch(q);
-    let dx = res.found.0 as f32 - res.corner.0 as f32;
-    let dy = res.found.1 as f32 - res.corner.1 as f32;
-    let err = (dx * dx + dy * dy).sqrt();
-    format!(
-        "cut ({}, {}) {}x{} -> found {:?} · error {:.1} px · score {:.4}",
-        res.corner.0, res.corner.1, res.box_size.0, res.box_size.1, res.found, err, res.score
-    )
+    with_patch(q, |res| {
+        let dx = res.found.0 as f32 - res.corner.0 as f32;
+        let dy = res.found.1 as f32 - res.corner.1 as f32;
+        let err = (dx * dx + dy * dy).sqrt();
+        format!(
+            "cut ({}, {}) {}x{} -> found {:?} · error {:.1} px · score {:.4}",
+            res.corner.0, res.corner.1, res.box_size.0, res.box_size.1, res.found, err, res.score
+        )
+    })
 }
 
 #[cfg(test)]

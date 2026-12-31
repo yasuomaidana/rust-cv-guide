@@ -160,6 +160,26 @@ pub fn mask_keep(input: &RgbImage, mask: &GrayImage) -> RgbImage {
     })
 }
 
+/// Scales a row-major distance slice so the largest value becomes 255, matching `cv::normalize(.., 0, 1)`.
+pub fn normalize_distances(found: &[f32], width: u32, height: u32) -> GrayImage {
+    let peak = found.iter().copied().fold(1.0, f32::max);
+    GrayImage::from_fn(width, height, |x, y| {
+        Luma([(found[(y * width + x) as usize] / peak * 255.0) as u8])
+    })
+}
+
+/// Reports the deepest distance under L1 (0), L2 (1), and LInf (2) norms for `mask`.
+pub fn distance_report(mask: &GrayImage, compute: fn(&GrayImage, u32) -> Vec<f32>) -> String {
+    let peaks: Vec<String> = [("L1", 0), ("L2", 1), ("LInf", 2)]
+        .iter()
+        .map(|(name, kind)| {
+            let max = compute(mask, *kind).into_iter().fold(0.0, f32::max);
+            format!("{name} = {max:.1}")
+        })
+        .collect();
+    format!("peak {}", peaks.join(", "))
+}
+
 /// The `coffee.png` photo and its contrast/brightness-adjusted copy (`alpha = 1.3`, `beta = 40.0`).
 pub fn linear_transform_figures(transform: fn(&RgbImage, f32, f32) -> RgbImage) -> Vec<Figure> {
     let original = sample("coffee.png");
@@ -650,6 +670,13 @@ mod tests {
         assert_eq!(
             names(linear_transform_figures(|img, _, _| img.clone())),
             ["original", "adjusted"]
+        );
+        let scaled = normalize_distances(&[0.0, 2.0, 4.0, 1.0], 2, 2);
+        assert_eq!(scaled.get_pixel(0, 1).0, [255]);
+        assert_eq!(scaled.get_pixel(0, 0).0, [0]);
+        assert_eq!(
+            distance_report(&GrayImage::new(2, 2), |_, k| vec![k as f32]),
+            "peak L1 = 0.0, L2 = 1.0, LInf = 2.0"
         );
         assert_eq!(
             names(sobel_figures((

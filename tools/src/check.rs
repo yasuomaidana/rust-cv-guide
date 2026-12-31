@@ -172,10 +172,10 @@ mod tests {
                 input: "4x4".into(),
                 opencv_ms: Some(0.1),
                 rust_ms: Some(0.2),
-                oxipix_ms: Some(0.2),
-                oxipix_vs_rust: Some(1.0),
+                oxipix_ms: None,
+                oxipix_vs_rust: None,
                 rust_vs_opencv: Some(2.0),
-                oxipix_vs_opencv: Some(2.0),
+                oxipix_vs_opencv: None,
                 oxipix_ticket: Some("OXI-1".into()),
                 warning_note: None,
                 ..BenchRow::default()

@@ -27,6 +27,7 @@ fn distance_to_the_nearest_background_pixel(#[case] kind: u32, #[case] expected:
     let found = example::distances(&mask, kind);
     assert_eq!(found[4 * 8 + 3], expected);
     assert_eq!(found[0], 0.0);
+    assert!(example::peak(&mask, kind) >= expected);
 }
 
 #[test]

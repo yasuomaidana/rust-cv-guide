@@ -320,6 +320,14 @@ name = "oxipix_erosion"
 path = "tests/oxipix_imgproc/erosion.rs"
 
 [[example]]
+name = "oxipix_distance"
+path = "examples/oxipix_imgproc/distance.rs"
+
+[[test]]
+name = "oxipix_distance"
+path = "tests/oxipix_imgproc/distance.rs"
+
+[[example]]
 name = "oxipix_sobel"
 path = "examples/oxipix_imgproc/sobel.rs"
 
